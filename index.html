@@ -6008,7 +6008,7 @@ function fsbFit(){
       var minusBand = minusEl ? ((minusEl.offsetHeight || 0) + 8) : 0;
       var footBase = footEl ? ((footEl.offsetHeight || 0) + 6) : 0;
       var availTight = innerH - nameH - footBase - FSB_SAFE_V * 2;              // 버튼 띠를 비우지 않은 높이
-      var availSafe  = innerH - nameH - Math.max(footBase, minusBand + 6) - FSB_SAFE_V * 2;  // 버튼 띠까지 비운 높이
+      var availSafe  = innerH - nameH - Math.max(footBase, minusBand + 10) - FSB_SAFE_V * 2;  // 버튼 띠까지 비운 높이
       if (availTight < 30) availTight = 30;
       if (availSafe < 30) availSafe = 30;
       // 3) 점수 숫자 — 이름·버튼을 뺀 나머지 높이와 카드 폭을 꽉 채우는 최대 크기(급수대회와 같은 0.992 배율)
@@ -6038,7 +6038,7 @@ function fsbFit(){
         var ink = fsbInkRect(scored[q].el);
         if (!ink) continue;
         var mr = mEl2.getBoundingClientRect();
-        if (ink.bottom > mr.top - 2 && ink.right > mr.left + 2 && ink.left < mr.right - 2){ bad = true; break; }
+        if (ink.bottom > mr.top - 3 && ink.right > mr.left + 3 && ink.left < mr.right - 3){ bad = true; break; }
       }
       if (!bad) break;
       for (var q2 = 0; q2 < scored.length; q2++){
@@ -6057,8 +6057,8 @@ function fsbScoreClearsButton(scoreEl, minusEl, fs){
     fsbAlignScoreInk(scoreEl);
     var ink = fsbInkRect(scoreEl), mr = minusEl.getBoundingClientRect();
     if (!ink) return false;
-    if (ink.right <= mr.left - 4 || ink.left >= mr.right + 4) return true;   // 좌우로 버튼을 안 지난다
-    return ink.bottom <= mr.top - 4;                                          // 지나더라도 위아래로 4px 여유
+    if (ink.right <= mr.left - 3 || ink.left >= mr.right + 3) return true;   // 좌우로 버튼을 안 지난다
+    return ink.bottom <= mr.top - 6;                                          // 지나더라도 위아래로 4px 여유
   } catch(e) { return false; }
 }
 /* 점수 숫자의 실제 잉크 상자(px) — 줄상자·transform 까지 반영, canvas 글꼴 지표로 계산 */
