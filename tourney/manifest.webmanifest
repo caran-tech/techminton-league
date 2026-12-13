@@ -1,0 +1,26 @@
+{
+  "name": "테크민턴 급수대회",
+  "short_name": "급수대회",
+  "scope": "/techminton-league/tourney/",
+  "start_url": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "background_color": "#0b3d26",
+  "theme_color": "#0b3d26",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
