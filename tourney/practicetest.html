@@ -5255,7 +5255,9 @@ function ttSelRun(mode) {
   const st = res.stats || {};
   const tag = (mode === "random" ? "🎲 랜덤 배치" : "⚡ 자동 배치") + " · ② " + ttSelCourtName();
   const v = st.selJudge || {};
-  const warn = (v.mixed ? ` · ⚠️ 예선·본선 섞인 줄 ${v.mixed}` : "") + (st.selFallback ? " · ⚠️ 규칙 위반 없이 짜지 못했어요" : "");
+  // ① 분리일 때만 '섞인 줄'을 경고한다(이어서는 예선 마지막 줄을 본선으로 채우는 게 정상)
+  const mixedWarn = (ttSel.bridge === "split" && v.mixed) ? ` · ⚠️ 예선·본선 섞인 줄 ${v.mixed}` : "";
+  const warn = mixedWarn + (st.selFallback ? " · ⚠️ 규칙 위반 없이 짜지 못했어요" : "");
   if (!st.bracket) toast(`${tag} 완료 · 예선 ${st.prelim}경기 → ${st.rows}타임 (본선 대진표를 만들면 본선도 함께 배치돼요)`);
   else toast(`${tag} 완료 · ${st.total}경기(${st.prelim}예선 + ${st.bracket}본선) → ${st.rows}타임${warn}`);
   return true;
