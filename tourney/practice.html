@@ -169,6 +169,29 @@
   .btn.sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
   /* 확정 잠금 중 가져오기 버튼: 클릭은 되지만(토스트 안내) 잠겨 보이게 */
   .btn.locked { opacity: 0.45; }
+  /* ⚙️ 자동배치 선택(① 예선·본선 / ② 코트 배정) — 고른 것만 진하게 */
+  .ttsel { margin: 0 0 8px; }
+  .ttsel-head { display: flex; align-items: baseline; gap: 6px; margin: 0 0 5px; }
+  .ttsel-no { font-size: 11px; font-weight: 900; color: var(--primary); }
+  .ttsel-title { font-size: 12px; font-weight: 900; color: var(--sub); }
+  .ttsel-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .ttsel-row.three { grid-template-columns: 1fr 1fr 1fr; }
+  .ttsel-row .btn.sel {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+    padding: 8px 9px; background: var(--bg); color: var(--sub);
+    border: 1.5px solid var(--border); border-radius: 10px; text-align: left; line-height: 1.22;
+  }
+  .ttsel-row .btn.sel .nm { font-size: 12.5px; font-weight: 900; color: var(--text); }
+  .ttsel-row .btn.sel .ds { font-size: 10px; font-weight: 700; color: var(--sub); }
+  .ttsel-row .btn.sel.on { background: var(--primary-bg); border-color: var(--primary); }
+  .ttsel-row .btn.sel.on .nm,
+  .ttsel-row .btn.sel.on .ds { color: var(--primary); }
+  .btn.build { background: var(--blue); color: #fff; }
+  @media (max-width: 360px) {
+    .ttsel-row .btn.sel { padding: 7px 7px; }
+    .ttsel-row .btn.sel .nm { font-size: 11.5px; }
+    .ttsel-row .btn.sel .ds { font-size: 9.5px; }
+  }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   textarea, input, select {
     background: var(--bg); color: var(--text); border: 1px solid var(--border);
@@ -1433,13 +1456,35 @@
         <div class="hint" id="ttTimeCfgHint" style="margin-top:6px;"></div>
       </div>
       <div class="admin-only" id="ttAutoArea" style="margin:10px 0 4px;">
-        <div style="font-size:12px;font-weight:900;color:var(--sub);margin-bottom:6px;">⚙️ 자동배치</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-          <button class="btn primary" onclick="askAutoTimetable('fixed')" style="padding:11px 8px;">⚡ 고정</button>
-          <button class="btn blue" onclick="askAutoTimetable('random')" style="padding:11px 8px;">🎲 랜덤</button>
-          <button class="btn free" onclick="askAutoTimetable('free')" style="grid-column:1 / -1;padding:11px 8px;">🧠 자유</button>
+        <div style="font-size:12px;font-weight:900;color:var(--sub);margin-bottom:6px;">⚙️ 자동배치 · 옵션을 고르고 실행</div>
+        <div class="ttsel">
+          <div class="ttsel-head"><span class="ttsel-no">①</span><span class="ttsel-title">예선 · 본선</span></div>
+          <div class="ttsel-row" id="ttSelBridge">
+            <button type="button" class="btn sel" data-k="split" onclick="ttSelPick('bridge','split')">
+              <span class="nm">분리</span><span class="ds">새 줄부터 본선</span></button>
+            <button type="button" class="btn sel" data-k="fill" onclick="ttSelPick('bridge','fill')">
+              <span class="nm">이어서</span><span class="ds">빈 코트 채우기</span></button>
+          </div>
         </div>
-        <div class="hint adm-help" id="ttFixedPatternHint" style="margin-top:6px;"></div>
+        <div class="ttsel">
+          <div class="ttsel-head"><span class="ttsel-no">②</span><span class="ttsel-title">코트 배정</span></div>
+          <div class="ttsel-row three" id="ttSelCourt">
+            <button type="button" class="btn sel" data-k="level" onclick="ttSelPick('court','level')">
+              <span class="nm">급수별</span><span class="ds">상위 1~3 · 루키 4~7</span></button>
+            <button type="button" class="btn sel" data-k="seq" onclick="ttSelPick('court','seq')">
+              <span class="nm">순차적</span><span class="ds">1 → 7코트</span></button>
+            <button type="button" class="btn sel" data-k="free" onclick="ttSelPick('court','free')">
+              <span class="nm">전체 자유</span><span class="ds">빈 코트·휴식</span></button>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;">
+          <button class="btn primary" onclick="askAutoTimetable('auto')" style="padding:11px 8px;">⚡ 자동 배치</button>
+          <button class="btn blue" onclick="askAutoTimetable('random')" style="padding:11px 8px;">🎲 랜덤 배치</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px;">
+          <button class="btn build" onclick="openTtBuilderSmart()" style="padding:11px 8px;">🧩 직접 배치 <span style="font-weight:800;opacity:.85;">· 원터치 7코트 빌더</span></button>
+        </div>
+        <div class="hint adm-help" id="ttSelHint" style="margin-top:6px;"></div>
       </div>
       <div id="ttLockPinBox" class="row hidden" style="margin:8px 0;padding:8px;border-radius:10px;background:var(--bg);border:1px solid var(--red);">
         <span style="font-size:12px;font-weight:800;color:var(--red);">타임테이블 잠금을 해제할까요?</span>
@@ -4717,6 +4762,505 @@ function ttAutoFree() {
   return res;
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   ⚙️ 선택형 배치 — ① 예선·본선(분리 / 이어서) + ② 코트 배정(급수별 / 순차적 / 전체 자유)
+   ───────────────────────────────────────────────────────────────────────────
+   · 예선을 1행부터 차곡차곡 채우고(1경기 전부 → 2경기 전부 → 3경기 전부), 본선은 그 뒤에 붙인다.
+     그래서 인원·급수 구성이 달라져도 고른 ①②가 기본 배치로 폴백하지 않고 그대로 적용된다.
+   · ① 분리   = 본선은 예선이 끝난 '다음 행'부터 → 같은 회차 줄에 예선·본선이 절대 섞이지 않는다
+     ① 이어서 = 예선 마지막 행의 빈 코트부터 본선을 채운다
+   · ② 급수별 = 상위 급수 1~3코트 우선(자리가 찰 때만 4~7) · 루키 4~7코트 우선(자리가 찰 때만 1~3)
+     ② 순차적 = 1코트 → 7코트 순서로 차례로
+     ② 자유   = 코트 선호 없이 빈 코트·휴식 균형 우선
+   · 언제나 지키는 규칙: 같은 행 같은 선수 0 · 예선 +2행 휴식 · 3연속 출전 0 · 피더 +1행 ·
+                        결승은 마지막 행 지정 코트(결승 뒤에 줄이 늘지 않게)
+   ═══════════════════════════════════════════════════════════════════════════ */
+function ttSelIsRookie(div) {
+  return String(div == null ? "" : div).toUpperCase().replace(/\s+/g, "").indexOf("루키") >= 0;
+}
+// ② 코트 배정 → 급수별 선호 코트 순서(0-based). 루키는 4~7코트가 집, 나머지는 1~3코트가 집
+function ttSelCourtPrefs(div, courtMode) {
+  if (courtMode === "level" && ttSelIsRookie(div)) return [3, 4, 5, 6, 0, 1, 2];
+  return [0, 1, 2, 3, 4, 5, 6];
+}
+
+// 선택형 배치 하나를 만든다 (실패하면 null) — fu = ttFreeUnits() 결과
+function ttSelBuild(fu, opts) {
+  const C = TT_AUTO_COURTS;
+  const bridge = (opts && opts.bridge === "fill") ? "fill" : "split";
+  const courtMode = (opts && (opts.court === "seq" || opts.court === "free")) ? opts.court : "level";
+  const random = !!(opts && opts.random);
+  const rows = [], pos = new Map(), pidRows = new Map(), pidPrelim = new Map(), byId = new Map();
+  const divTotal = new Map(), divDone = new Map(), divLast = new Map(), roundLeft = new Map();
+  const all = fu.units.concat(fu.finals, fu.thirds);
+  all.forEach(u => { byId.set(u.matchId, u); u.__r = random ? Math.random() : 0; });
+  fu.prelims.forEach(u => {
+    divTotal.set(u.div, (divTotal.get(u.div) || 0) + 1);
+    if (!roundLeft.has(u.div)) roundLeft.set(u.div, {});
+    const o = roundLeft.get(u.div);
+    o[u.round] = (o[u.round] || 0) + 1;
+  });
+
+  function ensureRow(r) { while (rows.length <= r) rows.push(new Array(C).fill(null)); }
+  function srcRow(id) { return pos.has(id) ? pos.get(id).r : -1; }
+  function rowAt(r) { return rows[r] || []; }
+  function divInRow(r, d) {
+    const rw = rowAt(r);
+    let n = 0;
+    for (let c = 0; c < C; c++) if (rw[c] && rw[c].div === d) n++;
+    return n;
+  }
+  function rowFull(r) {
+    const rw = rowAt(r);
+    for (let c = 0; c < C; c++) if (!rw[c]) return false;
+    return true;
+  }
+  // 이 선수들이 마지막으로 뛴 행 (없으면 -1) — ② 전체 자유의 휴식 균형 열쇠
+  function waitOf(u) {
+    let m = -1;
+    (u.pids || []).forEach(p => {
+      const rs = pidRows.get(p);
+      if (rs) rs.forEach(q => { if (q > m) m = q; });
+    });
+    return m;
+  }
+  function minRoundOf(d) {
+    const o = roundLeft.get(d);
+    if (!o) return Infinity;
+    let m = Infinity;
+    for (const k in o) if (o[k] > 0) { const v = parseInt(k, 10); if (v < m) m = v; }
+    return m;
+  }
+  // 같은 행 같은 선수 금지 · 예선 +2행 휴식 · 3연속 출전 금지 (3·4위전·꼬리는 allowTail)
+  function pidOkAt(u, r, allowTail) {
+    const pids = u.pids || [];
+    const isThird = u.kind === "third";
+    for (let i = 0; i < pids.length; i++) {
+      const p = pids[i], rs = pidRows.get(p);
+      if (!rs) continue;
+      let h1 = false, h2 = false;
+      rs.forEach(q => { if (q === r - 1) h1 = true; if (q === r - 2) h2 = true; });
+      if (rs.has(r)) return false;                                  // 절대 금지
+      if (h1 && h2 && !allowTail && !isThird) return false;          // 3연속 금지
+      const pr = pidPrelim.get(p);
+      if (pr && pr.has(r - 1) && !allowTail && (u.kind === "prelim" || u.first)) return false;   // 1타임 휴식
+    }
+    return true;
+  }
+  // 피더는 반드시 앞 행 · 피더가 바로 앞 행이면서 그 피더의 앞 경기도 -2행이면 3연속이라 피한다
+  function streakOk(u, r, allowTail) {
+    const fs = u.feeders || [];
+    for (let i = 0; i < fs.length; i++) {
+      const A = byId.get(fs[i]);
+      const fr = srcRow(fs[i]);
+      if (fr < 0 || fr >= r) return false;
+      if (fr === r - 1 && A && !allowTail && u.kind !== "third") {
+        for (let j = 0; j < (A.srcIds || []).length; j++) if (srcRow(A.srcIds[j]) === r - 2) return false;
+      }
+    }
+    return true;
+  }
+  function commit(u, r, c) {
+    ensureRow(r);
+    rows[r][c] = u;
+    pos.set(u.matchId, { r, c });
+    (u.pids || []).forEach(p => {
+      if (!pidRows.has(p)) pidRows.set(p, new Set());
+      pidRows.get(p).add(r);
+      if (u.kind === "prelim") {
+        if (!pidPrelim.has(p)) pidPrelim.set(p, new Set());
+        pidPrelim.get(p).add(r);
+      }
+    });
+    if (u.kind === "prelim") {
+      divDone.set(u.div, (divDone.get(u.div) || 0) + 1);
+      const dl = divLast.get(u.div);
+      if (dl === undefined || r > dl) divLast.set(u.div, r);
+      const o = roundLeft.get(u.div);
+      if (o) o[u.round] = Math.max(0, (o[u.round] || 0) - 1);
+    }
+  }
+  function uncommit(u) {
+    const p = pos.get(u.matchId);
+    if (!p) return;
+    rows[p.r][p.c] = null;
+    pos.delete(u.matchId);
+    (u.pids || []).forEach(pid => {
+      const rs = pidRows.get(pid);
+      if (rs) { rs.delete(p.r); if (!rs.size) pidRows.delete(pid); }
+      const pr = pidPrelim.get(pid);
+      if (pr) { pr.delete(p.r); if (!pr.size) pidPrelim.delete(pid); }
+    });
+  }
+
+  /* ── ① 예선: 행마다 코트를 1→7로 훑으며 채운다 (급수별이면 그 코트가 집인 급수부터) ── */
+  const pendingPre = new Set(fu.prelims);
+  function pickPre(r, c, cat) {
+    let best = null, bestKey = null;
+    pendingPre.forEach(u => {
+      if (cat === "upper" && ttSelIsRookie(u.div)) return;
+      if (cat === "rook" && !ttSelIsRookie(u.div)) return;
+      if (u.round !== minRoundOf(u.div)) return;             // 급수별 1경기 전부 → 2경기 전부
+      if (!pidOkAt(u, r)) return;
+      const pi = ttSelCourtPrefs(u.div, courtMode).indexOf(c);
+      const dr = divRank(u.div);
+      const busy = divInRow(r, u.div) >= 4 ? 1 : 0;           // 한 행에 한 급수 4경기까지
+      const key = courtMode === "free"
+        ? [u.round, busy, u.__r, -waitOf(u), String(u.matchId)]
+        : (courtMode === "seq"
+          ? [u.round, busy, u.__r, dr[0], String(dr[1] || ""), (u.groupIdx | 0), String(u.matchId)]
+          : [u.round, busy, u.__r, pi, dr[0], String(dr[1] || ""), (u.groupIdx | 0), String(u.matchId)]);
+      if (!best || ttP2KeyLess(key, bestKey)) { best = u; bestKey = key; }
+    });
+    return best;
+  }
+  let row = 0;
+  let lastPreRow = -1;
+  while (pendingPre.size) {
+    if (row > 600) return null;
+    ensureRow(row);
+    let placed = 0;
+    for (let pass = 0; pass < 2; pass++) {
+      for (let c = 0; c < C; c++) {
+        if (rows[row][c]) continue;
+        // 1차: 급수별이면 1~3코트는 상위 급수, 4~7코트는 루키만. 2차: 남은 코트는 급수 구분 없이
+        const cat = (pass === 0 && courtMode === "level") ? (c < 3 ? "upper" : "rook") : "any";
+        const u = pickPre(row, c, cat);
+        if (!u) continue;
+        commit(u, row, c);
+        pendingPre.delete(u);
+        placed++;
+      }
+    }
+    if (placed) lastPreRow = row;
+    row++;
+  }
+
+  /* ── ② 본선(16강·8강·준결승): ① 분리면 예선 다음 행부터 · 이어서면 예선 마지막 행의 빈 코트부터 ── */
+  const pendingBr = new Set(fu.units.filter(u => u.kind !== "prelim"));
+  function bracketFloor(u) {
+    let m = 0;
+    (u.feeders || []).forEach(id => { const fr = srcRow(id); if (fr + 1 > m) m = fr + 1; });
+    const dl = divLast.get(u.div);
+    if (dl !== undefined && dl + 1 > m) m = dl + 1;            // 그 급수 예선이 끝난 다음 행부터
+    return m;
+  }
+  function pickBr(r, c) {
+    let best = null, bestKey = null;
+    pendingBr.forEach(u => {
+      if ((divDone.get(u.div) || 0) < (divTotal.get(u.div) || 0)) return;   // 급수 예선이 끝난 뒤
+      const rf = bracketFloor(u);
+      if (rf < 0 || rf > r) return;
+      if (!pidOkAt(u, r) || !streakOk(u, r)) return;
+      const pi = ttSelCourtPrefs(u.div, courtMode).indexOf(c);
+      const dr = divRank(u.div);
+      const key = [r - rf, -u.stage, u.__r, (courtMode === "level" || courtMode === "seq" ? pi : 0),
+                   dr[0], String(dr[1] || ""), (u.groupIdx | 0), String(u.matchId)];
+      if (!best || ttP2KeyLess(key, bestKey)) { best = u; bestKey = key; }
+    });
+    return best;
+  }
+  let brRow = (bridge === "fill") ? Math.max(0, lastPreRow) : (lastPreRow + 1);
+  let guard = 0;
+  while (pendingBr.size) {
+    if (++guard > 600) return null;
+    ensureRow(brRow);
+    for (let c = 0; c < C; c++) {
+      if (rows[brRow][c]) continue;
+      const u = pickBr(brRow, c);
+      if (!u) continue;
+      commit(u, brRow, c);
+      pendingBr.delete(u);
+    }
+    brRow++;
+  }
+
+  /* ── ③ 결승·3·4위전: 결승은 마지막 행 지정 코트, 3·4위전은 결승 앞 행/같은 행 ── */
+  let lastBrRow = lastPreRow;
+  pos.forEach(q => { if (q.r > lastBrRow) lastBrRow = q.r; });
+  const courtOf = ttAutoCourtOrder(state.divisions);
+  let F = lastBrRow + 1;
+  fu.finals.concat(fu.thirds).forEach(u => (u.feeders || []).forEach(f => {
+    const q = srcRow(f);
+    if (q + 1 > F) F = q + 1;
+  }));
+  function seatIn(u, r, allowTail) {
+    ensureRow(r);
+    const prefs = ttSelCourtPrefs(u.div, courtMode);
+    for (let i = 0; i < prefs.length; i++) {
+      const c = prefs[i];
+      if (rows[r][c]) continue;
+      if (!pidOkAt(u, r, allowTail) || !streakOk(u, r, allowTail)) continue;
+      commit(u, r, c);
+      return c;
+    }
+    return -1;
+  }
+  const finOrder = fu.finals.slice().sort((a, b) => {
+    const da = divRank(a.div), db = divRank(b.div);
+    return da[0] - db[0] || String(da[1]).localeCompare(String(db[1]));
+  });
+  const finSeat = [];
+  // 결승은 3연속을 피해 앉힌다 — 자리가 없어 구조적으로 불가능할 때만 예외(allowTail)
+  function seatFinals(allowTail) {
+    finSeat.length = 0;
+    finOrder.forEach(u => {
+      const wish = Math.min(C - 1, Math.max(0, (courtOf[u.div] || 1) - 1));
+      let r = F;
+      (u.feeders || []).forEach(f => { const q = srcRow(f); if (q + 1 > r) r = q + 1; });
+      for (let k = 0; k < 10; k++, r++) {
+        ensureRow(r);
+        if (!rows[r][wish] && pidOkAt(u, r, allowTail) && streakOk(u, r, allowTail)) { commit(u, r, wish); finSeat.push({ u, r, c: wish }); return; }
+        const c = seatIn(u, r, allowTail);
+        if (c >= 0) { finSeat.push({ u, r, c }); return; }
+      }
+      throw new Error("final seat fail");
+    });
+  }
+  try {
+    seatFinals(false);
+  } catch (e) {
+    // 이미 앉힌 결승을 빼고 다시 앉힌다
+    finSeat.slice().forEach(x => uncommit(x.u));
+    finSeat.length = 0;
+    seatFinals(true);
+  }
+  const brEnd = finSeat.reduce((m, x) => Math.max(m, x.r), F);
+  const thirdOrder = fu.thirds.slice().sort((a, b) => {
+    const sa = Math.max.apply(null, (a.feeders || []).map(f => srcRow(f)).concat([-1]));
+    const sb = Math.max.apply(null, (b.feeders || []).map(f => srcRow(f)).concat([-1]));
+    return (sb - sa) || ((courtOf[a.div] || 9) - (courtOf[b.div] || 9));
+  });
+  thirdOrder.forEach(u => {
+    const semi = Math.max.apply(null, (u.feeders || []).map(f => srcRow(f)).concat([-1]));
+    const tries = [];
+    for (let r = brEnd - 1; r > semi; r--) tries.push(r);       // 결승 앞 행부터 위로
+    tries.push(brEnd, brEnd + 1);                                // 결승과 같은 행 남는 코트 → 다음 행
+    for (let i = 0; i < tries.length; i++) if (seatIn(u, tries[i], true) >= 0) return;
+    // 그래도 자리가 없으면 새 행에 넣는다(줄이 늘어나도 경기를 빠짐없이 넣는 게 먼저)
+    let r = brEnd + 2;
+    while (seatIn(u, r, true) < 0) { r++; if (r > brEnd + 20) throw new Error("third seat fail"); }
+  });
+
+  /* ── ④ 통째로 빈 행은 위로 당긴다(규칙이 깨지면 그대로 둔다) ── */
+  (function compactEmptyRows() {
+    const used = [];
+    rows.forEach((rw, i) => { if (rw.some(x => x)) used.push(i); });
+    if (used.length === rows.length || !used.length) return;
+    const backup = rows.map(rw => rw.slice());
+    const list = [];
+    used.forEach((old, i) => { for (let c = 0; c < C; c++) if (backup[old][c]) list.push({ u: backup[old][c], r: i, c }); });
+    // 당긴 뒤에도 같은 행 겹침·피더 순서가 지켜지는지 확인
+    const at = new Map();
+    list.forEach(m => at.set(m.u.matchId, m));
+    let ok = true;
+    list.forEach(m => {
+      const pids = m.u.pids || [];
+      for (let i = 0; i < pids.length && ok; i++) {
+        if (list.some(x => x !== m && x.r === m.r && (x.u.pids || []).indexOf(pids[i]) >= 0)) ok = false;
+      }
+      (m.u.feeders || []).forEach(f => { const q = at.get(f); if (q && q.r >= m.r) ok = false; });
+    });
+    if (!ok) return;
+    rows.length = 0;
+    list.forEach(m => { ensureRow(m.r); rows[m.r][m.c] = m.u; pos.set(m.u.matchId, { r: m.r, c: m.c }); });
+  })();
+
+  const flat = [];
+  rows.forEach(rw => { for (let c = 0; c < C; c++) flat.push(rw[c] ? rw[c].item : null); });
+  while (flat.length >= C && flat.slice(-C).every(x => !x)) flat.length -= C;
+
+  const nPrelim = fu.prelims.length;
+  const nBracket = fu.units.length - nPrelim + fu.thirds.length + fu.finals.length;
+  return {
+    flat, rows,
+    stats: {
+      total: nPrelim + nBracket, prelim: nPrelim, bracket: nBracket,
+      third: fu.thirds.length, finals: fu.finals.length,
+      rows: Math.ceil(flat.length / C), sel: { bridge, court: courtMode, random }
+    }
+  };
+}
+
+// 만든 배치를 잰다 — 예선·본선 섞인 줄 · 같은 행 같은 선수 · 피더 순서 · 3연속 · 코트 규칙
+function ttSelJudge(res, pidOf, fu, opts) {
+  const C = TT_AUTO_COURTS;
+  const rows = (res && res.rows) || [];
+  const n = rows.length;
+  const bridge = (opts && opts.bridge === "fill") ? "fill" : "split";
+  const courtMode = (opts && (opts.court === "seq" || opts.court === "free")) ? opts.court : "level";
+  const plan = fu || ttFreeUnits();
+  const byId = new Map();
+  plan.units.concat(plan.finals, plan.thirds).forEach(u => byId.set(u.matchId, u));
+  const preIds = new Set(plan.prelims.map(u => u.matchId));
+  const pos = new Map();
+  let mixed = 0, emptyAll = 0, emptyMid = 0;
+  for (let r = 0; r < n; r++) {
+    let hasPre = false, hasBr = false;
+    for (let c = 0; c < C; c++) {
+      const u = rows[r][c];
+      if (!u) { emptyAll++; if (r < n - 2) emptyMid++; continue; }
+      pos.set(u.matchId, { r, c });
+      if (preIds.has(u.matchId)) hasPre = true; else hasBr = true;
+    }
+    if (hasPre && hasBr) mixed++;
+  }
+  // 같은 행 같은 선수 · 예선 +2행 휴식 · 3연속
+  const pidRows = new Map();
+  for (let r = 0; r < n; r++) for (let c = 0; c < C; c++) {
+    const u = rows[r][c];
+    if (!u) continue;
+    (u.pids || []).forEach(p => {
+      if (!pidRows.has(p)) pidRows.set(p, []);
+      pidRows.get(p).push({ r, mid: u.matchId, third: u.kind === "third", fin: u.kind === "final" || u.kind === "third" });
+    });
+  }
+  let sameRow = 0, prelimGap = 0, three = 0, threeTail = 0, chain = 0;
+  pidRows.forEach(arr => {
+    arr.sort((a, b) => a.r - b.r);
+    for (let i = 1; i < arr.length; i++) {
+      const d = arr[i].r - arr[i - 1].r;
+      if (d === 0) { sameRow++; continue; }
+      if (preIds.has(arr[i].mid) && preIds.has(arr[i - 1].mid) && d < 2) prelimGap++;
+    }
+    for (let i = 2; i < arr.length; i++) {
+      if (arr[i].r !== arr[i - 1].r + 1 || arr[i - 1].r !== arr[i - 2].r + 1) continue;
+      if (arr[i].third || arr[i - 1].third || arr[i - 2].third) continue;
+      if (arr[i].fin) { threeTail++; continue; }      // 결승 줄에서 생기는 3연속은 구조상 예외
+      three++;
+      if (arr[i].r === n - 1) threeTail++;
+    }
+  });
+  // 피더 순서 (+1행) · 앞 라운드 사슬
+  let feederBad = 0, chainBad = 0, missing = 0;
+  const allU = plan.units.concat(plan.finals, plan.thirds);
+  allU.forEach(u => {
+    const p = pos.get(u.matchId);
+    if (!p) { missing++; return; }
+    (u.feeders || []).forEach(f => {
+      const q = pos.get(f);
+      if (q && p.r - q.r < 1) feederBad++;
+    });
+    if (u.kind === "third" || u.kind === "final") return;
+    (u.feeders || []).forEach(f => {
+      const A = byId.get(f), q = pos.get(f);
+      if (!A || !q || q.r !== p.r - 1) return;
+      (A.srcIds || []).forEach(sid => { const sq = pos.get(sid); if (sq && sq.r === p.r - 2) chainBad++; });
+    });
+  });
+  // ② 급수별: 상위 급수가 4~7코트에 밀렸는데 같은 행 반대편에 루키가 있으면 위반
+  let courtBad = 0, courtHome = 0;
+  if (courtMode === "level") {
+    for (let r = 0; r < n; r++) for (let c = 0; c < C; c++) {
+      const u = rows[r][c];
+      if (!u || !preIds.has(u.matchId)) continue;
+      const rook = ttSelIsRookie(u.div);
+      if (rook ? c >= 3 : c <= 2) { courtHome++; continue; }
+      let stolen = false;
+      const home = rook ? [3, 4, 5, 6] : [0, 1, 2];          // 이 급수의 집 코트
+      home.forEach(k => {
+        const v = rows[r][k];
+        if (v && preIds.has(v.matchId) && ttSelIsRookie(v.div) !== rook) stolen = true;
+      });
+      if (stolen) courtBad++; else courtHome++;
+    }
+  }
+  const ok = !(sameRow || (bridge === "fill" ? 0 : mixed) || prelimGap || feederBad || chainBad || missing || (three - threeTail) || courtBad);
+  return { ok, rows: n, emptyAll, emptyMid, mixed, sameRow, prelimGap, three, threeTail, chainBad, feederBad, missing, courtBad, courtHome };
+}
+
+// 선택형 배치 진입점 — 규칙 검사를 통과한 배치만 넣는다 (🎲 랜덤은 여러 후보 중 가장 좋은 것)
+function ttSelSchedule(opts) {
+  const fu = ttFreeUnits();
+  if (!fu.units.length && !fu.finals.length) return null;
+  const pidOf = ttPidResolver();
+  const tries = (opts && opts.random) ? 12 : 1;
+  let best = null, bestKey = null, last = null;
+  for (let i = 0; i < tries; i++) {
+    let res = null;
+    try { res = ttSelBuild(fu, opts); } catch (e) { res = null; }
+    if (!res || !res.flat || !res.flat.length) continue;
+    const v = ttSelJudge(res, pidOf, fu, opts);
+    if (!v.ok) { last = last || { res, v }; continue; }
+    const key = [v.rows, v.emptyMid, v.three, v.sameRow];
+    if (!best || ttP2KeyLess(key, bestKey)) { best = res; bestKey = key; best.stats.selJudge = v; }
+    if (!(opts && opts.random)) break;
+  }
+  if (best) return best;
+  // 규칙을 다 지키는 배치가 없으면(드묾) 마지막 후보를 규칙 위반 표시와 함께 돌려준다
+  if (last) { last.res.stats.selJudge = last.v; last.res.stats.selFallback = true; return last.res; }
+  return null;
+}
+
+/* ── 선택 상태(이 기기에만 기억) + 화면 ── */
+const TT_SEL_KEY = "tm_tt_sel_v1";
+let ttSel = { bridge: "split", court: "level" };
+function ttSelLoad() {
+  try {
+    const v = JSON.parse(localStorage.getItem(TT_SEL_KEY) || "{}");
+    if (v && (v.bridge === "split" || v.bridge === "fill")) ttSel.bridge = v.bridge;
+    if (v && (v.court === "level" || v.court === "seq" || v.court === "free")) ttSel.court = v.court;
+  } catch (e) {}
+}
+function ttSelSave() {
+  try { localStorage.setItem(TT_SEL_KEY, JSON.stringify(ttSel)); } catch (e) {}
+}
+function ttSelBridgeName() {
+  return ttSel.bridge === "fill" ? "이어서 (빈 코트 채우기)" : "분리 (새 줄부터 본선)";
+}
+function ttSelCourtName() {
+  return ttSel.court === "seq" ? "코트 지정 · 순차적" : (ttSel.court === "free" ? "전체 코트 자유" : "코트 지정 · 급수별");
+}
+function ttSelPaint() {
+  const bs = document.getElementById("ttSelBridge");
+  if (bs) Array.prototype.forEach.call(bs.querySelectorAll("button[data-k]"), b => b.classList.toggle("on", b.getAttribute("data-k") === ttSel.bridge));
+  const cs = document.getElementById("ttSelCourt");
+  if (cs) Array.prototype.forEach.call(cs.querySelectorAll("button[data-k]"), b => b.classList.toggle("on", b.getAttribute("data-k") === ttSel.court));
+  const hint = document.getElementById("ttSelHint");
+  if (hint) hint.innerHTML = `지금 선택 · <b>① ${ttSelBridgeName()}</b> + <b>② ${ttSelCourtName()}</b>`;
+}
+function ttSelPick(key, val) {
+  if (key === "bridge" && (val === "split" || val === "fill")) ttSel.bridge = val;
+  else if (key === "court" && (val === "level" || val === "seq" || val === "free")) ttSel.court = val;
+  else return;
+  ttSelSave();
+  ttSelPaint();
+}
+// 🧩 직접 배치 — 지금 고른 칸(자리이동 선택) → 첫 빈 칸 → 다음 칸 순서로 원터치 빌더를 연다
+function openTtBuilderSmart() {
+  if (!isAdmin()) { toast("🔒 전체 편집모드에서만 할 수 있어요"); return; }
+  if (state.ttLocked) { toast("🔒 타임테이블이 확정되어 있어요. 잠금을 풀고 다시 눌러 주세요."); return; }
+  const arr = state.timetable || [];
+  let idx = -1;
+  if (ttMovePick !== null && ttMovePick !== undefined && ttMovePick >= 0) idx = ttMovePick;
+  if (idx < 0) idx = arr.findIndex(x => !x);
+  if (idx < 0) idx = arr.length;
+  openTtBuilder(idx);
+}
+function ttSelRun(mode) {
+  let res = null;
+  try { res = ttSelSchedule({ bridge: ttSel.bridge, court: ttSel.court, random: mode === "random" }); }
+  catch (e) { toast("자동배치 중 문제가 생겼어요: " + (e && e.message ? e.message : e)); return false; }
+  if (!res || !res.flat || !res.flat.length) { toast("자동배치할 경기가 없어요. 먼저 조 편성과 본선 대진표를 만들어 주세요."); return false; }
+  state.timetable = res.flat;
+  state.cbNone = {};        // 타임테이블을 새로 짜면 경기없음 확인 표시도 초기화
+  ttMoveMode = false;
+  ttMovePick = null;
+  ttStartPos = null;
+  updateTtMoveBtn();
+  saveState();
+  renderTimetable();
+  renderCourtBoard();
+  ttSelPaint();
+  const st = res.stats || {};
+  const tag = (mode === "random" ? "🎲 랜덤 배치" : "⚡ 자동 배치") + " · ② " + ttSelCourtName();
+  const v = st.selJudge || {};
+  const warn = (v.mixed ? ` · ⚠️ 예선·본선 섞인 줄 ${v.mixed}` : "") + (st.selFallback ? " · ⚠️ 규칙 위반 없이 짜지 못했어요" : "");
+  if (!st.bracket) toast(`${tag} 완료 · 예선 ${st.prelim}경기 → ${st.rows}타임 (본선 대진표를 만들면 본선도 함께 배치돼요)`);
+  else toast(`${tag} 완료 · ${st.total}경기(${st.prelim}예선 + ${st.bracket}본선) → ${st.rows}타임${warn}`);
+  return true;
+}
+
 function ttMode(m) { return m === "random" ? "random" : (m === "free" ? "free" : "fixed"); }
 
 // ── ⚡ 고정 3패턴 순환 (state.fixedPattern · 저장 안 된 예전 상태는 패턴 1)
@@ -4797,30 +5341,25 @@ function ttAutoRun(mode) {
 
 let ttPendingAutoMode = "fixed";
 function askAutoTimetable(mode) {
-  mode = ttMode(mode);
+  mode = (String(mode || "") === "random") ? "random" : "auto";
+  if (!isAdmin()) { toast("🔒 전체 편집모드에서만 할 수 있어요"); return; }
   if (state.ttLocked) {
     toast("🔒 타임테이블이 확정되어 있어요. 잠금을 풀고 다시 눌러 주세요.");
     return;
   }
-  // ⚡ 고정은 누를 때마다 패턴 1 → 2 → 3 → 1 (확인팝업에서 이번에 실행될 패턴을 먼저 보여 준다)
-  const pattern = mode === "fixed" ? ttFixedNextPattern() : 0;
-  const runMode = pattern ? ttFixedRunMode(pattern) : mode;
+  ttSelLoad();
+  ttSelPaint();
+  const name = (mode === "random" ? "🎲 랜덤 배치" : "⚡ 자동 배치");
+  const opt = "① " + ttSelBridgeName() + " + ② " + ttSelCourtName();
   const filled = state.timetable.filter(Boolean).length;
-  if (!filled) {                                                  // 빈 표면 확인창 없이 바로 배치
-    if (ttAutoRun(runMode) && mode === "fixed") ttFixedFlipPattern();
-    return;
-  }
-  ttPendingAutoMode = runMode;
-  const name = mode === "random" ? "🎲 랜덤" : (mode === "free" ? "🧠 자유" : ttFixedPatternName(pattern));
+  if (!filled) { ttSelRun(mode); return; }                                   // 빈 표면 확인창 없이 바로 배치
   const done = state.timetable.filter(t => t && (ttEffStatus(t) === "playing" || ttEffStatus(t) === "finished")).length;
-  const head = `지금 표에 ${filled}경기` + (done ? ` · 진행·완료 ${done}경기` : "");
+  const head = `지금 표에 <b>${filled}경기</b>` + (done ? ` · 진행·완료 ${done}경기` : "");
   askConfirm({
-    title: name + " 자동배치",
-    sub: mode === "fixed" ? `[${ttFixedPatternDesc(pattern)}] · 다음에 누르면 패턴 ${pattern === 1 ? 2 : (pattern === 2 ? 3 : 1)}` : head,
-    msg: mode === "fixed"
-      ? `${head}. 표의 자리를 모두 새로 짜요. 입력한 점수는 그대로 남아요.<br>다음에 누르면 <b>패턴 ${pattern === 1 ? 2 : (pattern === 2 ? 3 : 1)}</b>(${ttFixedPatternShort(pattern === 1 ? 2 : (pattern === 2 ? 3 : 1))})로 바뀝니다.`
-      : "표의 자리를 모두 새로 짜요. 입력한 점수는 그대로 남아요.",
-    onOk: () => { if (ttAutoRun(ttPendingAutoMode) && mode === "fixed") ttFixedFlipPattern(); }
+    title: name + " · " + ttSelCourtName(),
+    sub: opt,
+    msg: `${head}. 표의 자리를 모두 새로 짜요. 입력한 점수는 그대로 남아요.`,
+    onOk: () => { ttSelRun(mode); }
   });
 }
 
@@ -7921,11 +8460,12 @@ function renderAll() {
   renderScores();
   renderBracket();
   renderAwards();
-  updateFixedPatternHint();
+  ttSelPaint();
 }
 if (initUi.q && document.getElementById("ttSearchIn")) {
   document.getElementById("ttSearchIn").value = initUi.q;
 }
+ttSelLoad();            // ⚙️ 자동배치 선택(①·②)은 이 기기에만 기억한다
 applyAutoRefresh();
 if (initUi.tab && ["players", "groups", "scores", "timetable", "court", "bracket", "roster", "awards"].includes(initUi.tab)) {
   switchTab(initUi.tab);
