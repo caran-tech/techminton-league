@@ -837,17 +837,19 @@ main{max-width:1600px;margin:0 auto;padding:14px 18px 8px}
   }
   /* 카드 아래 — 안내 문구는 가운데, ↩ −1 은 카드 바닥 안쪽 모서리(중앙 쪽) */
   .fsb-foot{
-    position:static; box-sizing:border-box; width:100%; min-height:20px;
+    position:static; box-sizing:border-box; width:100%; min-height:36px;
+    padding:0 0 6px;   /* −1점 버튼(bottom:6px)과 같은 바닥선 — 안내 문구와 버튼이 카드 맨 아래 한 줄에 나란히 */
     /* 위 여백은 auto — 숫자가 작게 잡혀도 안내 문구가 카드 가운데로 떠오르지 않고 항상 카드 바닥에 붙는다 */
     margin-top:auto;
     display:flex; align-items:center; justify-content:center;
   }
   .fsb-taphint{
     font-size:clamp(14px,2.05vh,16px); font-weight:900; color:#fff; letter-spacing:-.01em;   /* 급수대회와 동일 */
+    line-height:30px;   /* −1점 버튼과 같은 30px 줄 높이 — 글자 바닥선이 버튼과 나란하다 */
     text-shadow:0 1px 2px rgba(0,0,0,.45), 0 0 7px rgba(0,0,0,.32); white-space:nowrap;
   }
   .fsb-minus{
-    position:absolute; bottom:8px; z-index:3; pointer-events:auto;
+    position:absolute; bottom:6px; z-index:3; pointer-events:auto;
     display:inline-flex; align-items:center; justify-content:center;
     height:30px; min-width:56px; padding:0 clamp(7px,1.4vw,12px);   /* 급수대회와 동일 */
     border:0; border-bottom:3px solid #cbd5e1; border-radius:10px;
@@ -860,8 +862,8 @@ main{max-width:1600px;margin:0 auto;padding:14px 18px 8px}
   .fsb-side.left .fsb-minus{right:8px}
   .fsb-side.right .fsb-minus{left:8px}
   .fsb-minus:active{transform:translateY(2px); border-bottom-width:1.5px; box-shadow:0 1px 3px rgba(15,23,42,.26), inset 0 1px 0 #ffffff}
-  .fsb-foot.stk{min-height:0; padding-bottom:5px; display:flex; flex-direction:column; align-items:stretch; justify-content:flex-end; gap:5px}
-  .fsb-foot.stk .fsb-taphint{width:100%; text-align:center}
+  .fsb-foot.stk{min-height:0; padding-bottom:6px; display:flex; flex-direction:column; align-items:stretch; justify-content:flex-end; gap:5px}
+  .fsb-foot.stk .fsb-taphint{width:100%; text-align:center; line-height:1.45}
   .fsb-foot.stk .fsb-minus{position:static; align-self:center}
   .fsb-side.left .fsb-foot.stk .fsb-minus{align-self:flex-end; margin-right:6px}
   .fsb-side.right .fsb-foot.stk .fsb-minus{align-self:flex-start; margin-left:6px}
@@ -5550,7 +5552,7 @@ function fsbLoad(){
   FSB = { names:FSB_DEF.names.slice(), s:[0,0], flip:false, games:[] };
   if (!v || typeof v !== 'object') return;
   if (Array.isArray(v.names) && v.names.length === 2){
-    FSB.names = v.names.map(function(n,i){ n = String(n==null?'':n).trim(); return (n || (i?'B팀':'A팀')).slice(0,12); });
+    FSB.names = v.names.map(function(n,i){ n = String(n==null?'':n).trim(); return (n || (i?'B팀':'A팀')).slice(0, FSB_NAME_MAX); });
   }
   if (Array.isArray(v.s) && v.s.length === 2){
     FSB.s = v.s.map(function(n){ n = parseInt(n,10); return (isNaN(n) || n < 0) ? 0 : n; });
@@ -5558,7 +5560,7 @@ function fsbLoad(){
   FSB.flip = !!v.flip;
   if (Array.isArray(v.games)){
     FSB.games = v.games.filter(function(g){ return g && typeof g === 'object'; }).map(function(g){
-      return { n:parseInt(g.n,10)||0, a:String(g.a||'A팀').slice(0,12), b:String(g.b||'B팀').slice(0,12),
+      return { n:parseInt(g.n,10)||0, a:String(g.a||'A팀').slice(0, FSB_NAME_MAX), b:String(g.b||'B팀').slice(0, FSB_NAME_MAX),
                sa:parseInt(g.sa,10)||0, sb:parseInt(g.sb,10)||0, t:parseInt(g.t,10)||0 };
     });
   }
@@ -5711,8 +5713,8 @@ function fsbNameEdit(ev, team){
   if (ev){ ev.stopPropagation(); if (ev.preventDefault) ev.preventDefault(); }
   fsbSheet(
     '<div class="fsb-sh-t">팀 이름 바꾸기<span class="fsb-sh-n">' + (team === 0 ? '왼쪽 카드' : '오른쪽 카드') + '</span></div>' +
-    '<div class="fsb-sh-r">' + (team === 0 ? '🔴 A팀 자리' : '🔵 B팀 자리') + ' · 비우면 ' + (team === 0 ? 'A팀' : 'B팀') + '으로 돌아갑니다</div>' +
-    '<input class="fsb-input" id="fsbNameIn" maxlength="12" value="' + esc(FSB.names[team]) + '" placeholder="' + (team === 0 ? 'A팀' : 'B팀') + '" autocomplete="off">' +
+    '<div class="fsb-sh-r">' + (team === 0 ? '🔴 A팀 자리' : '🔵 B팀 자리') + ' · 비우면 ' + (team === 0 ? 'A팀' : 'B팀') + '으로 돌아갑니다 · 최대 ' + FSB_NAME_MAX + '자</div>' +
+    '<input class="fsb-input" id="fsbNameIn" maxlength="16" value="' + esc(FSB.names[team]) + '" placeholder="' + (team === 0 ? 'A팀' : 'B팀') + '" autocomplete="off">' +
     '<div class="fsb-sh-btns">' +
       '<button class="fsb-cta" onclick="fsbSheetHide()">취소</button>' +
       '<button class="fsb-cta fin" onclick="fsbNameSave(' + team + ')">저장</button>' +
@@ -5724,7 +5726,7 @@ function fsbNameEdit(ev, team){
 function fsbNameSave(team){
   var inp = document.getElementById('fsbNameIn');
   var v = inp ? String(inp.value || '').trim() : '';
-  FSB.names[team] = (v || (team === 0 ? 'A팀' : 'B팀')).slice(0,12);
+  FSB.names[team] = (v || (team === 0 ? 'A팀' : 'B팀')).slice(0, FSB_NAME_MAX);
   fsbSave(); fsbSheetHide(); fsbRender();
 }
 
@@ -5853,6 +5855,8 @@ function fsbRenderSoon(){
 /* ---------- 글자 크기: 카드 폭·높이에 꽉 차게 ---------- */
 var FSB_NAME_SCALE = 0.35;   // 급수대회 이름(0.7)의 절반 — 팀 이름·유리 박스는 작게, 남는 높이는 숫자 몫
 var FSB_NAME_MIN_PX = 9;     // 이름 최소 크기(작은 폰 가로에서도 읽히게)
+var FSB_NAME_REF = '이진우 박범진';   // 이름 크기 기준(공백 포함 7자) — 어떤 이름이 와도 이 이름이 파란 카드에서 보이던 크기로 고정
+var FSB_NAME_MAX = 16;       // 이름 최대 글자 수(실측: 카드 좌우 여백 안에 1줄로 들어가는 한글 16자)
 var FSB_SAFE_V = 3;          // 카드 위아래 여유(px) — 글꼴 획이 줄상자 밖으로 나오는 만큼
 var fsbScoreCtx = null;
 function fsbInkWidth(el, txt){
@@ -5888,17 +5892,39 @@ function fsbFitScore(el, maxW, maxH, minPx, maxPx, lh){
 /* 팀 이름 — 급수대회(fitBoardText)와 같은 방식: 폭·높이에 맞는 최대 크기의 배율
    · 배율 0.35 = 급수대회 이름(0.7)의 절반 → 사용자 요청대로 이름·유리 박스가 절반 크기
    · 폭은 canvas 로 잰 '100px 기준 글자 폭'으로 계산한다(박스 max-width 에 잘리지 않아 긴 이름도 카드 안에 들어간다) */
-function fsbNameW100(el){
+function fsbNameW100T(el, txt){
   if (!fsbScoreCtx){ try { fsbScoreCtx = document.createElement('canvas').getContext('2d'); } catch(e){ return 0; } }
   if (!fsbScoreCtx) return 0;
   var cs = window.getComputedStyle(el);
   var fs = parseFloat(cs.fontSize) || 100;
   fsbScoreCtx.font = cs.fontStyle + ' ' + cs.fontWeight + ' 100px ' + cs.fontFamily;
-  var txt = (el.textContent || '').replace(/\s+/g, ' ').trim() || 'A';
   var w = fsbScoreCtx.measureText(txt).width;
   var padEm = ((parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0)) / fs;   // em — 글꼴을 키우면 같이 커진다
   var bor = (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0);
   return w + padEm * 100 + bor;
+}
+function fsbNameW100(el){
+  return fsbNameW100T(el, (el.textContent || '').replace(/\s+/g, ' ').trim() || 'A');
+}
+/* 이름 박스 높이 — 글꼴만 바꿔 재고 원래 값으로 되돌린다(두 카드 공통 높이를 잴 때) */
+function fsbNameBoxH(el, fs){
+  var oFs = el.style.fontSize, oMin = el.style.minHeight;
+  el.style.fontSize = fs.toFixed(1) + 'px';
+  el.style.minHeight = '';
+  var h = el.offsetHeight || 0;
+  el.style.fontSize = oFs; el.style.minHeight = oMin;
+  return h;
+}
+/* 글자만의 폭 — 컨테이너 폭(width:100%)과 상관없이 잰다(두 줄 모드에서도 값이 안 바뀐다) */
+function fsbTextW(el){
+  try {
+    if (!el) return 0;
+    var r = document.createRange();
+    r.selectNodeContents(el);
+    var b = r.getBoundingClientRect();
+    if (b && b.width > 0) return b.width;
+    return el.scrollWidth || 0;
+  } catch(e){ return el ? (el.offsetWidth || 0) : 0; }
 }
 function fsbFitName(el, maxW, maxH, minPx, maxPx, scale, minAfter, lh){
   var w100 = fsbNameW100(el);
@@ -5980,7 +6006,7 @@ function fsbAlignNameInk(){
 function fsbFit(){
   try {
     var cards = document.querySelectorAll('#fsbIn .fsb-side');
-    var scored = [];
+    var list = [];
     for (var i = 0; i < cards.length; i++){
       var card = cards[i];
       var nameEl = card.querySelector('.fsb-namebox');
@@ -5992,34 +6018,64 @@ function fsbFit(){
       var padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
       var innerW = card.clientWidth - padX, innerH = card.clientHeight - padY;
       if (innerW < 24 || innerH < 40) continue;
-      // 1) 팀 이름 — 폭·높이에 맞는 최대 크기의 0.35배(급수대회 0.7의 절반), 카드 높이의 34%까지
-      var nameH = fsbFitName(nameEl, innerW * 0.95, innerH * 0.34, 12, 140, FSB_NAME_SCALE, FSB_NAME_MIN_PX, 0.96);
-      // 2) 안내 + ↩ −1 이 한 줄에 안 들어가면 위아래 두 줄로
-      if (footEl){
-        var hEl = footEl.querySelector('.fsb-taphint'), mEl = footEl.querySelector('.fsb-minus');
-        var needW = (hEl ? hEl.offsetWidth : 0) + (mEl ? mEl.offsetWidth : 0) + 30;
-        var stk = needW > card.clientWidth - 6;
-        if (footEl.classList.contains('stk') !== stk) footEl.classList.toggle('stk', stk);
-      }
-      /* −1점 버튼은 카드 바닥 안쪽(bottom:8px · 높이 30px)에 absolute 로 떠 있어 .fsb-foot 높이에 안 잡힌다.
+      list.push({ card:card, nameEl:nameEl, scoreEl:scoreEl, footEl:footEl, innerW:innerW, innerH:innerH });
+    }
+    if (!list.length) return;
+
+    /* 1) 팀 이름 — 길이와 상관없이 '기준 7자(이진우 박범진)'가 파란 카드에서 보이던 그 크기로 고정.
+          · 짧은 이름(A팀·사지우)은 더 커지지 않는다 — 이름이 커지면 박스 높이가 달라져 숫자 크기·높낮이까지 어긋난다
+          · 긴 이름도 같은 크기 그대로, 카드 좌우 여백(innerW*0.92)을 넘을 때만 필요한 만큼만 줄인다
+          · 두 카드의 유리 박스 높이를 같은 값으로 못 박아 숫자의 높낮이·크기가 100% 같아진다 */
+    var iw = list[0].innerW, ih = list[0].innerH;
+    for (i = 1; i < list.length; i++){ iw = Math.min(iw, list[i].innerW); ih = Math.min(ih, list[i].innerH); }
+    var refPer = (fsbNameW100T(list[0].nameEl, FSB_NAME_REF) || 650) / 100;      // 기준 이름 1px 당 박스 폭
+    var tfs = Math.min(iw * 0.95 / refPer, ih * 0.34 / 0.96, 140) * FSB_NAME_SCALE;
+    tfs = Math.max(FSB_NAME_MIN_PX, tfs);
+    var nameH = fsbNameBoxH(list[0].nameEl, tfs);                                // 두 카드 공통 유리 박스 높이(px)
+    for (i = 0; i < list.length; i++){
+      var it = list[i];
+      var per = (fsbNameW100(it.nameEl) || 650) / 100;
+      var nfs = Math.min(tfs, (it.innerW * 0.92) / per);                         // 넘칠 때만 그만큼만 줄인다
+      nfs = Math.max(Math.min(FSB_NAME_MIN_PX, tfs), nfs);
+      it.nameEl.style.fontSize = nfs.toFixed(1) + 'px';
+      it.nameEl.style.minHeight = nameH + 'px';
+    }
+
+    // 2) 안내 문구 + −1점 버튼이 한 줄에 들어가는지 — 두 줄(stk)은 카드가 좁을 때만
+    //    · 가운데 문구의 반쪽(hW/2) + 버튼 폭(mW) + 여백(22) 이 카드 반쪽보다 클 때만 두 줄
+    //    · 글자 폭은 Range 로 재서 두 줄 모드(width:100%)에서도 값이 바뀌지 않는다(한 번 켜지면 안 꺼지던 원인)
+    for (i = 0; i < list.length; i++){
+      var itf = list[i];
+      if (!itf.footEl) continue;
+      var hEl = itf.footEl.querySelector('.fsb-taphint'), mEl = itf.footEl.querySelector('.fsb-minus');
+      var hW = hEl ? fsbTextW(hEl) : 0, mW = mEl ? mEl.offsetWidth : 0;
+      var stk = (hW / 2 + mW + 22) > (itf.card.clientWidth / 2);
+      if (itf.footEl.classList.contains('stk') !== stk) itf.footEl.classList.toggle('stk', stk);
+    }
+
+    // 3) 점수 숫자 — 두 카드 모두 같은 이름 높이(nameH)·같은 안내 줄(footH)을 빼고 남는 높이를 쓴다
+    var scored = [], footH = 0;
+    for (i = 0; i < list.length; i++){ if (list[i].footEl) footH = Math.max(footH, list[i].footEl.offsetHeight || 0); }
+    for (i = 0; i < list.length; i++){
+      var it3 = list[i], scEl = it3.scoreEl;
+      var minusEl = it3.card.querySelector('.fsb-minus');
+      /* −1점 버튼은 카드 바닥 안쪽(bottom:6px · 높이 30px)에 absolute 로 떠 있어 .fsb-foot 높이에 안 잡힌다.
          숫자가 그 띠까지 내려오면 두 자리 점수(22:22)에서 버튼과 겹치므로, 우선 버튼이 차지하는 높이를 비운
          크기(안전)를 구하고, 숫자가 좌우로 넓지 않아 버튼 위를 지나지 않을 때만 그 띠까지 써서 더 크게 맞춘다. */
-      var minusEl = card.querySelector('.fsb-minus');
       var minusBand = minusEl ? ((minusEl.offsetHeight || 0) + 8) : 0;
-      var footBase = footEl ? ((footEl.offsetHeight || 0) + 6) : 0;
-      var availTight = innerH - nameH - footBase - FSB_SAFE_V * 2;              // 버튼 띠를 비우지 않은 높이
-      var availSafe  = innerH - nameH - Math.max(footBase, minusBand + 10) - FSB_SAFE_V * 2;  // 버튼 띠까지 비운 높이
+      var footBase = footH ? (footH + 6) : 0;
+      var availTight = it3.innerH - nameH - footBase - FSB_SAFE_V * 2;              // 버튼 띠를 비우지 않은 높이
+      var availSafe  = it3.innerH - nameH - Math.max(footBase, minusBand + 10) - FSB_SAFE_V * 2;  // 버튼 띠까지 비운 높이
       if (availTight < 30) availTight = 30;
       if (availSafe < 30) availSafe = 30;
-      // 3) 점수 숫자 — 이름·버튼을 뺀 나머지 높이와 카드 폭을 꽉 채우는 최대 크기(급수대회와 같은 0.992 배율)
-      var cw = (card.clientWidth || innerW + padX) * 0.992;
-      var sf = fsbFitScore(scoreEl, cw, availSafe, 22, 1000, 0.74);
+      var cw = (it3.card.clientWidth || it3.innerW) * 0.992;
+      var sf = fsbFitScore(scEl, cw, availSafe, 22, 1000, 0.74);
       if (minusEl && availTight > availSafe + 1){
-        var fsBig = fsbFitScore(scoreEl, cw, availTight, 22, 1000, 0.74);
-        if (fsbScoreClearsButton(scoreEl, minusEl, fsBig)) sf = fsBig;                 // 버튼 위를 안 지나면 그대로 크게
-        else fsbFitScore(scoreEl, cw, availSafe, 22, 1000, 0.74);                      // 지나면 안전한 크기로
+        var fsBig = fsbFitScore(scEl, cw, availTight, 22, 1000, 0.74);
+        if (fsbScoreClearsButton(scEl, minusEl, fsBig)) sf = fsBig;                 // 버튼 위를 안 지나면 그대로 크게
+        else fsbFitScore(scEl, cw, availSafe, 22, 1000, 0.74);                      // 지나면 안전한 크기로
       }
-      scored.push({ el:scoreEl, fs:sf });
+      scored.push({ el:scEl, fs:sf });
     }
     // 좌·우 점수는 같은 크기로 — 두 카드 중 작은 쪽에 맞춘다(한쪽만 두 자리가 돼도 나란히 보이게)
     if (scored.length === 2){
