@@ -1798,7 +1798,7 @@ function tmReadDay() {
   } catch (e) {}
   return 1;
 }
-let TM_DAY_NUM = tmDayNum(initUi.day || tmReadDay());
+let TM_DAY_NUM = tmDayNum(tmReadDay());   // ?day=2 → #day=2 → 이 탭에서 마지막으로 보던 일차 순서
 let TM_DAY = TM_DAY_PATH[TM_DAY_NUM];
 let state = loadState();
 let curDiv = (initUi.div && state.divisions.includes(initUi.div)) ? initUi.div : (state.divisions[0] || "E1");
