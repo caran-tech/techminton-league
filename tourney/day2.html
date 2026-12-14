@@ -6971,7 +6971,33 @@ function awardPerson(div, slot) {
   if (!r || r.pending) return null;                          // 조 경기가 안 끝나 선수가 아직 미정
   return { id: r.id || ((r.gym || "") + "|" + (r.name || "")), gym: r.gym || "", name: r.name || "" };
 }
+// 🏁 1개 조 풀리그 시상 줄 — computeStandings 순위를 그대로 1·2·3(·4)등으로 올린다.
+//   · 예선이 다 끝나면 진짜 순위, 아직이면 '미정 · 경기 결과 전'으로 띄운다(기존 시상 카드와 같은 모양)
+//   · 3명조 → 3·2·1등 · 4명조 이상 → 4·3·2·1등 (카드 순서는 기존처럼 4등→1등)
+function isPoolOnlyDiv(div) {
+  const g = state.groups && state.groups[div];
+  return Array.isArray(g) && g.length === 1 && (g[0] || []).length >= 2;
+}
+function poolAwardRows(div) {
+  const g = ((state.groups && state.groups[div]) || [])[0] || [];
+  const n = g.length;
+  if (n < 2) return null;
+  const done = isGroupDone(div, 0);
+  const st = done ? computeStandings(div, 0) : [];
+  const rows = [];
+  const places = Math.min(n, 4);
+  for (let place = places; place >= 1; place--) {
+    const r = done ? st[place - 1] : null;
+    const p = r && r.player ? r.player : null;
+    rows.push({
+      place,
+      person: p ? { id: r.pid || ((p.gym || "") + "|" + (p.name || "")), gym: p.gym || "", name: p.name || "" } : null
+    });
+  }
+  return rows;
+}
 function awardRows(div) {
+  if (isPoolOnlyDiv(div)) return poolAwardRows(div);   // 🏁 1개 조 풀리그는 본선 대진표 없이 순위
   const br = state.brackets[div];
   if (!br || !br.rounds || !br.rounds.length) return null;   // 본선 대진표가 없으면 시상 블록도 없다
   const last = br.rounds[br.rounds.length - 1] || [];
