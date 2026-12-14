@@ -136,10 +136,13 @@ main{max-width:1600px;margin:0 auto;padding:14px 18px 8px}
 .screen.on{display:block;animation:fade .18s ease-out}
 @keyframes fade{from{opacity:.35}to{opacity:1}}
 .prep{display:grid;gap:14px;min-width:0}
-.prep-main,.rail{min-width:0;display:grid;gap:14px;align-content:start}
-.rail{order:-1}
+/* 2026-12-14 준비 탭 순서(폰 1열): ① 참가자 ② 대회 이름 ③ 경기 방식 ④ 진행 방식 ⑤ 목표 점수·핸디 ⑥ 조 편성/스위스 */
+.prep-main,.rail{min-width:0;display:contents}
+.rail>.sec,.prep-main>.sec{min-width:0}
+.sec-pl{order:1}.sec-cn{order:2}.sec-fmt{order:3}.sec-mode{order:4}.sec-tgt{order:5}.sec-grp{order:6}
 @media (min-width:920px){
   .prep{grid-template-columns:minmax(0,1fr) 344px;align-items:start;gap:18px}
+  .prep-main,.rail{display:grid;gap:14px;align-content:start}
   .prep-main{order:1}
   .rail{order:2;position:sticky;top:78px}
 }
@@ -3182,13 +3185,13 @@ function renderPrep(){
   compsCard()+
   '<div class="prep">'+
     '<div class="rail">'+
-      '<div class="sec">'+
+      '<div class="sec sec-fmt">'+
         '<div class="sec-h"><h2>경기 방식</h2></div>'+
         '<div class="fmt" id="fmtCards">'+fmtCards()+'</div>'+
         (draft.format==='kdk'?'<div class="pfilter" style="margin:10px 0 0" id="gamesRow">'+gamesChips()+'</div>'+
           '<p class="hint" style="margin-top:7px">1인당 경기 수 — 인원수에 맞춰 대진을 짭니다(최대 20명).</p>':'')+
       '</div>'+
-      '<div class="sec">'+
+      '<div class="sec sec-mode">'+
         '<div class="sec-h"><h2>진행 방식</h2>'+(draft.mode==='swiss'?'<span class="sec-note">스위스 '+draft.swRounds+'라운드</span>':'')+'</div>'+
         (draft.format==='kdk'
           ? '<p class="hint">파트너 바꾸는 복식(KDK)은 <b>예선+본선</b>으로 진행합니다.</p>'
@@ -3196,7 +3199,7 @@ function renderPrep(){
             '<p class="hint" style="margin-top:7px">'+modeHint()+'</p>'+
             (draft.mode==='swiss' ? swissSettings() : ''))+
       '</div>'+
-      '<div class="sec">'+
+      '<div class="sec sec-tgt">'+
         '<div class="sec-h"><h2>목표 점수 · 핸디</h2><span class="sec-note">1단계당 '+stepLabel(draft.target)+'점</span></div>'+
         '<div class="tgt" id="tgtRow">'+tgtChips()+'</div>'+
         '<p class="hint" style="margin-top:9px">'+(draft.handicapOff?'<b>핸디 끄기</b> — 모든 경기 0:0에서 시작합니다.':'D급이 한 단계 아래(E)와 치면 <b>0 : '+baseStep(draft.target)+'</b>에서 시작합니다.')+'</p>'+
@@ -3205,7 +3208,7 @@ function renderPrep(){
       '</div>'+
     '</div>'+
     '<div class="prep-main">'+
-      '<div class="sec">'+
+      '<div class="sec sec-cn">'+
         '<div class="sec-h"><h2>대회 이름</h2><span class="sec-note">부별로 각각 따로</span></div>'+
         '<div class="namebox"><input id="cname" type="text" maxlength="18" placeholder="예: '+esc(aff? aff+' A반' : '남자부')+'" value="'+esc(draft.name||'')+'" autocomplete="off" aria-label="대회 이름"></div>'+
         '<div class="chips" style="margin-top:9px">'+
@@ -3215,7 +3218,7 @@ function renderPrep(){
         '</div>'+
         '<p class="hint" style="margin-top:8px">남자부·여자부를 각각 만들어 두면 한 화면에서 오가며 점수를 넣을 수 있습니다.</p>'+
       '</div>'+
-      '<div class="sec">'+
+      '<div class="sec sec-pl">'+
         '<div class="sec-h"><h2>참가자</h2><span class="sec-note" id="selCount">'+selNote()+'</span></div>'+
         '<div class="affbar" id="affilBar">'+affilChips()+'</div>'+
         (aff
@@ -3237,8 +3240,8 @@ function renderPrep(){
         (draft.format==='kdk'?'<p class="hint" style="margin-top:9px">★ <b>시드</b> — 상급자로 지정한 학생끼리는 KDK 대진에서 같은 편이 되지 않습니다. 아무도 ★를 누르지 않으면 급수 높은 학생으로 자동 배치합니다.</p>':'')+
       '</div>'+
       (draft.mode==='swiss' && draft.format!=='kdk'
-        ? '<div class="sec"><div class="sec-h"><h2>스위스 진행</h2><span class="sec-note">한 조로 진행</span></div><div id="swPrev">'+swissPreview()+'</div></div>'
-        : '<div class="sec">'+
+        ? '<div class="sec sec-grp"><div class="sec-h"><h2>스위스 진행</h2><span class="sec-note">한 조로 진행</span></div><div id="swPrev">'+swissPreview()+'</div></div>'
+        : '<div class="sec sec-grp">'+
           '<div class="sec-h"><h2>조 편성</h2><span class="sec-note" id="grpCount">'+(sel.length?draft.groupCount||'—':'참가자를 먼저')+'</span></div>'+
           '<div id="grpArea">'+groupsArea()+'</div>'+
         '</div>')+
