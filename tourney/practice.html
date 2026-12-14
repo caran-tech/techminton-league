@@ -209,6 +209,26 @@
   .ttsel-row .btn.sel.on { background: var(--primary-bg); border-color: var(--primary); }
   .ttsel-row .btn.sel.on .nm,
   .ttsel-row .btn.sel.on .ds { color: var(--primary); }
+  /* 🛡️ 사용 코트 수 칩 (1~7) — 지금 쓰는 코트 수만 진하게 */
+  .ttsel-now { margin-left: auto; font-size: 11.5px; font-weight: 900; color: var(--primary); background: var(--primary-bg); border: 1px solid var(--primary); border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+  .ttcourts-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+  .ttcourts-btn {
+    padding: 9px 0; border-radius: 9px; border: 1.5px solid var(--border); background: var(--bg);
+    color: var(--sub); font-size: 12.5px; font-weight: 900; cursor: pointer; font-family: inherit; line-height: 1;
+  }
+  .ttcourts-btn.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .ttcourts-btn:active { transform: scale(0.96); }
+  /* 🎯 급수별 지정 코트 — 급수마다 코트 번호를 켜고 끄는 칩 */
+  .dc-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin: 0 0 6px; }
+  .dc-row:last-child { margin-bottom: 0; }
+  .dc-name { font-size: 12px; font-weight: 900; min-width: 48px; max-width: 96px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dc-chip {
+    width: 32px; height: 30px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--bg);
+    color: var(--sub); font-size: 12px; font-weight: 900; cursor: pointer; font-family: inherit; padding: 0; line-height: 1;
+  }
+  .dc-chip.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .dc-chip:active { transform: scale(0.94); }
+  .dc-none { font-size: 11px; font-weight: 800; color: var(--sub); background: none; border: none; cursor: pointer; text-decoration: underline; font-family: inherit; padding: 4px 2px; }
   .btn.build { background: var(--blue); color: #fff; }
   @media (max-width: 360px) {
     .ttsel-row .btn.sel { padding: 7px 7px; }
@@ -693,8 +713,19 @@
     /* 320px 폰: 네 버튼을 2×2로 가지런히 */
     #ttStickyRow .mode-btn { flex: 1 1 calc(50% - 3px); text-align: center; }
   }
-  /* 🧩 원터치 7코트 빌더 팝업 — 가로: 급수(높은 순) × 세로: 라운드(예선1→결승) 묶음 버튼 */
+  /* 🧩 원터치 코트 빌더 팝업 — 가로: 급수(높은 순) × 세로: 라운드(예선1→결승) 묶음 버튼 */
   .tt-build-sheet { max-width: 820px; }
+  /* ↕ 채우기 방향 — 팝업 맨 위에서 가로/세로 1·2·3줄을 고른다 */
+  .tt-dir-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin: 0 0 8px; }
+  .tt-dir-btn {
+    padding: 8px 2px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--bg);
+    color: var(--sub); font-size: 11.5px; font-weight: 900; cursor: pointer; font-family: inherit; line-height: 1.25; white-space: nowrap;
+  }
+  .tt-dir-btn.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .tt-dir-btn:active { transform: scale(0.96); }
+  @media (max-width: 360px) {
+    .tt-dir-btn { font-size: 10.5px; padding: 7px 1px; }
+  }
   .tt-build-scroll { overflow: auto; -webkit-overflow-scrolling: touch; max-height: 54vh; border: 1px solid var(--border); border-radius: 12px; background: var(--card); overscroll-behavior-x: contain; touch-action: pan-x pan-y; }
   table.tt-build { border-collapse: separate; border-spacing: 0; width: 100%; }
   table.tt-build th, table.tt-build td { border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); padding: 3px; text-align: center; vertical-align: middle; }
@@ -1515,6 +1546,14 @@
       </div>
       <div class="admin-only" id="ttAutoArea" style="margin:10px 0 4px;">
         <div style="font-size:12px;font-weight:900;color:var(--sub);margin-bottom:6px;">⚙️ 자동배치 · 옵션을 고르고 실행</div>
+        <!-- 🛡️ 사용 코트 수 — 표·자동배치·수동배치·코트판·전광판·JPG가 모두 이 값을 따른다 -->
+        <div class="ttsel" id="ttCourtsSel">
+          <div class="ttsel-head">
+            <span class="ttsel-no">🛡️</span><span class="ttsel-title">사용 코트 수</span>
+            <span class="ttsel-now" id="ttCourtsNow">7코트</span>
+          </div>
+          <div class="ttcourts-row" id="ttCourtsBtns" role="group" aria-label="사용 코트 수"></div>
+        </div>
         <div class="ttsel">
           <div class="ttsel-head"><span class="ttsel-no">①</span><span class="ttsel-title">예선 · 본선</span></div>
           <div class="ttsel-row" id="ttSelBridge">
@@ -1530,9 +1569,24 @@
             <button type="button" class="btn sel" data-k="level" onclick="ttSelPick('court','level')">
               <span class="nm">급수별</span><span class="ds">상위 1~3 · 루키 4~7</span></button>
             <button type="button" class="btn sel" data-k="seq" onclick="ttSelPick('court','seq')">
-              <span class="nm">순차적</span><span class="ds">1 → 7코트</span></button>
+              <span class="nm">순차적</span><span class="ds" id="ttSelSeqDs">1 → 7코트</span></button>
             <button type="button" class="btn sel" data-k="free" onclick="ttSelPick('court','free')">
               <span class="nm">전체 자유</span><span class="ds">빈 코트·휴식</span></button>
+          </div>
+        </div>
+        <!-- 🎯 급수별 지정 코트 — ② 급수별을 골랐을 때만 적용되고, 아무 코트도 안 켜면 예전 규칙 그대로 -->
+        <div class="ttsel" id="ttDivCourtsSel">
+          <div class="ttsel-head">
+            <span class="ttsel-no">🎯</span><span class="ttsel-title">급수별 지정 코트</span>
+            <span class="ttsel-now hidden" id="ttDivCourtsNow"></span>
+            <button type="button" class="btn sm" id="ttDivCourtsToggle" onclick="toggleDivCourts()" style="margin-left:auto;">펼치기</button>
+          </div>
+          <div id="ttDivCourtsBody" class="hidden">
+            <div class="hint adm-help" style="margin:0 0 6px;">
+              ② <b>급수별</b>로 자동배치할 때 여기서 켠 코트에 그 급수 경기를 <b>먼저</b> 넣습니다. 켜지 않은 급수는 기존 규칙(상위 1~3코트 · 루키 4~7코트)을 그대로 씁니다.
+              선수가 같은 회차에 겹치면 그때만 다른 빈 코트로 대신 들어갑니다.
+            </div>
+            <div id="ttDivCourtsRows"></div>
           </div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;">
@@ -1540,7 +1594,7 @@
           <button class="btn blue" onclick="askAutoTimetable('random')" style="padding:11px 8px;">🎲 랜덤 배치</button>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px;">
-          <button class="btn build" onclick="openTtBuilderSmart()" style="padding:11px 8px;">🧩 직접 배치 <span style="font-weight:800;opacity:.85;">· 원터치 7코트 빌더</span></button>
+          <button class="btn build" onclick="openTtBuilderSmart()" style="padding:11px 8px;">🧩 직접 배치 <span style="font-weight:800;opacity:.85;">· 원터치 코트 빌더</span></button>
         </div>
         <div class="hint adm-help" id="ttSelHint" style="margin-top:6px;"></div>
       </div>
@@ -1678,21 +1732,23 @@
   </div>
 </div>
 
-<!-- 🧩 원터치 7코트 빌더: 표의 칸을 누르면 그 자리에서 열리는 라운드 묶음 배치 팝업 -->
+<!-- 🧩 원터치 코트 빌더: 표의 칸을 누르면 그 자리에서 열리는 라운드 묶음 배치 팝업 -->
 <div id="ttBuildModal" class="modal-back hidden" onclick="if(event.target===this)closeTtBuilder()">
-  <div class="modal-sheet tt-build-sheet" role="dialog" aria-modal="true" aria-label="원터치 7코트 빌더">
+  <div class="modal-sheet tt-build-sheet" role="dialog" aria-modal="true" aria-label="원터치 코트 빌더">
     <div class="pop-head">
       <div>
-        <div class="pop-title" id="ttBuildTitle">원터치 7코트 빌더</div>
+        <div class="pop-title" id="ttBuildTitle">원터치 코트 빌더</div>
         <div class="pop-sub" id="ttBuildSub"></div>
       </div>
       <button class="pop-x" onclick="closeTtBuilder()" aria-label="닫기">✕</button>
     </div>
+    <!-- ↕ 채우기 방향 — 찍은 칸부터 경기를 어느 방향으로 채울지 -->
+    <div class="tt-dir-row" id="ttDirRow" role="group" aria-label="채우기 방향"></div>
     <div id="ttBuildClearWrap" style="margin-bottom:8px;"></div>
     <div class="tt-build-scroll">
       <table class="tt-build" id="ttBuildGrid"></table>
     </div>
-    <div class="tt-build-hint">가로: 높은 급수 → 낮은 급수 · 세로: 1경기 → 2경기 → … → 16강 → 8강 → 4강 → 3·4위전 → 결승<br>없는 라운드는 빈 칸으로 비워 같은 강이 가로로 맞춰져 있어요 · <b>✓</b>는 이미 다 배치된 묶음<br><b>🧩 직접 배치 버튼</b>으로 열면 묶음을 누른 뒤 타임테이블 <b>빈칸을 터치</b>하면 그 칸부터 들어가고, <b>표의 칸을 눌러</b> 열면 그 칸부터 차례대로 들어가요</div>
+    <div class="tt-build-hint">가로: 높은 급수 → 낮은 급수 · 세로: 1경기 → 2경기 → … → 16강 → 8강 → 4강 → 3·4위전 → 결승<br>없는 라운드는 빈 칸으로 비워 같은 강이 가로로 맞춰져 있어요 · <b>✓</b>는 이미 다 배치된 묶음<br><b>🧩 직접 배치 버튼</b>으로 열면 묶음을 누른 뒤 타임테이블 <b>빈칸을 터치</b>하면 그 칸부터 들어가고, <b>표의 칸을 눌러</b> 열면 그 칸부터 차례대로 들어가요 · 채우는 방향은 맨 위 <b>↔ 가로 / ↕ 세로 1·2·3줄</b>로 고릅니다</div>
     <div class="tt-build-foot">
       <button class="btn" onclick="closeTtBuilder()">닫기 (변경 없음)</button>
     </div>
@@ -1738,6 +1794,8 @@ const DEFAULT_STATE = {
   fixedPattern: 1, // ⚡ 고정을 다음에 누를 때 쓸 패턴(1=사용자 꽉 채우기 · 2=급수별 코트 지정제 · 3=사용자 저장본)
   ttStartTime: "14:15",  // ⏰ 타임테이블 1경기 시작 시간(예상) — 🔒 전체 편집에서 바꾼다
   ttIntervalMin: 7,      // ⏰ 경기 간격(분) — 예상 시간 = 시작 + (순서-1) × 간격
+  courts: 7,             // 🛡️ 사용 코트 수 (1~7) — 표 열·동기화 바·자동배치·수동배치·코트·대기판·전광판·JPG가 모두 이 값을 따른다
+  divCourts: {},         // 🎯 급수별 지정 코트 { 급수: [1, 2, ...] } — 1부터 시작하는 코트 번호 · 비어 있으면 예전 규칙
   ttShowTimeGlobal: true, // ⏰ 전체 시간 표시 마스터 스위치(🔒 전체 편집) — false면 모든 화면·JPG에서 시간이 완전히 숨고 개인별 ⏰ 토글도 사라진다
   scoreSendLogs: []      // 📤 점수 보내기 누른 시각 기록(화면 비표시 · 대회 후 소요 시간 분석용)
 };
@@ -2668,6 +2726,73 @@ let ttBuildIdx = null;        // 이 칸부터 넣기(표의 빈칸·경기 칸�
 let ttBuildOpen = false;      // 묶음 선택 팝업이 열려 있는가
 let ttPendingBatch = null;    // 🧩 직접 배치 대기: { div, stage } — 타임테이블 빈칸을 터치하면 그 칸부터 들어간다
 
+/* ── ↕ 채우기 방향 — 찍은 칸부터 경기를 어느 방향으로 채울지(이 기기에만 기억) ──
+   · h  = ↔ 가로 : 찍은 칸부터 오른쪽 코트 끝까지 채우고 다음 행 1코트부터 이어감 (기본)
+   · v1 = ↕ 세로 1줄 : 찍은 코트 1열만 아래 행으로 쭉
+   · v2 = ↕ 세로 2줄 : 찍은 코트와 그 오른쪽 1열을 행마다 좌→우로 채우며 아래로 (코트 수 넘으면 있는 것만)
+   · v3 = ↕ 세로 3줄 : 찍은 코트부터 3열을 같은 방식으로 (코트 수 넘으면 있는 것만)            */
+const TT_FILL_DIR_KEY = "tm_tt_filldir";
+let ttFillDir = "h";
+function ttFillDirLoad() {
+  try { const v = sessionStorage.getItem(TT_FILL_DIR_KEY); if (v === "h" || v === "v1" || v === "v2" || v === "v3") ttFillDir = v; } catch (e) {}
+}
+function ttFillDirPick(v) {
+  if (["h", "v1", "v2", "v3"].indexOf(v) < 0) return;
+  ttFillDir = v;
+  try { sessionStorage.setItem(TT_FILL_DIR_KEY, v); } catch (e) {}
+  renderTtBuilder();
+}
+function ttFillDirName(v) {
+  return v === "v1" ? "세로 1줄" : (v === "v2" ? "세로 2줄" : (v === "v3" ? "세로 3줄" : "가로"));
+}
+function ttFillDirShort(v) {
+  return v === "v1" ? "↕1줄" : (v === "v2" ? "↕2줄" : (v === "v3" ? "↕3줄" : "↔가로"));
+}
+ttFillDirLoad();
+
+// 채우기 방향별 '다음 빈 칸'을 차례로 돌려준다 — 이미 차 있는 칸은 건너뛰고, 필요하면 새 행을 만든다
+function ttFillCursor(startIdx, dir) {
+  const N = activeCourts();
+  const arr = state.timetable;
+  const width = dir === "v3" ? 3 : (dir === "v2" ? 2 : 1);
+  const row0 = Math.floor(startIdx / 7);
+  let base = ((startIdx % 7) + 7) % 7;
+  if (base >= N) base = N - 1;
+  let r = row0, k = 0, hPos = startIdx;
+  const grow = p => { while (arr.length <= p) arr.push(null); return p; };
+  return function next() {
+    if (dir === "h") {
+      for (;;) {
+        while (arr[hPos]) hPos++;
+        const rr = Math.floor(hPos / 7), cc = ((hPos % 7) + 7) % 7;
+        if (cc >= N) { hPos = (rr + 1) * 7; continue; }   // 쓰지 않는 코트 칸은 건너뛰고 다음 행 1코트로
+        return grow(hPos);
+      }
+    }
+    for (;;) {
+      const span = Math.max(1, Math.min(width, N - base));
+      if (k >= span) { r++; k = 0; continue; }
+      const p = r * 7 + base + k;
+      k++;
+      if (arr[p]) continue;                              // 이미 경기가 있는 칸은 건너뛴다
+      return grow(p);
+    }
+  };
+}
+// 고른 방향으로 시작 칸부터 묶음의 남은 경기를 차례로 넣는다
+function ttFillBatch(startIdx, list) {
+  const arr = state.timetable;
+  const next = ttFillCursor(startIdx, ttFillDir);
+  list.forEach(it => {
+    const p = next();
+    while (arr.length <= p) arr.push(null);
+    arr[p] = { ...it, status: "wait" };
+  });
+  // 표 길이는 늘 7칸(한 행) 배수로 맞춰 둔다
+  while (arr.length % 7) arr.push(null);
+  return list.length;
+}
+
 // 버튼에 쓰는 짧은 라운드 이름(급수는 가로 열 머리에 있음): 1경기 · 16강 · 8강 · 4강 · 3·4위전 · 결승
 function ttBuildStageName(st) {
   const m = String(st || "").match(/^예선(\d+)경기$/);
@@ -2735,12 +2860,18 @@ function renderTtBuilder() {
   const row = pickMode ? 0 : Math.floor(idx / 7) + 1, court = pickMode ? 0 : (idx % 7) + 1;
   const title = document.getElementById("ttBuildTitle");
   const sub = document.getElementById("ttBuildSub");
-  if (title) title.textContent = pickMode ? "🧩 직접 배치 · 넣을 경기 묶음 고르기" : `${row}경기 ${court}코트 · 원터치 7코트 빌더`;
+  if (title) title.textContent = pickMode ? "🧩 직접 배치 · 넣을 경기 묶음 고르기" : `${row}경기 ${court}코트 · 원터치 ${activeCourts()}코트 빌더`;
   if (sub) sub.textContent = pickMode
-    ? "넣고 싶은 묶음(예: D1 1경기)을 누르면 창이 닫혀요 — 그다음 타임테이블에서 들어갈 빈칸을 터치하세요"
+    ? `넣고 싶은 묶음(예: D1 1경기)을 누르면 창이 닫혀요 — 그다음 타임테이블에서 들어갈 빈칸을 터치하세요 (채우기: ${ttFillDirShort(ttFillDir)})`
     : (cur
-      ? `지금 이 칸: ${cur.roundLabel} · 묶음을 누르면 이 칸부터 빈 칸에 차례로 들어가요`
-      : "빈 칸 · 묶음을 누르면 이 칸부터 7코트에 차례로 들어가요");
+      ? `지금 이 칸: ${cur.roundLabel} · 묶음을 누르면 이 칸부터 빈 칸에 차례로 들어가요 (${ttFillDirShort(ttFillDir)})`
+      : `빈 칸 · 묶음을 누르면 이 칸부터 ${ttFillDirName(ttFillDir)}로 들어가요`);
+  // ↕ 채우기 방향 버튼 — 두 진입 경로(칸 먼저 / 묶음 먼저) 모두 여기서 고른 방향을 쓴다
+  const dirRow = document.getElementById("ttDirRow");
+  if (dirRow) {
+    const opts = [["h", "↔ 가로"], ["v1", "↕ 세로 1줄"], ["v2", "↕ 세로 2줄"], ["v3", "↕ 세로 3줄"]];
+    dirRow.innerHTML = opts.map(o => `<button type="button" class="tt-dir-btn${ttFillDir === o[0] ? " on" : ""}" onclick="ttFillDirPick('${o[0]}')" aria-pressed="${ttFillDir === o[0]}">${o[1]}</button>`).join("");
+  }
   const cw = document.getElementById("ttBuildClearWrap");
   if (cw) {
     cw.innerHTML = (!pickMode && cur)
@@ -2769,20 +2900,13 @@ function ttBuildPush(key) {
     return;
   }
   const idx = ttBuildIdx;
-  const arr = state.timetable;
-  let pos = idx;
-  left.forEach(it => {
-    while (arr[pos]) pos++;          // 이미 경기가 있는 칸은 건너뛴다
-    while (arr.length <= pos) arr.push(null);
-    arr[pos] = { ...it, status: "wait" };
-    pos++;
-  });
+  ttFillBatch(idx, left);
   const row = Math.floor(idx / 7) + 1, court = (idx % 7) + 1;
   closeTtBuilder();
   saveState();
   renderTimetable();
   renderCourtBoard();
-  toast(`${div} ${ttBuildStageName(stage)} ${left.length}경기를 ${row}경기 ${court}코트부터 넣었어요`);
+  toast(`${div} ${ttBuildStageName(stage)} ${left.length}경기를 ${row}경기 ${court}코트부터 ${ttFillDirName(ttFillDir)}로 넣었어요`);
 }
 
 /* ---------- 🧩 직접 배치 — 선택 대기(ttPendingBatch) ---------- */
@@ -2827,19 +2951,13 @@ function ttPlacePendingBatch(idx) {
   const left = list.filter(it => !board.placed.has(it.matchId));
   if (!left.length) { ttPendingBatch = null; renderTimetable(); toast(`${p.div} ${ttBuildStageName(p.stage)}는 이미 다 배치됐어요`); return; }
   const arr = state.timetable;
-  let pos = idx;
-  left.forEach(it => {
-    while (arr[pos]) pos++;
-    while (arr.length <= pos) arr.push(null);
-    arr[pos] = { ...it, status: "wait" };
-    pos++;
-  });
+  ttFillBatch(idx, left);
   const row = Math.floor(idx / 7) + 1, court = (idx % 7) + 1;
   ttPendingBatch = null;
   saveState();
   renderTimetable();
   renderCourtBoard();
-  toast(`${p.div} ${ttBuildStageName(p.stage)} ${left.length}경기를 ${row}경기 ${court}코트부터 넣었어요`);
+  toast(`${p.div} ${ttBuildStageName(p.stage)} ${left.length}경기를 ${row}경기 ${court}코트부터 ${ttFillDirName(ttFillDir)}로 넣었어요`);
 }
 // 🧹 이 칸 비우기 — 그 칸만 비우고 팝업을 닫는다
 function ttBuildClearCell() {
@@ -3030,6 +3148,182 @@ function resetScoresOnly() {
 const TT_AUTO_COURTS = 7;
 const TT_AUTO_RANDOM_TRIES = 80;   // 🎲 랜덤 모드: 규칙을 지키는 배치를 찾을 때까지 섞어 보는 횟수
 
+/* ===== 🛡️ 사용 코트 수 · 🎯 급수별 지정 코트 =================================
+   · 저장 모양은 예전과 똑같이 7칸 스트라이드(state.timetable[행*7 + 코트])를 그대로 쓴다.
+     → 코트 수를 줄였다 늘여도 예전 표·점수가 그대로 살아 있다.
+   · 화면에는 0 .. 사용 코트 수-1 코트만 그리고, 자동배치·수동배치도 그 코트들만 쓴다.
+   · 🎯 급수별 지정 코트(state.divCourts)는 ② 급수별 배치에서만 적용된다. */
+const TT_MAX_COURTS = 7;             // 실제 대회 코트는 최대 7개 (state.courts는 1~7)
+
+// 🛡️ 지금 쓰는 코트 수 — state.courts(1~7) · 없거나 이상하면 7
+function activeCourts() {
+  const n = Math.round(Number(typeof state !== "undefined" && state ? state.courts : 7));
+  return (n >= 1 && n <= TT_MAX_COURTS) ? n : TT_MAX_COURTS;
+}
+// 🎯 한 급수의 지정 코트 (0부터 · 지금 코트 수 안에 있는 것만) — 비어 있으면 예전 규칙을 쓴다
+function ttDivCourtList(div) {
+  const dc = (state.divCourts && state.divCourts[div]) || null;
+  if (!Array.isArray(dc)) return [];
+  const N = activeCourts(), out = [];
+  dc.forEach(v => { const c = Math.round(Number(v)) - 1; if (c >= 0 && c < N && out.indexOf(c) < 0) out.push(c); });
+  return out.sort((a, b) => a - b);
+}
+function ttAnyDivCourts() {
+  return (state.divisions || []).some(d => ttDivCourtList(d).length > 0);
+}
+
+/* ── 🛡️ 사용 코트 수 칩 (1~7) ── */
+function renderCourtsSel() {
+  const box = document.getElementById("ttCourtsBtns");
+  const N = activeCourts();
+  if (box) {
+    let html = "";
+    for (let n = 1; n <= TT_MAX_COURTS; n++) {
+      html += `<button type="button" class="ttcourts-btn${n === N ? " on" : ""}" data-n="${n}" onclick="ttSetCourts(${n})" aria-pressed="${n === N}" title="${n}코트로 쓰기">${n}</button>`;
+    }
+    box.innerHTML = html;
+  }
+  const now = document.getElementById("ttCourtsNow");
+  if (now) now.textContent = `${N}코트`;
+  const seqDs = document.getElementById("ttSelSeqDs");
+  if (seqDs) seqDs.textContent = `1 → ${N}코트`;
+}
+
+// 지금 표(7칸 스트라이드)를 N코트 열에 맞춰 순서 그대로 다시 채운다 — 경기는 하나도 지우지 않는다
+function ttReflowToCourts(N) {
+  const arr = state.timetable || [];
+  const items = [];
+  for (let i = 0; i < arr.length; i++) if (arr[i]) items.push(arr[i]);
+  if (!items.length) return 0;
+  let pidOf = null;
+  try { pidOf = ttPidResolver(); } catch (e) { pidOf = null; }
+  const rows = [], rowPids = [];
+  let r = 0, c = 0;
+  items.forEach(it => {
+    let pids = [];
+    try { pids = (pidOf ? pidOf(it) : []) || []; } catch (e) { pids = []; }
+    for (;;) {
+      if (r >= rows.length) { rows.push(new Array(N).fill(null)); rowPids.push(new Set()); }
+      if (c >= N) { r++; c = 0; continue; }
+      if (rows[r][c]) { c++; continue; }
+      // 같은 회차(행)에 같은 선수가 두 번 서면 그 행은 건너뛰고 다음 행으로
+      if (pids.some(p => rowPids[r].has(p))) { r++; c = 0; continue; }
+      rows[r][c] = it;
+      pids.forEach(p => rowPids[r].add(p));
+      c++;
+      break;
+    }
+  });
+  const flat = [];
+  rows.forEach(rw => { for (let k = 0; k < TT_AUTO_COURTS; k++) flat.push(k < N ? (rw[k] || null) : null); });
+  while (flat.length >= TT_AUTO_COURTS && flat.slice(-TT_AUTO_COURTS).every(x => !x)) flat.length -= TT_AUTO_COURTS;
+  state.timetable = flat;
+  return items.length;
+}
+
+// 🛡️ 코트 수 바꾸기 — 줄일 때 코트 밖에 있는 경기는 열 수에 맞춰 다시 정리한다(지우지 않음)
+function ttSetCourts(n) {
+  if (!isAdmin()) { toast("🔒 전체 편집모드에서만 할 수 있어요"); return; }
+  if (state.ttLocked) { toast("🔒 타임테이블이 확정되어 있어요. 잠금을 풀고 바꿔 주세요"); return; }
+  const N = Math.max(1, Math.min(TT_MAX_COURTS, Math.round(Number(n) || 7)));
+  const before = activeCourts();
+  if (N === before) return;
+  const spill = (state.timetable || []).reduce((k, t, i) => k + (t && (i % TT_AUTO_COURTS) >= N ? 1 : 0), 0);
+  const reflow = (N < before) && spill > 0;
+  const apply = () => {
+    state.courts = N;
+    // 코트 수 밖으로 나간 지정 코트는 지운다
+    let dropped = 0;
+    Object.keys(state.divCourts || {}).forEach(d => {
+      const cur = state.divCourts[d] || [];
+      const keep = cur.filter(c => c >= 1 && c <= N);
+      if (keep.length !== cur.length) dropped++;
+      if (keep.length) state.divCourts[d] = keep; else delete state.divCourts[d];
+    });
+    let moved = 0;
+    if (reflow) moved = ttReflowToCourts(N);
+    saveState();
+    renderCourtsSel();
+    renderDivCourtsSel();
+    renderTimetable();
+    renderCourtBoard();
+    ttSelPaint();
+    if (typeof tshInvalidate === "function") tshInvalidate();
+    toast(`🛡️ 사용 코트 ${N}코트` + (moved ? ` · 표를 ${N}코트로 다시 정리했어요 (${moved}경기 그대로)` : "") + (dropped ? ` · 코트 밖 지정 ${dropped}급수 해제` : ""));
+  };
+  if (reflow) {
+    askConfirm({
+      title: `사용 코트 ${N}코트로 줄이기`,
+      sub: `${N + 1}코트 이후에 ${spill}경기가 있어요`,
+      msg: `지금 표를 <b>${N}코트</b> 열에 맞춰 다시 정리합니다. 경기는 하나도 지우지 않고 순서대로 다시 채워요(같은 회차에 같은 선수가 겹치지 않게). 휴식 규칙은 <b>⚡ 자동 배치</b>로 한 번 더 확인해 주세요.`,
+      onOk: apply
+    });
+    return;
+  }
+  apply();
+}
+
+/* ── 🎯 급수별 지정 코트 칩 — 급수마다 1 ~ 사용 코트 수를 켜고 끈다 ── */
+let ttDivCourtsOpen = false;
+function toggleDivCourts() {
+  ttDivCourtsOpen = !ttDivCourtsOpen;
+  renderDivCourtsSel();
+}
+function renderDivCourtsSel() {
+  const body = document.getElementById("ttDivCourtsBody");
+  const rowsBox = document.getElementById("ttDivCourtsRows");
+  const btn = document.getElementById("ttDivCourtsToggle");
+  const now = document.getElementById("ttDivCourtsNow");
+  if (btn) btn.textContent = ttDivCourtsOpen ? "접기" : "펼치기";
+  if (body) body.classList.toggle("hidden", !ttDivCourtsOpen);
+  const named = (state.divisions || []).filter(d => ttDivCourtList(d).length > 0);
+  if (now) {
+    now.textContent = named.length ? named.map(d => `${d} ${ttDivCourtList(d).map(c => c + 1).join("·")}코트`).join(" / ") : "";
+    now.classList.toggle("hidden", !named.length);
+  }
+  if (!rowsBox) return;
+  if (!ttDivCourtsOpen) { rowsBox.innerHTML = ""; return; }
+  const N = activeCourts();
+  const divs = state.divisions || [];
+  if (!divs.length) { rowsBox.innerHTML = `<div class="hint">먼저 급수를 만들어 주세요</div>`; return; }
+  let html = "";
+  divs.forEach((d, di) => {
+    const cur = ttDivCourtList(d);
+    html += `<div class="dc-row"><span class="dc-name" style="color:${divColor(d)}" title="${ttEsc(d)}">${ttEsc(d)}</span>`;
+    for (let c = 0; c < N; c++) {
+      const on = cur.indexOf(c) >= 0;
+      html += `<button type="button" class="dc-chip${on ? " on" : ""}" onclick="ttPickDivCourt(${di},${c})" aria-pressed="${on}" aria-label="${ttEsc(d)} ${c + 1}코트${on ? " 켜짐" : ""}">${c + 1}</button>`;
+    }
+    html += `<button type="button" class="dc-none" onclick="ttClearDivCourt(${di})" title="${ttEsc(d)} 지정 코트 해제(자유)">자유</button></div>`;
+  });
+  rowsBox.innerHTML = html;
+}
+function ttPickDivCourt(di, c) {
+  if (!isAdmin()) { toast("🔒 전체 편집모드에서만 할 수 있어요"); return; }
+  if (state.ttLocked) { toast("🔒 타임테이블이 확정되어 있어요. 잠금을 풀고 바꿔 주세요"); return; }
+  const d = (state.divisions || [])[di];
+  if (d === undefined) return;
+  if (c < 0 || c >= activeCourts()) return;
+  if (!state.divCourts || typeof state.divCourts !== "object") state.divCourts = {};
+  const cur = ttDivCourtList(d);
+  const at = cur.indexOf(c);
+  if (at >= 0) cur.splice(at, 1); else cur.push(c);
+  if (cur.length) state.divCourts[d] = cur.map(x => x + 1).sort((a, b) => a - b);
+  else delete state.divCourts[d];
+  saveState();
+  renderDivCourtsSel();
+  ttSelPaint();
+}
+function ttClearDivCourt(di) {
+  if (!isAdmin()) { toast("🔒 전체 편집모드에서만 할 수 있어요"); return; }
+  const d = (state.divisions || [])[di];
+  if (d === undefined) return;
+  if (state.divCourts) delete state.divCourts[d];
+  saveState();
+  renderDivCourtsSel();
+  ttSelPaint();
+}
+
 // Fisher–Yates 셔플(제자리). 랜덤 모드에서만 쓴다.
 function ttShuffle(arr) {
   for (let i = arr.length - 1; i > 0; i--) {
@@ -3192,6 +3486,7 @@ function ttAutoUnits(random) {
 //   · opts.earlyFinal(🎲 랜덤)이면 라운드가 짧은 급수(루키B)의 결승·3·4위전만 마지막 행 대신
 //     그 급수 준결승이 끝난 다음 행의 이른 코트(지정 5코트 우선)에 먼저 넣는다.
 function ttAutoBuild(plan, opts) {
+  const NC = activeCourts();          // 🛡️ 배치는 0 .. NC-1 코트만 쓴다(저장은 예전처럼 7칸 스트라이드)
   const rows = [];
   const rowPids = [];
   const pidRows = new Map();          // 선수 -> 뛴 행 목록 (휴식 확인용)
@@ -3203,7 +3498,7 @@ function ttAutoBuild(plan, opts) {
     while (rows.length <= r) { rows.push(new Array(TT_AUTO_COURTS).fill(null)); rowPids.push(new Set()); }
   }
   function firstFreeCourt(r) {
-    for (let c = 0; c < TT_AUTO_COURTS; c++) if (!rows[r][c]) return c;
+    for (let c = 0; c < NC; c++) if (!rows[r][c]) return c;
     return -1;
   }
   // 같은 행에 같은 선수는 절대 금지. + gap(예선 2·본선 1)만큼은 앞 출전 행과 떨어뜨린다
@@ -3267,7 +3562,8 @@ function ttAutoBuild(plan, opts) {
   function placeEarly(u, prefCourt, capRow) {
     const pids = u.pids || [];
     const gap = u.gap || 1;
-    const pref = (prefCourt === null || prefCourt === undefined) ? -1 : prefCourt;
+    let pref = (prefCourt === null || prefCourt === undefined) ? -1 : prefCourt;
+    if (pref >= NC) pref = NC - 1;      // 🛡️ 사용 코트 수 밖은 쓰지 않는다
     const restOkAt = r => pids.every(p => {
       const rs = pidRows.get(p);
       if (!rs) return true;
@@ -3356,7 +3652,8 @@ function ttAutoBuild(plan, opts) {
     }));
     ensureRow(finalRow);
     tailFinals.forEach(u => {
-      const c = plan.courtIdx(u.div);
+      const ci = plan.courtIdx(u.div);
+      const c = Math.max(0, Math.min(NC - 1, ci === null || ci === undefined ? 0 : ci));   // 🛡️ 사용 코트 수 밖으로는 넣지 않는다
       let r = finalRow;
       (u.feeders || []).forEach(id => { if (matchRow.has(id)) r = Math.max(r, matchRow.get(id) + (u.gap || 1)); });
       // 같은 코트가 이미 차 있으면(급수 7개 초과) 다음 행으로
@@ -3399,7 +3696,7 @@ function ttAutoBuild(plan, opts) {
     // 같은 행에 같은 선수가 이미 앉은 코트는 피한다
     const freeCourtFor = (pids, r) => {
       if (r < 0 || r >= rows.length) return -1;
-      for (let c = 0; c < TT_AUTO_COURTS; c++) {
+      for (let c = 0; c < NC; c++) {
         if (rows[r][c]) continue;
         let dup = false;
         for (let i = 0; i < pids.length && !dup; i++) if (rowPids[r].has(pids[i])) dup = true;
@@ -4968,7 +5265,8 @@ function ttSelCourtPrefs(div, courtMode) {
 
 // 선택형 배치 하나를 만든다 (실패하면 null) — fu = ttFreeUnits() 결과
 function ttSelBuild(fu, opts) {
-  const C = TT_AUTO_COURTS;
+  const C = TT_AUTO_COURTS;          // 저장 스트라이드(7칸) — flat 출력은 늘 7칸씩
+  const NC = activeCourts();         // 🛡️ 지금 쓰는 코트 수 — 배치는 0 .. NC-1 코트만 쓴다
   const bridge = (opts && opts.bridge === "fill") ? "fill" : "split";
   const courtMode = (opts && (opts.court === "seq" || opts.court === "free")) ? opts.court : "level";
   const random = !!(opts && opts.random);
@@ -4986,15 +5284,22 @@ function ttSelBuild(fu, opts) {
   function ensureRow(r) { while (rows.length <= r) rows.push(new Array(C).fill(null)); }
   function srcRow(id) { return pos.has(id) ? pos.get(id).r : -1; }
   function rowAt(r) { return rows[r] || []; }
+  // 🎯 각 코트를 지정한 급수(0 .. NC-1) — 빈 코트(아무도 지정 안 한 코트)에 먼저 넘치게 하기 위해
+  const courtOwner = new Array(NC).fill(null);
+  if (courtMode === "level") {
+    (state.divisions || []).forEach(d => {
+      ttDivCourtList(d).forEach(c => { if (c < NC && !courtOwner[c]) courtOwner[c] = d; });
+    });
+  }
   function divInRow(r, d) {
     const rw = rowAt(r);
     let n = 0;
-    for (let c = 0; c < C; c++) if (rw[c] && rw[c].div === d) n++;
+    for (let c = 0; c < NC; c++) if (rw[c] && rw[c].div === d) n++;
     return n;
   }
   function rowFull(r) {
     const rw = rowAt(r);
-    for (let c = 0; c < C; c++) if (!rw[c]) return false;
+    for (let c = 0; c < NC; c++) if (!rw[c]) return false;
     return true;
   }
   // 이 선수들이 마지막으로 뛴 행 (없으면 -1) — ② 전체 자유의 휴식 균형 열쇠
@@ -5075,11 +5380,15 @@ function ttSelBuild(fu, opts) {
     });
   }
 
-  /* ── ① 예선: 행마다 코트를 1→7로 훑으며 채운다 (급수별이면 그 코트가 집인 급수부터) ── */
+  /* ── ① 예선: 행마다 코트를 1→사용 코트 수만큼 훑으며 채운다 (급수별이면 그 코트가 집인 급수부터) ── */
   const pendingPre = new Set(fu.prelims);
   function pickPre(r, c, cat) {
     let best = null, bestKey = null;
     pendingPre.forEach(u => {
+      // 🎯 급수별 지정 코트 — 1차 패스에서는 그 코트로 지정한 급수만, 지정이 없는 급수는 2차 패스로
+      if (cat === "bydiv") { if (ttDivCourtList(u.div).indexOf(c) < 0) return; }
+      if (cat === "home" && ttDivCourtList(u.div).length) return;          // 지정 급수는 자기 코트·빈 코트로만
+      if (cat === "free" && courtOwner[c] && courtOwner[c] !== u.div) return;   // 남의 지정 코트는 마지막에만
       if (cat === "upper" && ttSelIsRookie(u.div)) return;
       if (cat === "rook" && !ttSelIsRookie(u.div)) return;
       if (u.round !== minRoundOf(u.div)) return;             // 급수별 1경기 전부 → 2경기 전부
@@ -5098,15 +5407,20 @@ function ttSelBuild(fu, opts) {
   }
   let row = 0;
   let lastPreRow = -1;
+  const levelMode = (courtMode === "level");
+  const hasDivCourts = levelMode && ttAnyDivCourts();
+  // 1차: 🎯 지정 코트에 그 급수만 · 2차: 지정이 없는 급수는 제자리(1~3 상위 · 4~7 루키)
+  //   3차: 남의 지정 코트를 빌리지 않고 빈 코트로 만 넘치기 · 4차: 그래도 자리가 없으면 어디든
+  const prePasses = levelMode ? (hasDivCourts ? ["bydiv", "home", "free", "any"] : ["home", "any"]) : ["any", "any"];
   while (pendingPre.size) {
     if (row > 600) return null;
     ensureRow(row);
     let placed = 0;
-    for (let pass = 0; pass < 2; pass++) {
-      for (let c = 0; c < C; c++) {
+    for (let pi = 0; pi < prePasses.length; pi++) {
+      const pm = prePasses[pi];
+      for (let c = 0; c < NC; c++) {
         if (rows[row][c]) continue;
-        // 1차: 급수별이면 1~3코트는 상위 급수, 4~7코트는 루키만. 2차: 남은 코트는 급수 구분 없이
-        const cat = (pass === 0 && courtMode === "level") ? (c < 3 ? "upper" : "rook") : "any";
+        const cat = (pm === "home") ? (c < 3 ? "upper" : "rook") : pm;
         const u = pickPre(row, c, cat);
         if (!u) continue;
         commit(u, row, c);
@@ -5127,9 +5441,11 @@ function ttSelBuild(fu, opts) {
     if (dl !== undefined && dl + 1 > m) m = dl + 1;            // 그 급수 예선이 끝난 다음 행부터
     return m;
   }
-  function pickBr(r, c) {
+  function pickBr(r, c, cat) {
     let best = null, bestKey = null;
     pendingBr.forEach(u => {
+      if (cat === "bydiv" && ttDivCourtList(u.div).indexOf(c) < 0) return;   // 🎯 지정 코트 우선
+      if (cat === "free" && courtOwner[c] && courtOwner[c] !== u.div) return;   // 남의 지정 코트는 마지막에만
       if ((divDone.get(u.div) || 0) < (divTotal.get(u.div) || 0)) return;   // 급수 예선이 끝난 뒤
       const rf = bracketFloor(u);
       if (rf < 0 || rf > r) return;
@@ -5144,15 +5460,18 @@ function ttSelBuild(fu, opts) {
   }
   let brRow = (bridge === "fill") ? Math.max(0, lastPreRow) : (lastPreRow + 1);
   let guard = 0;
+  const brPasses = hasDivCourts ? ["bydiv", "free", "any"] : ["any"];
   while (pendingBr.size) {
     if (++guard > 600) return null;
     ensureRow(brRow);
-    for (let c = 0; c < C; c++) {
-      if (rows[brRow][c]) continue;
-      const u = pickBr(brRow, c);
-      if (!u) continue;
-      commit(u, brRow, c);
-      pendingBr.delete(u);
+    for (let pi = 0; pi < brPasses.length; pi++) {
+      for (let c = 0; c < NC; c++) {
+        if (rows[brRow][c]) continue;
+        const u = pickBr(brRow, c, brPasses[pi]);
+        if (!u) continue;
+        commit(u, brRow, c);
+        pendingBr.delete(u);
+      }
     }
     brRow++;
   }
@@ -5166,9 +5485,14 @@ function ttSelBuild(fu, opts) {
     const q = srcRow(f);
     if (q + 1 > F) F = q + 1;
   }));
+  function seatPrefs(u) {
+    const base = ttSelCourtPrefs(u.div, courtMode).filter(c => c < NC);
+    const dc = levelMode ? ttDivCourtList(u.div) : [];     // 🎯 지정 코트를 결승·3·4위전에서도 먼저
+    return dc.length ? dc.concat(base.filter(c => dc.indexOf(c) < 0)) : base;
+  }
   function seatIn(u, r, allowTail) {
     ensureRow(r);
-    const prefs = ttSelCourtPrefs(u.div, courtMode);
+    const prefs = seatPrefs(u);
     for (let i = 0; i < prefs.length; i++) {
       const c = prefs[i];
       if (rows[r][c]) continue;
@@ -5187,7 +5511,9 @@ function ttSelBuild(fu, opts) {
   function seatFinals(allowTail) {
     finSeat.length = 0;
     finOrder.forEach(u => {
-      const wish = Math.min(C - 1, Math.max(0, (courtOf[u.div] || 1) - 1));
+      // 🎯 지정 코트가 있으면 결승도 그 코트로, 없으면 기존 결승 코트(E1 2 · E2 3 · 루키A 4 · 루키B 5)
+      const dc = levelMode ? ttDivCourtList(u.div) : [];
+      const wish = dc.length ? dc[0] : Math.min(NC - 1, Math.max(0, (courtOf[u.div] || 1) - 1));
       let r = F;
       (u.feeders || []).forEach(f => { const q = srcRow(f); if (q + 1 > r) r = q + 1; });
       for (let k = 0; k < 10; k++, r++) {
@@ -5336,6 +5662,7 @@ function ttSelJudge(res, pidOf, fu, opts) {
     for (let r = 0; r < n; r++) for (let c = 0; c < C; c++) {
       const u = rows[r][c];
       if (!u || !preIds.has(u.matchId)) continue;
+      if (ttDivCourtList(u.div).length) { courtHome++; continue; }   // 🎯 지정 코트 급수는 검사 제외(2차 패스로 빈 코트에 가도 정상)
       const rook = ttSelIsRookie(u.div);
       if (rook ? c >= 3 : c <= 2) { courtHome++; continue; }
       let stolen = false;
@@ -5398,7 +5725,9 @@ function ttSelBridgeShort() {
   return ttSel.bridge === "fill" ? "이어서" : "분리";
 }
 function ttSelCourtName() {
-  return ttSel.court === "seq" ? "코트 지정 · 순차적" : (ttSel.court === "free" ? "전체 코트 자유" : "코트 지정 · 급수별");
+  return ttSel.court === "seq" ? "코트 지정 · 순차적"
+    : (ttSel.court === "free" ? "전체 코트 자유"
+      : (ttAnyDivCourts() ? "코트 지정 · 급수별(지정 코트)" : "코트 지정 · 급수별"));
 }
 function ttSelPaint() {
   const bs = document.getElementById("ttSelBridge");
@@ -5406,7 +5735,13 @@ function ttSelPaint() {
   const cs = document.getElementById("ttSelCourt");
   if (cs) Array.prototype.forEach.call(cs.querySelectorAll("button[data-k]"), b => b.classList.toggle("on", b.getAttribute("data-k") === ttSel.court));
   const hint = document.getElementById("ttSelHint");
-  if (hint) hint.innerHTML = `지금 선택 · <b>① ${ttSelBridgeName()}</b> + <b>② ${ttSelCourtName()}</b>`;
+  if (hint) {
+    const N = activeCourts();
+    const named = (state.divisions || []).filter(d => ttDivCourtList(d).length > 0)
+      .map(d => `${ttEsc(d)} ${ttDivCourtList(d).map(c => (c + 1) + "코트").join("·")}`);
+    hint.innerHTML = `지금 선택 · <b>① ${ttSelBridgeName()}</b> + <b>② ${ttSelCourtName()}</b> · 🛡️ <b>${N}코트</b>`
+      + (named.length ? `<div style="margin-top:2px;">🎯 지정 코트 · <b>${named.join(" / ")}</b></div>` : "");
+  }
 }
 function ttSelPick(key, val) {
   if (key === "bridge" && (val === "split" || val === "fill")) ttSel.bridge = val;
@@ -7581,14 +7916,15 @@ function renderTimetable() {
   const tagMap = ttTagMap();
 
   const tbl = document.getElementById("ttTable");
+  const nCourts = activeCourts();            // 🛡️ state.courts (1~7) — 표 열·칸을 이 수만큼만 그린다
   let html = "<tr><th>순서</th>";
-  for (let c = 1; c <= 7; c++) html += `<th>${c}코트</th>`;
+  for (let c = 1; c <= nCourts; c++) html += `<th>${c}코트</th>`;
   html += "</tr>";
   const rows = Math.max(1, Math.ceil(state.timetable.length / 7));
   for (let r = 0; r < rows; r++) {
     const ordTime = ttTimeVisible() ? `<span class="tt-ord-time">${ttRowTime(r)}</span>` : "";
     html += `<tr><td class="tt-ord"><div class="tt-ord-stack"><span>${r + 1}</span><span>경</span><span>기</span>${ordTime}</div></td>`;
-    for (let c = 0; c < 7; c++) {
+    for (let c = 0; c < nCourts; c++) {
       const idx = r * 7 + c;
       const it = state.timetable[idx];
       if (!it) {
@@ -7640,6 +7976,8 @@ function renderTimetable() {
     html += "</tr>";
   }
   tbl.innerHTML = html;
+  // 코트 수가 적으면 표 최소 폭도 좁힌다(7코트 = 예전과 같은 760px)
+  tbl.style.minWidth = Math.max(320, 100 + nCourts * 94) + "px";
 
   if (sRes) {
     if (!q) {
@@ -7685,7 +8023,7 @@ function renderTimetable() {
 }
 
 /* ===== 📢 코트·대기판 ===== */
-const COURT_TOTAL = 7;
+const COURT_TOTAL = 7;   // 🛡️ 실제 코트 최대치 — 지금 쓰는 코트 수는 activeCourts()를 쓴다
 function cbStatus(it) { return ttEffStatus(it); }
 
 function cbCourtList(c) {
@@ -7714,7 +8052,8 @@ function cbCourtPicks(c) {
 // 다음 순서는 심판, 다다음 순서는 의자 (그 뒤는 ⏳대기 그대로)
 function ttTagMap() {
   const map = new Map();
-  for (let c = 0; c < COURT_TOTAL; c++) {
+  const nCourts = activeCourts();
+  for (let c = 0; c < nCourts; c++) {
     const p = cbCourtPicks(c);
     if (!p.hasLive && !p.started) continue;
     if (p.nxt) map.set(p.nxt.idx, "judge");
@@ -7854,7 +8193,8 @@ function renderCourtBoard() {
   });
 
   const cards = [];
-  for (let c = 0; c < COURT_TOTAL; c++) {
+  const nCourts = activeCourts();      // 🛡️ 사용 코트·대기판도 state.courts 만큼만 카드를 만든다
+  for (let c = 0; c < nCourts; c++) {
     const p = cbCourtPicks(c);
     const list = p.list, active = p.active, hasLive = p.hasLive, cur = p.cur, nxt = p.nxt, third = p.third, fourth = p.fourth;
     if (hasLive) liveCourts++;
@@ -9093,6 +9433,8 @@ function renderAll() {
   applyModeUI();
   renderImportLock();
   renderDivPills("divPills");
+  renderCourtsSel();
+  renderDivCourtsSel();
   renderGroups();
   renderTimetable();
   renderCourtBoard();
@@ -9166,7 +9508,7 @@ if (brEl) brEl.addEventListener("scroll", saveScrollPos, { passive: true });
    2) 그래도 안드로이드 웹뷰가 터치를 가져가 왼쪽으로 못 돌아오면,
       화면 아래 ◀ / ▶ 바를 한 번 누르면 끝까지 부드럽게 이동한다. */
 function hsTabConfig() {
-  if (curTab === "timetable") return { left: "◀ 1코트", right: "▶ 7코트", kind: "tt" };
+  if (curTab === "timetable") return { left: "◀ 1코트", right: "▶ " + activeCourts() + "코트", kind: "tt" };
   if (curTab === "bracket") return { left: "◀ 왼쪽", right: "▶ 오른쪽", kind: "br" };
   return null;
 }
@@ -9516,6 +9858,19 @@ function tmNormalize(tree) {
   // 👁️ 실시간 점수 공개 — 저장값이 없으면 켜짐(true)
   s.showLiveScore = !(s.showLiveScore === false || s.showLiveScore === "false" || s.showLiveScore === 0 || s.showLiveScore === "0");
   if (typeof s.ttLocked !== "boolean") s.ttLocked = false;
+  // 🛡️ 사용 코트 수 — 저장값이 없거나 이상하면 7코트(예전과 같게), 1~7로 묶는다
+  const cN = Math.round(Number(s.courts));
+  s.courts = (cN >= 1 && cN <= 7) ? cN : 7;
+  // 🎯 급수별 지정 코트 — { 급수: [1,2] } · 1~7 밖의 값은 버리고 중복은 합친다
+  if (!s.divCourts || typeof s.divCourts !== "object" || Array.isArray(s.divCourts)) s.divCourts = {};
+  Object.keys(s.divCourts).forEach(function (k) {
+    const v = s.divCourts[k];
+    const raw = Array.isArray(v) ? v : (v && typeof v === "object" ? Object.values(v) : []);
+    const arr = [];
+    raw.forEach(function (x) { const n = Math.round(Number(x)); if (n >= 1 && n <= 7 && arr.indexOf(n) < 0) arr.push(n); });
+    if (arr.length) s.divCourts[k] = arr.sort(function (a, b) { return a - b; });
+    else delete s.divCourts[k];
+  });
   s.fixedPattern = (s.fixedPattern === 2 || s.fixedPattern === 3) ? s.fixedPattern : 1;
   if (typeof s.title !== "string") s.title = "";
   return s;
