@@ -1876,9 +1876,9 @@ const IS_VIEW_ONLY = false;   // 🌐 독립 웹앱: 어디서 열어도 3모드
 let forceAdminBtn = false;   // 제목 7번 연타 시 비상용으로 편집모드 버튼 다시 보이기
 
 // ── 3단계 모드: 👀 보기(view) / 📋 점수진행(score) / 🔒 전체 편집(admin)
-//   · 보기 = 학부모·선수용(기본 시작) · 점수진행 = 0009 · 전체 편집 = 2214
+//   · 보기 = 학부모·선수용(기본 시작) · 점수진행 = 0007(또는 0009) · 전체 편집 = 2214
 const MODE_VIEW = "view", MODE_SCORE = "score", MODE_ADMIN = "admin";
-const MODE_PIN = { score: "0009", admin: "2214" };
+const MODE_PIN = { score: "0009", scoreSend: "0007", admin: "2214" };
 function readSavedMode() {
   try {
     const m = sessionStorage.getItem("tm_mode");
@@ -2046,14 +2046,14 @@ function toggleAdminHelp() {
 const ADMIN_PIN = "2214";       // 전체 편집모드 비밀번호
 function confirmModePin() {
   const pin = document.getElementById("adminPinIn").value.trim();
-  const isScorePinOk = pendingMode === MODE_SCORE && (pin === MODE_PIN.score || pin === MODE_PIN.admin);
+  const isScorePinOk = pendingMode === MODE_SCORE && (pin === MODE_PIN.score || pin === MODE_PIN.scoreSend);
   const isAdminPinOk = pendingMode === MODE_ADMIN && pin === MODE_PIN.admin;
   if (!isScorePinOk && !isAdminPinOk) {
     document.getElementById("adminPinErr").classList.remove("hidden");
     return;
   }
   const m = pendingMode;
-  const allowSend = (m === MODE_SCORE && pin === MODE_PIN.admin);
+  const allowSend = (m === MODE_SCORE && pin === MODE_PIN.scoreSend);
   document.getElementById("adminPinBox").classList.add("hidden");
   setMode(m, allowSend);
 }
@@ -9578,8 +9578,8 @@ tmPaintDayTabs();
   var DAY = (typeof TM_DAY === "string" && TM_DAY) ? TM_DAY : "day1";
   var LIVE_ROOT = "live/" + DAY;          // live/day1/c0 …
   var MAXPT = 15;                          // 이 대회는 15점제(15:15 없음)
-  var PIN_ADMIN = "2214";
-  var PIN_SCORE = "0009";
+  var PIN_ADMIN = "2214";                 // 🔒 전체 편집 · 잠금 해제
+  var PIN_SCORE = MODE_PIN.score;         // 📋 점수진행(보내기 숨김) — 0007(보내기 켜짐)은 MODE_PIN.scoreSend
 
   var sbCourt = -1;          // 지금 열린 코트(0부터). -1 = 닫힘
   var sbLive = null;         // 서버에서 받은 이 코트 기록
@@ -10704,7 +10704,7 @@ tmPaintDayTabs();
     var pin = String((inp && inp.value) || "").trim();
     var after = sbPinAfter;
     var okPin = false;
-    if (after === "score") okPin = (pin === PIN_SCORE || pin === PIN_ADMIN);
+    if (after === "score") okPin = (pin === PIN_SCORE || pin === MODE_PIN.scoreSend);
     else okPin = (pin === PIN_ADMIN);
     if (!okPin) {
       if (msg) { msg.textContent = "PIN 번호가 틀렸어요"; msg.className = "sb-pin-msg bad"; }
@@ -10713,7 +10713,7 @@ tmPaintDayTabs();
     }
     pinClose();
     try {
-      if (after === "score") setMode("score", pin === PIN_ADMIN);
+      if (after === "score") setMode("score", pin === MODE_PIN.scoreSend);
       else if (after === "admin") setMode("admin");
       else if (after === "close") closeBoard();
     } catch (e) {}
