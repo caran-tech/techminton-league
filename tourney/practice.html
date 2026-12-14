@@ -9164,6 +9164,7 @@ let tmRenderDeferred = false;
 let tmOnline = false;
 let tmPickFirstDiv = false;   // 📅 일차를 바꾼 뒤 첫 데이터에서 그 일차의 첫 급수부터 보여 준다
 let tmGen = 0;                // 📅 일차를 바꿀 때마다 +1 — 이전 일차의 저장 완료 콜백이 새 일차 상태에 쓰지 않게
+let tmDirty = false;          // 이 일차에서 사용자가 실제로 바꾼 것이 있는가 — 없으면 일차를 옮겨도 빈 방에 기본값을 쓰지 않는다
 
 function tmDbRef() {
   try {
@@ -9215,6 +9216,7 @@ function tmCachePaint() {
 // saveState() 자리 — 앱 코드는 그대로 두고 저장 방식만 바꾼다
 function tmQueueSave() {
   if (!tmLive || typeof state === "undefined") return;
+  tmDirty = true;                    // 사용자가 바꿨다 — 일차를 옮길 때 이 일차로 저장해야 한다
   if (tmSaveTimer) return;
   tmSaveTimer = setTimeout(function () { tmSaveTimer = null; tmFlushSave(); }, 30);
 }
@@ -9258,6 +9260,7 @@ function tmFlushSave() {
     if (gen !== tmGen) return;                    // 일차가 바뀌었으면 다시 저장 예약을 하지 않는다
     const again = tmCollectDiff();
     if (Object.keys(again.diff).length) tmQueueSave();
+    else tmDirty = false;                         // 올릴 것이 다 올라갔다
   });
 }
 
@@ -9456,7 +9459,7 @@ function tmDetachDay() {
   }, TM_SPLASH_MAX_MS);
   // 창을 닫기 직전 남은 변경을 밀어 넣는다
   window.addEventListener("pagehide", function () {
-    if (tmLive && !tmSaveBusy) { try { tmFlushSave(); } catch (e) {} }
+    if (tmLive && tmDirty && !tmSaveBusy) { try { tmFlushSave(); } catch (e) {} }
     try { tmCacheWrite(); } catch (e) {}
   });
   window.addEventListener("online", function () { tmConnState(true); });
@@ -9488,11 +9491,13 @@ function tmSwitchDay(n) {
   n = tmDayNum(n);
   tmPaintDayTabs();
   if (n === TM_DAY_NUM) return;                       // 이미 그 일차
-  // 1) 지금 일차의 남은 변경을 먼저 올린다(바꾼 뒤에 이전 일차로 저장되는 일이 없게)
-  try { if (tmLive && !tmSaveBusy) { tmFlushSave(); tmCacheWrite(); } } catch (e) {}
+  // 1) 지금 일차에서 사용자가 바꾼 것이 남아 있으면 먼저 올린다
+  //    (바꾼 것이 없는 빈 방이면 아무것도 쓰지 않는다 — 빈 노드에 기본값을 남기지 않는다)
+  try { if (tmLive && tmDirty && !tmSaveBusy) { tmFlushSave(); tmCacheWrite(); } } catch (e) {}
   // 2) 이전 일차 리스너 해제 + 열려 있던 팝업·전광판 정리
   try { tmDetachDay(); } catch (e) {}
   tmGen++;                                            // 이후 도착하는 이전 일차 저장 완료 콜백을 무시
+  tmDirty = false;                                    // 새 일차는 깨끗한 상태로 시작
   try { closeScoreModal(); } catch (e) {}
   try { if (typeof ttBuildOpen !== "undefined" && ttBuildOpen) closeTtBuilder(); } catch (e) {}
   try { if (window.sbCloseBoard) window.sbCloseBoard(); } catch (e) {}
