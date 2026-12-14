@@ -133,6 +133,15 @@
     font-size: 12.5px; font-weight: 800; line-height: 1.4;
   }
   #ttBatchBanner .ttbb-txt { flex: 1 1 220px; min-width: 0; }
+  /* 🔲 범위 이동 — 지금 몇 번째 터치를 기다리는지 표 위에 파랗게 보여 주는 배너 */
+  #ttRangeBanner {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin: 0 0 8px; padding: 9px 11px; border-radius: 10px;
+    background: var(--blue-bg); border: 1px solid var(--blue); color: var(--text);
+    font-size: 12.5px; font-weight: 800; line-height: 1.4;
+  }
+  #ttRangeBanner .ttrb-txt { flex: 1 1 220px; min-width: 0; }
+  #ttRangeBanner .ttrb-txt b { color: var(--blue); }
   .tabs {
     display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px;
     max-width: 1200px; margin: 0 auto;
@@ -344,6 +353,16 @@
     background: var(--bg);
   }
   .slot-box.swap-sel { border: 2px solid var(--blue) !important; background: var(--blue-bg) !important; }
+  /* 🔲 범위 이동 — 잡은 사각형을 칸마다 파란 테두리로 잇고, 첫 번째로 찍은 칸에는 '시작' 표시 */
+  .slot-box.range-sel, .slot-empty.range-sel {
+    border: 2px solid var(--blue) !important; background: var(--blue-bg) !important; position: relative;
+  }
+  .slot-box.range-sel.range-anchor, .slot-empty.range-sel.range-anchor { box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.30); }
+  .slot-box.range-anchor::after, .slot-empty.range-anchor::after {
+    content: "시작"; position: absolute; bottom: 1px; right: 1px; z-index: 2;
+    background: var(--blue); color: #fff; font-size: 9px; font-weight: 900; line-height: 1;
+    padding: 2px 4px; border-radius: 5px; white-space: nowrap; pointer-events: none;
+  }
   .slot-empty {
     min-height: 54px; border-radius: 8px; border: 1px dashed transparent;
     display: flex; align-items: center; justify-content: center; color: var(--sub); cursor: pointer;
@@ -1634,6 +1653,8 @@
       <div class="hint adm-help" id="ttHint" style="margin-bottom:8px;"></div>
       <!-- 🧩 직접 배치 — 넣을 묶음을 고른 뒤 이 배너가 뜨고, 표의 빈칸을 누르면 그 칸부터 들어간다 -->
       <div id="ttBatchBanner" class="hidden" role="status" aria-live="polite"></div>
+      <!-- 🔲 범위 이동 — ① 시작 칸 → ② 끝 칸 → ③ 옮길 곳의 왼쪽 위 칸, 세 번 터치 안내 -->
+      <div id="ttRangeBanner" class="hidden" role="status" aria-live="polite"></div>
       <div class="tt-scroll">
         <table class="tt" id="ttTable"></table>
       </div>
@@ -2116,8 +2137,8 @@ function setMode(m, allowSend) {
   scoreSendAllowed = (m === MODE_ADMIN) || (m === MODE_SCORE && !!allowSend);
   pendingMode = null;
   adminHelp = false;                     // 모드를 바꾸면 ❓ 설명은 기본(숨김)으로
-  ttMoveMode = false;                    // 자리이동은 전체 편집모드 전용 — 모드를 벗어나면 끈다
-  ttMovePick = null;
+  ttMoveMode = 0;                        // 자리이동은 전체 편집모드 전용 — 모드를 벗어나면 끈다
+  ttMoveClearSel();
   bracketSeedPick = null;                // 본선 자리 바꾸기 선택도 같이 풀고, 열려 있던 비번 입력창도 닫는다
   clearBracketConfirm();
   closeTtBuilder();
@@ -2392,9 +2413,10 @@ function confirmUnlockGroup() {
 function lockTimetable() {
   if (!isAdmin()) { toast("🔒 전체 편집모드에서만 할 수 있어요"); return; }
   state.ttLocked = true;
-  ttMoveMode = false;
-  ttMovePick = null;
+  ttMoveMode = 0;
+  ttMoveClearSel();
   ttStartPos = null;
+  ttRangeUndo = [];
   saveState(); renderTimetable();
 }
 function askUnlockTt() {
@@ -2613,9 +2635,44 @@ function getRoundBatches() {
   return batches;
 }
 
-let ttMoveMode = false;
-let ttMovePick = null;
+// 🔀 자리이동 3단계 — 0 = OFF · 1 = 1칸 이동(맞바꾸기) · 2 = 🔲 범위 이동(블록 통째로)
+let ttMoveMode = 0;
+let ttMovePick = null;      // 🔀 1칸 이동 — 먼저 고른 칸
+let ttRangeA = null;        // 🔲 범위 이동 — 옮길 범위의 시작 칸
+let ttRangeB = null;        // 🔲 범위 이동 — 옮길 범위의 끝 칸 (null이면 시작 칸만 찍힌 1칸 상태)
+let ttRangeUndo = [];       // 🔲 범위 이동을 한 번에 되돌리는 스냅샷(최근 것이 뒤)
 let ttStartPos = null;
+function ttMoveClearSel() { ttMovePick = null; ttRangeA = null; ttRangeB = null; }
+function ttMoveModeName(m) { return m === 2 ? "🔲 범위 이동" : (m === 1 ? "🔀 1칸 이동" : "🔀 자리이동 OFF"); }
+// 잡은 범위(시작 칸 → 끝 칸)를 줄·코트 사각형으로 정규화 — 끝 칸이 위·왼쪽이어도 같은 사각형이 된다
+function ttRangeRect() {
+  if (ttRangeA === null) return null;
+  const b = (ttRangeB === null ? ttRangeA : ttRangeB);
+  const r1 = Math.floor(ttRangeA / 7), c1 = ttRangeA % 7;
+  const r2 = Math.floor(b / 7), c2 = b % 7;
+  const minR = Math.min(r1, r2), maxR = Math.max(r1, r2);
+  const minC = Math.min(c1, c2), maxC = Math.max(c1, c2);
+  return { minR: minR, maxR: maxR, minC: minC, maxC: maxC, h: maxR - minR + 1, w: maxC - minC + 1 };
+}
+function ttRangeLabel(R) { return `${R.h}줄 × ${R.w}코트`; }
+function ttCancelRangeSel() { ttRangeA = null; ttRangeB = null; renderTimetable(); }
+// 🔲 범위 이동 안내 배너 — 지금 몇 번째 터치를 기다리는지 표 바로 위에 보여 준다
+function updateTtRangeBanner() {
+  const el = document.getElementById("ttRangeBanner");
+  if (!el) return;
+  if (ttMoveMode !== 2 || !isAdmin() || state.ttLocked) {
+    el.classList.add("hidden"); el.innerHTML = "";
+    return;
+  }
+  const R = ttRangeRect();
+  const txt = !R
+    ? "🔲 <b>범위 이동</b> · ① 옮길 범위의 <b>시작 칸</b>을 누르세요"
+    : (ttRangeB === null
+      ? "🔲 <b>범위 이동</b> · ② 옮길 범위의 <b>끝 칸</b>을 누르세요 (1칸이면 같은 칸을 한 번 더)"
+      : `🔲 <b>범위 이동</b> · ③ <b>${ttRangeLabel(R)}</b>가 잡혔어요 — 옮길 곳의 <b>왼쪽 위 칸</b>을 누르세요`);
+  el.innerHTML = `<span class="ttrb-txt">${txt}</span><button class="btn sm" onclick="ttCancelRangeSel()">선택 취소</button>`;
+  el.classList.remove("hidden");
+}
 function divColor(div) {
   const u = (div || "").toUpperCase().replace(/\s+/g, "");
   // 2026년 12월 급수대회 부서(1일차 E남1·E남2·E여·루키남 A·루키여 A / 2일차 A·B·C·D1·D2)
@@ -2640,22 +2697,31 @@ function divColor(div) {
 function toggleTtMoveMode() {
   if (!isAdmin()) { toast("🔒 전체 편집모드에서만 할 수 있어요"); return; }
   if (state.ttLocked) { toast("🔒 타임테이블이 확정되어 있어요. 잠금을 풀고 다시 눌러 주세요."); return; }
-  ttMoveMode = !ttMoveMode;
-  ttMovePick = null;
+  ttMoveMode = ttMoveMode === 2 ? 0 : (ttMoveMode === 1 ? 2 : 1);   // OFF → 🔀 1칸 → 🔲 범위 → OFF
+  ttMoveClearSel();
   ttStartPos = null;
   ttPendingBatch = null;                 // 🧩 직접 배치 대기와 자리이동은 같이 쓸 수 없다
   closeTtBuilder();                      // 자리이동을 켜고 끌 때 묶음 빌더 팝업은 닫는다
   updateTtMoveBtn();
   updateTtHint();
   renderTimetable();
+  // 표를 아래로 내려 안내 줄이 안 보여도 지금 모드를 알 수 있게 한 줄 알려 준다
+  if (ttMoveMode === 2) toast("🔲 범위 이동 — ① 시작 칸 → ② 끝 칸 → ③ 옮길 곳(왼쪽 위) 순서로 누르세요");
+  else if (ttMoveMode === 1) toast("🔀 1칸 이동 — 옮길 경기를 누른 뒤 바꿀 칸을 누르세요");
 }
 
 // 🔀 자리이동 · + 1줄 추가 · 빈 줄 삭제 · ↩ 되돌리기 · 🧩 직접 배치: 헤더 상단 고정 버튼(ttStickyRow)
 //   상단 고정 바는 🔒 전체 편집모드 + 타임테이블 탭 + 잠금 아님일 때만 보인다(점수진행·보기모드에서는 숨김)
 function updateTtMoveBtn() {
-  const txt = ttMoveMode ? "🔀 자리이동 ON" : "🔀 자리이동 OFF";
+  const m = ttMoveMode === 2 ? 2 : (ttMoveMode === 1 ? 1 : 0);
+  const txt = ttMoveModeName(m);
   const b = document.getElementById("ttMoveStickyBtn");
-  if (b) { b.textContent = txt; b.classList.toggle("on", ttMoveMode); }
+  if (b) {
+    b.textContent = txt;
+    b.classList.toggle("on", m !== 0);
+    b.title = m === 0 ? "눌러서 OFF → 🔀 1칸 이동 → 🔲 범위 이동 → OFF 순서로 바뀝니다"
+      : (m === 1 ? "지금 🔀 1칸 이동 — 한 번 더 누르면 🔲 범위 이동" : "지금 🔲 범위 이동 — 한 번 더 누르면 OFF");
+  }
   const show = isAdmin() && curTab === "timetable" && !state.ttLocked;
   const row = document.getElementById("ttStickyRow");
   if (row) row.classList.toggle("hidden", !show);
@@ -2663,6 +2729,7 @@ function updateTtMoveBtn() {
     const el = document.getElementById(id);
     if (el) el.classList.toggle("hidden", !show);
   });
+  updateTtRangeBanner();
 }
 
 /* ===== 🔀 자리이동 · 🧩 원터치 빌더 공용 — 급수 × 강 표 모형 =====
@@ -2726,6 +2793,7 @@ function addTtRow() {
   if (state.ttLocked) { toast("🔒 타임테이블이 확정되어 있어요. 잠금을 풀고 다시 눌러 주세요."); return; }
   const curRows = Math.max(1, Math.ceil(state.timetable.length / 7));
   while (state.timetable.length < (curRows + 1) * 7) state.timetable.push(null);
+  ttRangeUndo = [];                  // 줄이 늘면 범위 이동 되돌리기 스냅샷은 의미가 없다
   saveState(); renderTimetable();
 }
 // 🧹 빈 줄 삭제 — 마지막 줄만이 아니라 표 전체를 훑어서 완전히 빈 줄(활성 코트에 경기 0개)을 모두 지우고
@@ -2761,8 +2829,9 @@ function trimTtRows() {
     for (let c = 0; c < TT_MAX_COURTS; c++) flat.push(rows[r][c] || null);
   }
   state.timetable = flat;
-  ttMovePick = null;
+  ttMoveClearSel();
   ttStartPos = null;
+  ttRangeUndo = [];
   saveState();
   renderTimetable();
   renderCourtBoard();
@@ -3037,6 +3106,13 @@ function ttBuildClearCell() {
 function undoTimetable() {
   if (!isAdmin()) { toast("🔒 전체 편집모드에서만 할 수 있어요"); return; }
   if (state.ttLocked) return;
+  if (ttRangeUndo.length) {          // 🔲 범위 이동을 한 번에 되돌린다(옮기기 직전 표 그대로)
+    state.timetable = ttRangeUndo.pop();
+    ttMoveClearSel();
+    saveState(); renderTimetable(); renderCourtBoard();
+    toast("↩ 범위 이동을 되돌렸어요");
+    return;
+  }
   let lastIdx = -1;
   for (let i = state.timetable.length - 1; i >= 0; i--) {
     if (state.timetable[i]) { lastIdx = i; break; }
@@ -3068,9 +3144,10 @@ function confirmClearTimetable() {
   state.timetable = [];
   state.cbNone = {};
   state.awarded = {};          // 🏅 타임테이블을 비우면 시상 완료 표시도 같이 초기화
-  ttMovePick = null;
+  ttMoveClearSel();
   ttStartPos = null;
   ttPendingBatch = null;       // 🧩 직접 배치 대기도 함께 취소
+  ttRangeUndo = [];
   document.getElementById("ttClearBox").classList.add("hidden");
   saveState(); renderTimetable();
 }
@@ -3180,9 +3257,10 @@ function resetScoresOnly() {
   state.awarded = {};
   state.scoreSendLogs = [];
   // 화면에 떠 있던 선택·팝업 상태 정리
-  ttMovePick = null;
+  ttMoveClearSel();
   ttStartPos = null;
   ttPendingBatch = null;
+  ttRangeUndo = [];
   bracketSeedPick = null;
   swapPick = null;
   closeTtBuilder();          // 원터치 빌더 팝업이 열려 있었으면 닫기(변경 없음)
@@ -5815,8 +5893,8 @@ function ttSelPick(key, val) {
 function openTtBuilderSmart() {
   if (!isAdmin()) { toast("🔒 전체 편집모드에서만 할 수 있어요"); return; }
   if (state.ttLocked) { toast("🔒 타임테이블이 확정되어 있어요. 잠금을 풀고 다시 눌러 주세요."); return; }
-  ttMoveMode = false;      // 🔀 자리이동이 켜져 있으면 빈칸 터치가 이동으로 먹히므로 먼저 꺼 단다
-  ttMovePick = null;
+  ttMoveMode = 0;          // 🔀 자리이동이 켜져 있으면 빈칸 터치가 이동으로 먹히므로 먼저 꺼 단다
+  ttMoveClearSel();
   updateTtMoveBtn();
   openTtBuilderPick();
 }
@@ -5827,10 +5905,11 @@ function ttSelRun(mode) {
   if (!res || !res.flat || !res.flat.length) { toast("자동배치할 경기가 없어요. 먼저 조 편성과 본선 대진표를 만들어 주세요."); return false; }
   state.timetable = res.flat;
   state.cbNone = {};        // 타임테이블을 새로 짜면 경기없음 확인 표시도 초기화
-  ttMoveMode = false;
-  ttMovePick = null;
+  ttMoveMode = 0;
+  ttMoveClearSel();
   ttStartPos = null;
   ttPendingBatch = null;    // 🧩 직접 배치 대기는 표를 새로 짜면 함께 풀린다
+  ttRangeUndo = [];
   updateTtMoveBtn();
   saveState();
   renderTimetable();
@@ -5906,10 +5985,11 @@ function ttAutoRun(mode) {
   }
   state.timetable = res.flat;
   state.cbNone = {};        // 타임테이블을 새로 짜면 경기없음 확인 표시도 초기화
-  ttMoveMode = false;
-  ttMovePick = null;
+  ttMoveMode = 0;
+  ttMoveClearSel();
   ttStartPos = null;
   ttPendingBatch = null;    // 🧩 직접 배치 대기는 표를 새로 짜면 함께 풀린다
+  ttRangeUndo = [];
   updateTtMoveBtn();
   saveState();
   renderTimetable();
@@ -5958,10 +6038,12 @@ function handleSlotClick(idx) {
     ttPlacePendingBatch(idx);
     return;
   }
-  // 🔀 자리이동 ON — 팝업 없이 두 칸 터치로 바로 맞바꾸기/이동
+  // 🔲 범위 이동 — 세 번 터치: ① 옮길 범위의 시작 칸 → ② 끝 칸 → ③ 옮길 곳의 왼쪽 위 칸
+  if (ttMoveMode === 2 && isAdmin() && !state.ttLocked) { ttRangeClick(idx); return; }
+  // 🔀 1칸 이동 — 팝업 없이 두 칸 터치로 바로 맞바꾸기/이동
   //   · 첫 번째 칸(경기 있는 칸) 클릭 = 선택(파란 테두리) · 같은 칸 다시 클릭 = 선택 취소
   //   · 다른 칸 클릭 = 두 칸의 경기를 즉시 맞바꾸고, 상대가 빈 칸이면 그 칸으로 이동
-  if (ttMoveMode && isAdmin() && !state.ttLocked) {
+  if (ttMoveMode === 1 && isAdmin() && !state.ttLocked) {
     if (ttMovePick === null) {
       if (!state.timetable[idx]) return;         // 옮길 경기를 먼저 고른다
       ttMovePick = idx;
@@ -5978,12 +6060,80 @@ function handleSlotClick(idx) {
     state.timetable[ttMovePick] = state.timetable[idx] || null;
     state.timetable[idx] = tmp;
     ttMovePick = null;
-    saveState(); renderTimetable();
+    ttRangeUndo = [];                            // 표 모양이 또 바뀌었으니 범위 이동 되돌리기 스냅샷은 버린다
+    saveState(); renderTimetable(); renderCourtBoard();
     return;
   }
   // 🔀 자리이동 OFF — 전체 편집모드 + 잠금 아님: 칸을 누르면 그 자리에서 원터치 7코트 빌더 팝업
   if (isAdmin() && !state.ttLocked) { openTtBuilder(idx); return; }
   // 경기 칸 본체는 상태를 바꾸지 않는다 — 점수 칸(숫자 팝업)과 상태 배지가 각자 동작한다
+}
+
+/* ===== 🔲 범위 이동 — 시작 칸 → 끝 칸 → 옮길 곳의 왼쪽 위 칸 (세 번 터치) =====
+   · 잡은 사각형(줄 R × 코트 C)을 통째로 옮긴다. 원래 자리와 옮길 자리가 겹쳐도(예: 1~4코트 → 2~5코트)
+     목적지에만 있던 경기는 비는 원래 자리로 되돌려 넣어, 경기가 사라지거나 겹쳐 두 번 들어가지 않는다.
+     (5코트가 비어 있었으면 1코트가 깨끗이 비고, 5코트에 경기가 있었으면 그 경기가 1코트로 넘어온다)
+   · 옮기는 순간 표를 한 번 복사해 두고 ↩ 되돌리기 한 번으로 통째로 되돌린다. */
+function ttRangeClick(idx) {
+  if (ttRangeA === null) {                       // ① 시작 칸
+    ttRangeA = idx; ttRangeB = null;
+    renderTimetable();
+    // 폰에서 표를 내려 안내 줄이 화면 밖이어도 다음 순서를 알 수 있게 짧게 알려 준다
+    toast("② 옮길 범위의 끝 칸을 누르세요 (1칸이면 같은 칸을 한 번 더)");
+    return;
+  }
+  if (ttRangeB === null) {                       // ② 끝 칸(같은 칸이면 1칸짜리 범위)
+    ttRangeB = idx;
+    renderTimetable();
+    const R = ttRangeRect();
+    if (R) toast(`③ ${ttRangeLabel(R)}가 잡혔어요 — 옮길 곳의 왼쪽 위 칸을 누르세요`);
+    return;
+  }
+  ttRangeMoveTo(idx);                            // ③ 옮길 곳의 왼쪽 위 칸
+}
+
+function ttRangeMoveTo(destIdx) {
+  const R = ttRangeRect();
+  if (!R) return;
+  const N = activeCourts();
+  const destR = Math.floor(destIdx / 7), destC = destIdx % 7;
+  const H = R.h, W = R.w;
+  if (destC + W - 1 >= N) {                      // 코트 밖으로 넘어가면 표는 그대로 두고 안내만
+    toast(`코트 범위를 벗어납니다 (1~${N}코트) — 옮길 곳의 왼쪽 위 칸을 다시 눌러 주세요`);
+    return;
+  }
+  if (destR === R.minR && destC === R.minC) {    // 제자리를 누르면 아무것도 바꾸지 않는다
+    toast("지금 잡은 자리와 같은 곳이에요 — 옮길 곳의 왼쪽 위 칸을 눌러 주세요");
+    return;
+  }
+  const before = state.timetable.slice();        // ↩ 되돌리기용 한 장
+  // 목적지 줄이 표보다 아래면 빈 줄을 만들어 준다(7칸 스트라이드 유지)
+  const rowsNow = Math.max(1, Math.ceil(state.timetable.length / 7));
+  if (destR + H > rowsNow) {
+    const need = (destR + H) * 7;
+    while (state.timetable.length < need) state.timetable.push(null);
+  }
+  const srcIdx = [], dstIdx = [];
+  for (let r = R.minR; r <= R.maxR; r++) for (let c = R.minC; c <= R.maxC; c++) srcIdx.push(r * 7 + c);
+  for (let r = destR; r < destR + H; r++) for (let c = destC; c < destC + W; c++) dstIdx.push(r * 7 + c);
+  const dstSet = new Set(dstIdx), srcSet = new Set(srcIdx);
+  const srcSnap = srcIdx.map(i => state.timetable[i] || null);   // 옮길 범위의 원래 내용
+  const srcOnly = srcIdx.filter(i => !dstSet.has(i));            // 비게 되는 원래 칸
+  const dstOnly = dstIdx.filter(i => !srcSet.has(i));            // 목적지에만 있던 칸
+  const exchanged = dstOnly.some(i => !!before[i]);
+  // ① 목적지에만 있던 경기를 비는 원래 칸으로 차례로 넘긴다(없던 칸은 빈칸으로)
+  for (let k = 0; k < Math.min(srcOnly.length, dstOnly.length); k++) {
+    state.timetable[srcOnly[k]] = state.timetable[dstOnly[k]] || null;
+  }
+  // ② 잡아 둔 원래 내용을 목적지 사각형에 그대로 얹는다
+  dstIdx.forEach((di, k) => { state.timetable[di] = srcSnap[k]; });
+  ttRangeUndo.push(before);
+  if (ttRangeUndo.length > 20) ttRangeUndo.shift();
+  const overlapped = srcIdx.some(i => dstSet.has(i));
+  ttRangeA = null; ttRangeB = null;
+  saveState(); renderTimetable(); renderCourtBoard();
+  toast(`🔲 ${ttRangeLabel(R)} 범위 이동 완료`
+    + (!exchanged ? "" : (overlapped ? " · 겹친 칸의 경기는 서로 자리를 바꿨어요" : " · 원래 그 자리에 있던 경기는 비는 칸으로 옮겼어요")));
 }
 
 function computeStandings(div, gi) {
@@ -7831,8 +7981,10 @@ function updateTtHint() {
   if (!hint) return;
   hint.classList.remove("legend");
   hint.innerHTML = "";
-  if (ttMoveMode) {   // 🔀 자리이동 중에만 짧게 상태를 알려 준다
-    hint.textContent = "🔀 자리이동 ON · 옮길 경기를 누른 뒤 바꿀 경기나 빈 칸(-)을 누르세요";
+  if (ttMoveMode) {   // 자리이동 중에만 짧게 상태를 알려 준다
+    hint.textContent = ttMoveMode === 2
+      ? "🔲 범위 이동 · ① 시작 칸 → ② 끝 칸 → ③ 옮길 곳의 왼쪽 위 칸 순서로 누르세요"
+      : "🔀 1칸 이동 · 옮길 경기를 누른 뒤 바꿀 경기나 빈 칸(-)을 누르세요";
     hint.classList.remove("hidden");
     return;
   }
@@ -7954,13 +8106,14 @@ function renderTimetable() {
   applyTtTimeToggle();
   syncTtTimeInputs();
   const ttLocked = !!state.ttLocked;
-  if (ttLocked && ttMoveMode) { ttMoveMode = false; ttMovePick = null; }
+  if (ttLocked && ttMoveMode) { ttMoveMode = 0; ttMoveClearSel(); }
   if (ttLocked && ttBuildOpen) closeTtBuilder();
   if (!isAdmin() && ttBuildOpen) closeTtBuilder();
   if (ttLocked || !isAdmin()) ttPendingBatch = null;   // 🧩 직접 배치 대기 중 잠금·모드 변경 → 선택 취소
   updateTtMoveBtn();
   updateTtHint();
   updateTtBatchBanner();
+  updateTtRangeBanner();
   const ttCtrl = document.getElementById("ttLockCtrl");
   if (ttCtrl) {
     if (ttLocked) ttCtrl.innerHTML = `<span style="font-size:12px;font-weight:800;color:var(--primary);">🔒 타임테이블 확정됨</span><button class="btn sm" onclick="askUnlockTt()">잠금 해제</button>`;
@@ -7982,16 +8135,19 @@ function renderTimetable() {
   for (let c = 1; c <= nCourts; c++) html += `<th>${c}코트</th>`;
   html += "</tr>";
   const rows = Math.max(1, Math.ceil(state.timetable.length / 7));
+  const rangeR = (ttMoveMode === 2 && isAdmin() && !ttLocked) ? ttRangeRect() : null;   // 🔲 잡은 범위
   for (let r = 0; r < rows; r++) {
     const ordTime = ttTimeVisible() ? `<span class="tt-ord-time">${ttRowTime(r)}</span>` : "";
     html += `<tr><td class="tt-ord"><div class="tt-ord-stack"><span>${r + 1}</span><span>경</span><span>기</span>${ordTime}</div></td>`;
     for (let c = 0; c < nCourts; c++) {
       const idx = r * 7 + c;
       const it = state.timetable[idx];
+      const rangeCls = (rangeR && r >= rangeR.minR && r <= rangeR.maxR && c >= rangeR.minC && c <= rangeR.maxC)
+        ? (" range-sel" + (idx === ttRangeA ? " range-anchor" : "")) : "";
       if (!it) {
         const isStart = ttStartPos === idx;
         const cls = "slot-empty" + (isAdmin() && !ttLocked ? " movable" : "") + (ttMovePick === idx || isStart ? " swap-sel" : "")
-          + (ttPendingBatch && isAdmin() && !ttLocked ? " batch-target" : "");
+          + (ttPendingBatch && isAdmin() && !ttLocked ? " batch-target" : "") + rangeCls;
         const label = isStart ? `<span style="font-size:11px;font-weight:800;color:var(--blue);">📍시작</span>` : "-";
         html += `<td id="tt-cell-${idx}"><div class="${cls}" onclick="handleSlotClick(${idx})">${label}</div></td>`;
       } else {
@@ -8010,7 +8166,7 @@ function renderTimetable() {
           hits.push({ idx, order: r + 1, court: c + 1, roundLabel: it.roundLabel, p1n, p2n, status: it.status, eff, tag,
                       s1: sc.ok ? sc.s1 : "", s2: sc.ok ? sc.s2 : "" });
         }
-        const selCls = ttMovePick === idx ? " swap-sel" : "";
+        const selCls = (ttMovePick === idx ? " swap-sel" : "") + rangeCls;
         const hlCls = isHit ? " hl" : "";
         const stCls = eff === "playing" ? "on" : eff === "finished" ? "done" : tag === "judge" ? "judge" : tag === "seat" ? "seat" : "";
         const stTxt = eff === "playing" ? "🔥진행" : eff === "finished" ? "✓완료" : tag === "judge" ? "🔵 심판" : tag === "seat" ? "🪑 의자" : "⏳대기";
@@ -10273,7 +10429,7 @@ function tmPaintDayTabs() {
 }
 function tmDayLabel(n) { return tmDayNum(n) === 2 ? "2일차" : "1일차"; }
 function tmClearTransientUi() {
-  try { ttMoveMode = false; ttMovePick = null; ttStartPos = null; updateTtMoveBtn(); } catch (e) {}
+  try { ttMoveMode = 0; ttMoveClearSel(); ttStartPos = null; ttRangeUndo = []; updateTtMoveBtn(); } catch (e) {}
   try { ttPendingBatch = null; } catch (e) {}
   try { bracketSeedPick = null; unlockConfirm = false; unlockPinErr = false; } catch (e) {}
   try { swapPick = null; } catch (e) {}
