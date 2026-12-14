@@ -427,6 +427,31 @@
   .b-team.pickable:active { background: var(--chip-bg); }
   .b-team.picked { background: var(--blue-bg); box-shadow: inset 0 0 0 2px var(--blue); }
   .b-team.picked span { color: var(--blue); font-weight: 800; }
+  /* 🧩 수동 짜기 — 1라운드 칸을 넣는 자리로 보이게(두 줄 모두 누를 수 있음) */
+  .b-match.manual-edit { border-style: dashed; border-color: var(--blue); background: var(--card); }
+  .b-match.manual-edit .b-team { min-height: 32px; margin: 3px -3px; padding: 5px 7px; border: 1px dashed var(--border); border-radius: 8px; }
+  .b-match.manual-edit .b-team.drop-here { border-color: var(--blue); background: var(--blue-bg); }
+  .b-match.manual-edit .b-team.picked { border-style: solid; }
+  .b-match.manual-edit .b-team.slot-empty span { color: var(--sub); font-weight: 700; }
+  #bracketManualPanel { margin: 0 0 12px; padding: 10px 11px; border-radius: 12px; background: var(--bg); border: 1px solid var(--blue); }
+  .mb-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 9px; }
+  .mb-title { font-size: 12.5px; font-weight: 900; color: var(--blue); line-height: 1.45; }
+  .mb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .mb-chip {
+    appearance: none; -webkit-appearance: none; font: inherit; cursor: pointer;
+    min-height: 38px; padding: 8px 12px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 800; line-height: 1;
+    border: 1px solid var(--border); background: var(--card); color: var(--text);
+  }
+  .mb-chip:active { transform: scale(0.97); }
+  .mb-chip b { font-weight: 900; }
+  .mb-chip.bye { border-color: var(--amber); color: var(--amber); background: var(--amber-bg); }
+  .mb-chip.done { border-color: var(--primary); color: var(--primary); }
+  .mb-chip.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .mb-chip[disabled] { opacity: 0.45; cursor: default; }
+  .mb-hint { margin-top: 9px; font-size: 11.5px; font-weight: 700; color: var(--sub); line-height: 1.6; }
+  .mb-hint b { color: var(--blue); }
+  .mb-badge { display: inline-flex; align-items: center; font-size: 12px; font-weight: 900; color: var(--blue); background: var(--blue-bg); border-radius: 999px; padding: 6px 10px; }
   .b-third-wrap { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border); max-width: 240px; }
 
   /* 코트·대기판 */
@@ -1427,7 +1452,6 @@
           <input type="file" accept=".csv,.txt" style="display:none;" onchange="importCsvFile(this)">
         </label>
         <button class="btn blue" onclick="autoAssignGroups()">🎲 자동 조 편성 (3~4명·소속분산)</button>
-        <button class="btn" onclick="exportGroupsCsv()">🖼️ 조 편성 JPG</button>
         <button class="btn sm red" onclick="askPinAction('clearDiv')">현재 급수 명단 비우기</button>
       </div>
       <div id="clearDivBox" class="row hidden" style="margin:8px 0;padding:8px;border-radius:10px;background:var(--bg);border:1px solid var(--red);">
@@ -1442,7 +1466,12 @@
     <div class="card">
       <div class="card-title">
         <span>조 편성 현황 (<span id="groupCountLabel">0조</span>)</span>
-        <div class="row admin-only" id="groupLockCtrl"></div>
+        <div class="row">
+          <!-- 🖼️ 조 편성 JPG — 조 편성 현황 카드 맨 위에 두어 바로 누른다.
+               👀 보기에서는 숨기고 📋 점수진행(0009·0007)·🔒 전체 편집(2214)에서만 보인다(.score-only) -->
+          <button class="btn sm score-only" id="groupsJpgBtn" onclick="exportGroupsCsv()" title="조 편성표를 JPG로 저장합니다 (👀 보기에서는 숨김)">🖼️ 조 편성 JPG</button>
+          <div class="row admin-only" id="groupLockCtrl"></div>
+        </div>
       </div>
       <div id="groupLockPinBox" class="row hidden" style="margin:8px 0;padding:8px;border-radius:10px;background:var(--bg);border:1px solid var(--red);">
         <span style="font-size:12px;font-weight:800;color:var(--red);">조 편성 잠금을 해제할까요?</span>
@@ -1601,6 +1630,8 @@
         </div>
       </div>
       <div class="sub-pills nowrap-row" id="bracketDivPills"></div>
+      <!-- 🧩 수동 짜기 패널 — 후보(부전승 · 조 1·2위) 칩 · 수동 배치 모드에서만 보인다 -->
+      <div id="bracketManualPanel" class="hidden" aria-live="polite"></div>
       <div class="hint hidden" id="bracketSeedHint"></div>
       <div class="bracket-scroll">
         <div class="bracket-tree" id="bracketWrap"></div>
@@ -2441,6 +2472,7 @@ function isGroupDone(div, gi) {
 
 function resolveBracketSlot(div, slot) {
   if (!slot) return null;
+  if (slot.bye) return { bye: true, gym: "", name: "부전승", seed: "부전승" };   // 🧩 수동 짜기 — p1·p2 한 칸이 곧 부전승
   if (slot.gi === undefined || slot.rank === undefined) return slot;
   if (!isGroupDone(div, slot.gi)) {
     return { gym: "", name: `${slot.gi + 1}조 ${slot.rank}위`, seed: `${slot.gi + 1}조${slot.rank}위`, pending: true };
@@ -2486,8 +2518,8 @@ function getRoundBatches() {
             const p2 = resolveBracketSlot(div, m.p2);
             return {
               key, div, roundLabel: `${div} ${m.label || rName}`,
-              p1Name: p1 ? (p1.pending ? p1.name : `${p1.gym}-${p1.name}`) : "미정",
-              p2Name: p2 ? (p2.pending ? p2.name : `${p2.gym}-${p2.name}`) : "미정",
+              p1Name: p1 ? bracketSlotLabel(p1) : "미정",
+              p2Name: p2 ? bracketSlotLabel(p2) : "미정",
               matchId: m.id, status: "wait"
             };
           })
@@ -5616,6 +5648,14 @@ function seedOrder(size) {
   return arr;
 }
 
+// 본선 칸 이름 표기 — 부전승 자리는 '부전승'으로 (예전 값처럼 대진표에 빈 칸으로 남아 있어도 같게)
+function bracketSlotLabel(r) {
+  if (!r) return "";
+  if (r.bye) return "부전승";
+  if (r.pending) return r.name;
+  return `${r.gym}-${r.name}`;
+}
+
 // ── 📐 정석 시드(대각선 대칭) ─────────────────────────────────────
 // 1라운드 블록 순서: 1조 1위가 늘 맨 위(매치0) · 2조 1위가 반대편 맨 아래.
 //   매치 2개 → [0,1] · 4개 → [0,3,1,2] · 8개 → [0,7,3,4,1,6,2,5] (반으로 접어 대칭 · 16개도 같은 방식)
@@ -5641,7 +5681,7 @@ function classicFirstRound(div, firsts, seconds, label0) {
   if (M < firsts.length) return null;                    // 조가 1라운드 매치보다 많으면 정석 자리가 없음
   if (M === 1) {                                         // 1조(2명)면 그 한 경기가 곧 결승
     const sec = seconds[0] || null;
-    return [{ id: `b_${div}_r0_0`, label: label0, p1: firsts[0], p2: sec, s1: "", s2: "", isBye: !sec }];
+    return [{ id: `b_${div}_r0_0`, label: label0, p1: firsts[0], p2: sec || byeSlotObj(), s1: "", s2: "", isBye: !sec }];
   }
   const byeN = size - n;
   const order = classicSeedBlocks(M);
@@ -5713,7 +5753,7 @@ function classicFirstRound(div, firsts, seconds, label0) {
 
   return slots.map(s => {
     const es = s.es.slice().sort((a, b) => a.rank - b.rank);
-    return { id: `b_${div}_r0_${s.m}`, label: label0, p1: es[0] || null, p2: s.bye ? null : (es[1] || null), s1: "", s2: "", isBye: !!s.bye };
+    return { id: `b_${div}_r0_${s.m}`, label: label0, p1: es[0] || null, p2: s.bye ? byeSlotObj() : (es[1] || null), s1: "", s2: "", isBye: !!s.bye };
   });
 }
 
@@ -5780,7 +5820,7 @@ function generateBracket(opts) {
       if (byePositions.has(m)) {
         const bp = byePlayers[bi++] || null;
         if (bp) halfOf1st[bp.gi] = m < halfM ? "top" : "bot";
-        firstRound.push({ id: `b_${curDiv}_r0_${m}`, label: label0, p1: bp, p2: null, s1: "", s2: "", isBye: true });
+        firstRound.push({ id: `b_${curDiv}_r0_${m}`, label: label0, p1: bp, p2: byeSlotObj(), s1: "", s2: "", isBye: true });
       } else {
         firstRound.push({ id: `b_${curDiv}_r0_${m}`, label: label0, p1: null, p2: null, s1: "", s2: "", isBye: false });
       }
@@ -5844,7 +5884,7 @@ function generateBracket(opts) {
   if (rounds.length > 1) {
     rounds[0].forEach((m, mi) => {
       if (m.isBye) {
-        const winner = m.p1 || m.p2;
+        const winner = byeWinnerOf(m);
         if (winner) {
           const nm = rounds[1][Math.floor(mi / 2)];
           if (mi % 2 === 0) nm.p1 = winner;
@@ -5865,6 +5905,7 @@ function generateBracket(opts) {
   (rounds || []).forEach(rm => (rm || []).forEach(m => { if (m && m.id) syncTtStatus(divNow, m.id, "clear"); }));
   bracketSeedPick = null;
   clearBracketConfirm();
+  if (manualMode && manualMode.div === curDiv) { manualMode = null; manualPick = null; }   // 🧩 새로 만들면 수동 짜기도 끝
   saveState(); renderAll();
   return usedClassic ? "classic" : "random";
 }
@@ -5926,6 +5967,7 @@ function setBracketLock(div, locked) {
   const br = state.brackets[div];
   if (!br || !br.rounds) return false;
   br.locked = !!locked;
+  if (locked && manualMode && manualMode.div === div) { manualMode = null; manualPick = null; }   // 🧩 확정하면 수동 짜기도 끝
   bracketSeedPick = null;
   saveState();
   renderBracket();
@@ -6069,12 +6111,304 @@ function relinkBracketFirstRound(div) {
     const key = mi % 2 === 0 ? "p1" : "p2";
     const s1 = parseInt(m.s1, 10), s2 = parseInt(m.s2, 10);
     const decided = !m.isBye && !isNaN(s1) && !isNaN(s2) && s1 !== s2;
-    const winner = decided ? (s1 > s2 ? m.p1 : m.p2) : (m.isBye ? (m.p1 || m.p2) : null);
+    const winner = decided ? (s1 > s2 ? m.p1 : m.p2) : (m.isBye ? byeWinnerOf(m) : null);
     if (!sameSlot(nm[key] || null, winner || null)) {
       nm[key] = winner || null;
       clearBracketResult(div, 1, ni);
     }
   });
+}
+
+/* ===== 🧩 본선 수동 짜기 (🔒 전체 편집 전용) =====
+   · 위 후보 칩(부전승 · 1조 1위 …)을 고르고 1라운드 칸을 누르면 그 자리에 들어간다.
+   · 부전승은 p1·p2 한 칸에 {bye:true} 표시로 담는다 → 그 칸이 곧 부전승이고, 반대 칸에 팀이 꽂히면
+     그 팀이 2라운드로 자동 진출한다(relinkByeAdvance · relinkBracketFirstRound).
+   · 부전승 vs 부전승은 막고, 같은 후보를 두 칸에 넣지 않는다(다른 칸을 비운다).
+   · 예전 저장값은 부전승을 '빈 칸'으로 담고 있었다 → syncMatchBye가 그 빈 칸을 부전승 표시로 바꿔 준다. */
+let manualMode = null;    // { div } — 지금 수동 짜기 중인 급수
+let manualPick = null;    // null | { kind:"bye" } | { kind:"seed", gi, rank }
+function isManualMode(div) { return !!manualMode && manualMode.div === div; }
+function byeSlotObj() { return { bye: true, seed: "부전승" }; }
+function isByeSlot(slot) { return !!(slot && slot.bye); }
+// 부전승 경기에서 자동 진출한 팀(반대 칸이 아직 비었으면 null)
+function byeWinnerOf(m) {
+  if (!m || !m.isBye) return null;
+  const b1 = isByeSlot(m.p1), b2 = isByeSlot(m.p2);
+  if (b1 && b2) return null;                 // 부전승 vs 부전승은 만들지 않는다
+  if (b1) return m.p2 || null;
+  if (b2) return m.p1 || null;
+  return m.p1 || m.p2 || null;               // 예전 저장값(빈 칸이 부전승)
+}
+// 경기 한 칸의 isBye 플래그를 지금 내용에 맞춘다(예전 빈칸 표현 → 부전승 표시)
+function syncMatchBye(m) {
+  if (!m) return;
+  const b1 = isByeSlot(m.p1), b2 = isByeSlot(m.p2);
+  if (b1 || b2) { m.isBye = true; return; }
+  if (!m.isBye) return;
+  if (!m.p1 && m.p2) m.p1 = byeSlotObj();    // 예전 값: 선수가 있는 반대 칸이 곧 부전승
+  else if (!m.p2 && m.p1) m.p2 = byeSlotObj();
+  else m.isBye = false;                      // 양쪽이 다 찼거나 둘 다 비었으면 부전승 경기가 아니다
+}
+// 본선에 올라갈 수 있는 팀 수(조마다 2위까지)
+function bracketQualifierCount(div) {
+  return (state.groups[div] || []).reduce((n, g) => n + Math.min(2, (g || []).length), 0);
+}
+// 진출팀 수에 맞는 2의 거듭제곱 대진표 크기
+function manualBracketSize(div) {
+  let size = 2;
+  const n = bracketQualifierCount(div);
+  while (size < n) size *= 2;
+  return size;
+}
+function manualByeTotal(div) {
+  const br = state.brackets[div];
+  const r0 = (br && br.rounds && br.rounds[0]) || [];
+  return Math.max(0, r0.filter(m => m && !m.isThird).length * 2 - bracketQualifierCount(div));
+}
+function manualByePlaced(div) {
+  const br = state.brackets[div];
+  const r0 = (br && br.rounds && br.rounds[0]) || [];
+  let n = 0;
+  r0.forEach(m => { if (!m || m.isThird) return; if (isByeSlot(m.p1)) n++; if (isByeSlot(m.p2)) n++; });
+  return n;
+}
+function manualSeedIndex(div, gi, rank) {
+  const br = state.brackets[div];
+  const r0 = (br && br.rounds && br.rounds[0]) || [];
+  for (let i = 0; i < r0.length; i++) {
+    const m = r0[i];
+    if (!m || m.isThird) continue;
+    if (m.p1 && m.p1.gi === gi && m.p1.rank === rank) return i;
+    if (m.p2 && m.p2.gi === gi && m.p2.rank === rank) return i;
+  }
+  return -1;
+}
+function manualPickLabel(p) {
+  const k = p || manualPick;
+  if (!k) return "";
+  if (k.kind === "bye") return "부전승";
+  return `${k.gi + 1}조 ${k.rank}위`;
+}
+// 빈 본선 대진표(1라운드 전부 빈칸 · 2라운드 이후 · 3·4위전 · 잠금 풀림)
+function emptyBracketRounds(div, size) {
+  const label0 = size === 16 ? "16강" : size === 8 ? "8강" : size === 4 ? "준결승" : "결승";
+  const r0 = [];
+  for (let i = 0; i < size / 2; i++) r0.push({ id: `b_${div}_r0_${i}`, label: label0, p1: null, p2: null, s1: "", s2: "", isBye: false });
+  const rounds = [r0];
+  let curSize = size / 2, rIdx = 1;
+  while (curSize > 1) {
+    const nextLabel = curSize === 8 ? "8강" : curSize === 4 ? "준결승" : "결승";
+    const arr = [];
+    for (let i = 0; i < curSize / 2; i++) {
+      arr.push({ id: `b_${div}_r${rIdx}_${i}`, label: nextLabel, p1: null, p2: null, s1: "", s2: "", isBye: false });
+    }
+    if (curSize === 2) arr.push({ id: `b_${div}_3rd`, label: "3·4위전", p1: null, p2: null, s1: "", s2: "", isBye: false, isThird: true });
+    rounds.push(arr);
+    curSize /= 2; rIdx++;
+  }
+  return rounds;
+}
+
+// 🧩 수동 짜기 시작 — 대진표가 없으면 진출팀 수에 맞는 빈 대진표를 만들어 바로 배치 모드로
+function startManualBracket() {
+  if (!isAdmin()) { toast("🔒 전체 편집모드에서만 할 수 있어요"); return; }
+  const div = curDiv;
+  if (isPoolOnlyDiv(div)) { toast("1개 조 풀리그는 본선 대진표를 짜지 않아요 — 예선 순위가 최종 순위예요"); return; }
+  if (!(state.groups[div] || []).length) { toast("먼저 조 편성을 해 주세요"); return; }
+  if (bracketQualifierCount(div) < 2) { toast("본선에 올라갈 조 1·2위가 2명 이상이어야 해요"); return; }
+  if (bracketExists(div) && isBracketLocked(div)) { toast("🔒 대진표가 확정되어 있어요. 잠금을 먼저 해제해 주세요."); return; }
+  const made = !bracketExists(div);
+  if (made) {
+    const rounds = emptyBracketRounds(div, manualBracketSize(div));
+    state.brackets[div] = { rounds, locked: false };
+    rounds.forEach(rm => (rm || []).forEach(m => { if (m && m.id) { try { syncTtStatus(div, m.id, "clear"); } catch (e) {} } }));
+    clearAwardsForDiv(div);
+  } else {
+    state.brackets[div].locked = false;
+    (state.brackets[div].rounds[0] || []).forEach(m => syncMatchBye(m));
+  }
+  manualMode = { div };
+  manualPick = null;
+  bracketSeedPick = null;
+  clearBracketConfirm();
+  saveState(); renderAll();
+  const n = ((state.brackets[div] && state.brackets[div].rounds[0]) || []).filter(m => m && !m.isThird).length;
+  toast(made
+    ? `🧩 빈 대진표(${n}경기)를 만들었어요 — 후보를 골라 1라운드에 꽂아 주세요`
+    : `🧩 수동 짜기 — 후보를 골라 1라운드 ${n}경기를 고칠 수 있어요`);
+}
+function exitManualBracket() {
+  manualMode = null;
+  manualPick = null;
+  renderAll();
+  toast("🧩 수동 짜기를 끝냈어요 — 자리를 확인하고 🔒 대진표 확정(잠금)을 눌러 주세요");
+}
+function manualPickChip(kind, gi, rank) {
+  if (!isAdmin() || !isManualMode(curDiv)) return;
+  if (kind === "bye") manualPick = (manualPick && manualPick.kind === "bye") ? null : { kind: "bye" };
+  else {
+    const cur = manualPick;
+    manualPick = (cur && cur.kind === "seed" && cur.gi === gi && cur.rank === rank) ? null : { kind: "seed", gi, rank };
+  }
+  renderBracket();
+}
+// 후보 없이 찬 칸을 누르면 그 후보를 집어 든다 → 다른 칸을 누르면 그리로 옮겨진다
+function manualSlotClick(mi, side, ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  if (!isAdmin()) { toast("🔒 전체 편집모드에서만 할 수 있어요"); return; }
+  const div = curDiv;
+  if (!isManualMode(div)) return;
+  const br = state.brackets[div];
+  const m = br && br.rounds && br.rounds[0] && br.rounds[0][mi];
+  if (!m || m.isThird) return;
+  if (isBracketLocked(div)) { toast("🔒 대진표가 확정되어 있어요. 잠금을 먼저 해제해 주세요."); return; }
+  if (manualPick) { manualPlaceCandidate(mi, side); return; }
+  const cur = m[side];
+  if (!cur) { toast("위에서 넣을 후보(부전승 · 1조 1위 …)를 먼저 골라 주세요"); return; }
+  if (isByeSlot(cur)) manualPick = { kind: "bye" };
+  else if (cur.gi !== undefined && cur.rank !== undefined) manualPick = { kind: "seed", gi: cur.gi, rank: cur.rank };
+  else { toast("이 칸은 조 순위 후보가 아니에요"); return; }
+  renderBracket();
+  toast(`${manualPickLabel()} 집었어요 — 넣을 칸을 누르세요(같은 칸을 다시 누르면 빠져요)`);
+}
+function manualPlaceCandidate(mi, side) {
+  const div = curDiv;
+  const br = state.brackets[div];
+  const r0 = br && br.rounds && br.rounds[0];
+  const m = r0 && r0[mi];
+  if (!m || m.isThird || !manualPick) return;
+  if (isBracketLocked(div)) { toast("🔒 대진표가 확정되어 있어요. 잠금을 먼저 해제해 주세요."); return; }
+  const other = side === "p1" ? "p2" : "p1";
+  const touched = new Set([mi]);
+  const pick = { kind: manualPick.kind, gi: manualPick.gi, rank: manualPick.rank };
+  if (pick.kind === "bye") {
+    if (isByeSlot(m[side])) {                          // 같은 칸에 다시 넣으면 뺀다
+      m[side] = null;
+      manualPick = null;
+      manualFinishPlacement(touched, "부전승을 뺐어요");
+      return;
+    }
+    if (isByeSlot(m[other])) { toast("한 경기에는 부전승이 한쪽만 들어가요 — 부전승끼리는 붙일 수 없어요"); return; }
+    const total = manualByeTotal(div);
+    if (manualByePlaced(div) >= total) { toast(`부전승은 모두 ${total}자리예요 — 다른 칸의 부전승을 먼저 빼 주세요`); return; }
+    m[side] = byeSlotObj();
+  } else {
+    const gi = pick.gi, rank = pick.rank;
+    const g = (state.groups[div] || [])[gi] || [];
+    if (g.length < rank) { toast(`${gi + 1}조 ${rank}위가 없어요`); return; }
+    if (m[side] && m[side].gi === gi && m[side].rank === rank) {   // 같은 칸에 다시 넣으면 뺀다
+      m[side] = null;
+      manualPick = null;
+      manualFinishPlacement(touched, `${gi + 1}조 ${rank}위를 뺐어요`);
+      return;
+    }
+    r0.forEach((m2, i) => {                            // 같은 후보가 다른 칸에 있으면 그 칸을 비운다
+      if (!m2 || m2.isThird) return;
+      ["p1", "p2"].forEach(k => {
+        const v = m2[k];
+        if (v && v.gi === gi && v.rank === rank) { m2[k] = null; touched.add(i); }
+      });
+    });
+    m[side] = { gi, rank, seed: `${gi + 1}조${rank}위`, gSize: g.length };
+  }
+  manualFinishPlacement(touched, `${manualPickLabel(pick)} → ${(br.rounds[0][mi].label || "1라운드")} ${mi + 1}경기 ${side === "p1" ? "위" : "아래"} 칸에 넣었어요`);
+}
+// 바뀐 1라운드 경기의 옛 점수를 지우고, 부전승 자동 진출·2라운드 연결을 다시 맞춘다
+function manualFinishPlacement(touched, msg) {
+  const div = curDiv;
+  const br = state.brackets[div];
+  if (!br || !br.rounds) { renderAll(); return; }
+  [...touched].forEach(i => {
+    const m = br.rounds[0] && br.rounds[0][i];
+    if (!m) return;
+    if (hasScoreVal(m.s1) || hasScoreVal(m.s2)) clearBracketResult(div, 0, i);
+    syncMatchBye(m);
+  });
+  clearAwardsForDiv(div);         // 입상자가 바뀔 수 있으니 시상 완료 표시는 지운다
+  relinkBracketFirstRound(div);   // 부전승은 2라운드로 자동 진출 · 바뀐 자리의 2라운드는 비운다
+  br.rounds.forEach(rm => (rm || []).forEach(m => {
+    if (!m) return;
+    m.k1 = bracketSlotKey(div, m.p1);
+    m.k2 = bracketSlotKey(div, m.p2);
+  }));
+  saveState();
+  renderAll();
+  if (msg) toast(msg);
+}
+// 🧹 1라운드 비우기 — 꽂은 부전승·조 순위를 모두 빼고 빈 대진표로(예선 자료는 그대로)
+function manualClearRound() {
+  if (!isAdmin()) { toast("🔒 전체 편집모드에서만 할 수 있어요"); return; }
+  const div = curDiv;
+  if (!isManualMode(div)) return;
+  const br = state.brackets[div];
+  if (!br || !br.rounds) return;
+  const n = (br.rounds[0] || []).filter(m => m && !m.isThird).length;
+  askConfirm({
+    title: "🧹 1라운드 비우기",
+    sub: `${div} · 1라운드 ${n}경기`,
+    msg: "1라운드에 꽂은 <b>부전승·조 순위를 모두 빼고</b> 빈 대진표로 돌아갑니다.<br>2라운드 이후 자리와 이 대진표에 입력된 점수도 함께 비워져요. <b>예선 조 편성·점수는 그대로</b>예요.",
+    onOk: () => manualClearRoundNow(div)
+  });
+}
+function manualClearRoundNow(div) {
+  if (!isAdmin()) return;
+  if (div !== curDiv) { toast("급수가 바뀌어 취소했어요"); return; }
+  const br = state.brackets[div];
+  if (!br || !br.rounds) return;
+  br.rounds.forEach(rm => (rm || []).forEach(m => {
+    if (!m) return;
+    m.s1 = ""; m.s2 = "";
+    if (!m.isThird) m.isBye = false;
+    m.p1 = null; m.p2 = null;
+    try { syncTtStatus(div, m.id, "clear"); } catch (e) {}
+  }));
+  clearAwardsForDiv(div);
+  br.rounds.forEach(rm => (rm || []).forEach(m => {
+    if (!m) return;
+    m.k1 = bracketSlotKey(div, m.p1);
+    m.k2 = bracketSlotKey(div, m.p2);
+  }));
+  manualPick = null;
+  saveState(); renderAll();
+  toast("🧹 1라운드를 비웠어요 — 후보를 다시 꽂아 주세요");
+}
+// 🧩 후보 칩 패널(부전승 · 조 1·2위) — 수동 짜기 중에만 그린다
+function renderBracketManualPanel() {
+  const el = document.getElementById("bracketManualPanel");
+  if (!el) return;
+  const div = curDiv;
+  const active = isAdmin() && isManualMode(div) && bracketExists(div);
+  el.classList.toggle("hidden", !active);
+  if (!active) { el.innerHTML = ""; return; }
+  const br = state.brackets[div];
+  const r0 = br.rounds[0] || [];
+  const games = r0.filter(m => m && !m.isThird).length;
+  const total = manualByeTotal(div);
+  const left = Math.max(0, total - manualByePlaced(div));
+  const chips = [];
+  const byeOn = !!(manualPick && manualPick.kind === "bye");
+  chips.push(`<button type="button" class="mb-chip bye${byeOn ? " on" : ""}"${left === 0 && !byeOn ? " disabled" : ""} onclick="manualPickChip('bye')">부전승 <b>(남은 ${left})</b></button>`);
+  (state.groups[div] || []).forEach((g, gi) => {
+    [1, 2].forEach(rank => {
+      if ((g || []).length < rank) return;
+      const at = manualSeedIndex(div, gi, rank);
+      const on = !!(manualPick && manualPick.kind === "seed" && manualPick.gi === gi && manualPick.rank === rank);
+      chips.push(`<button type="button" class="mb-chip${on ? " on" : ""}${at >= 0 ? " done" : ""}" onclick="manualPickChip('seed',${gi},${rank})">${at >= 0 ? "✓" : ""}${gi + 1}조 ${rank}위</button>`);
+    });
+  });
+  const hint = manualPick
+    ? `고른 후보 <b>${manualPickLabel()}</b> — 아래 1라운드의 넣을 칸(빈칸 포함)을 누르세요. 같은 칸을 다시 누르면 빠지고, 같은 칩을 다시 누르면 선택이 풀려요.`
+    : `① 위에서 <b>부전승</b> 또는 <b>조 순위</b>를 고르세요 ② 아래 1라운드의 칸을 누르면 그 자리에 바로 들어갑니다.`;
+  el.innerHTML = `
+    <div class="mb-head">
+      <div class="mb-title">🧩 수동 짜기 · ${div} · 1라운드 ${games}경기 ${total ? `· 부전승 ${total}자리` : ""}</div>
+      <div class="row">
+        <button class="btn sm" onclick="manualClearRound()">🧹 1라운드 비우기</button>
+        <button class="btn sm blue" onclick="exitManualBracket()">✓ 수동 짜기 끝내기</button>
+      </div>
+    </div>
+    <div class="mb-chips">${chips.join("")}</div>
+    <div class="mb-hint">${hint}</div>`;
 }
 
 function updateBracketScore(ri, mi, side, val) {
@@ -6328,8 +6662,8 @@ function ttNames(it) {
         const bm = rm.find(x => x.id === it.matchId);
         if (bm) {
           const r1 = resolveBracketSlot(it.div, bm.p1), r2 = resolveBracketSlot(it.div, bm.p2);
-          p1n = r1 ? (r1.pending ? r1.name : `${r1.gym}-${r1.name}`) : "미정";
-          p2n = r2 ? (r2.pending ? r2.name : `${r2.gym}-${r2.name}`) : "미정";
+          p1n = r1 ? bracketSlotLabel(r1) : "미정";
+          p2n = r2 ? bracketSlotLabel(r2) : "미정";
           break;
         }
       }
@@ -6348,8 +6682,8 @@ function matchNames(div, matchId) {
         if (bm) {
           const r1 = resolveBracketSlot(div, bm.p1), r2 = resolveBracketSlot(div, bm.p2);
           return {
-            p1n: r1 ? (r1.pending ? r1.name : `${r1.gym}-${r1.name}`) : "미정",
-            p2n: r2 ? (r2.pending ? r2.name : `${r2.gym}-${r2.name}`) : "미정"
+            p1n: r1 ? bracketSlotLabel(r1) : "미정",
+            p2n: r2 ? bracketSlotLabel(r2) : "미정"
           };
         }
       }
@@ -6489,10 +6823,32 @@ function bracketSlotKey(div, slot) {
   if (r.pending) return "P:" + (r.seed || r.name || "");
   return "R:" + (r.id || ((r.gym || "") + "|" + (r.name || "")));
 }
+// 🧩 부전승 자리는 반대 칸에 팀이 꽂히면 그 팀이 2라운드로 자동 진출한다(비면 다시 비운다)
+function relinkByeAdvance(div) {
+  const br = state.brackets[div];
+  if (!br || !br.rounds || br.rounds.length < 2) return false;
+  let changed = false;
+  (br.rounds[0] || []).forEach((m, mi) => {
+    if (!m || m.isThird) return;
+    syncMatchBye(m);
+    if (!m.isBye) return;
+    const ni = Math.floor(mi / 2);
+    const nm = br.rounds[1] && br.rounds[1][ni];
+    if (!nm || nm.isThird) return;
+    const key = mi % 2 === 0 ? "p1" : "p2";
+    const w = byeWinnerOf(m) || null;
+    if (!sameSlot(nm[key] || null, w)) {
+      nm[key] = w;
+      clearBracketResult(div, 1, ni);
+      changed = true;
+    }
+  });
+  return changed;
+}
 function reconcileBracket(div) {
   const br = state.brackets[div];
   if (!br || !br.rounds) return false;
-  let changed = false;
+  let changed = relinkByeAdvance(div);
   br.rounds.forEach((rm, ri) => {
     rm.forEach((m, mi) => {
       if (m.k1 === undefined || m.k2 === undefined) {
@@ -7590,6 +7946,7 @@ function renderBracket() {
   const thirdWrap = document.getElementById("thirdPlaceWrap");
   wrap.innerHTML = "";
   thirdWrap.innerHTML = "";
+  renderBracketManualPanel();   // 🧩 수동 짜기 패널(모드가 아니면 숨김)
   // 🏁 1개 조 풀리그 — 본선 대진표를 만들지 않는다. 예선 순위가 최종 순위.
   if (isPoolOnlyDiv(curDiv)) {
     const ctrlPool = document.getElementById("bracketCtrl");
@@ -7608,7 +7965,8 @@ function renderBracket() {
   const ctrl = document.getElementById("bracketCtrl");
   if (ctrl) {
     if (!br || !br.rounds) {
-      ctrl.innerHTML = `<button class="btn sm primary" onclick="generateBracket()">⚡ 예선 1·2위로 본선 대진표 생성</button>`;
+      ctrl.innerHTML = `<button class="btn sm primary" onclick="generateBracket()">⚡ 예선 1·2위로 본선 대진표 생성</button>
+        <button class="btn sm" onclick="startManualBracket()" title="조 1·2위와 부전승을 원하는 자리에 직접 넣어 대진표를 짭니다">🧩 수동 짜기</button>`;
     } else if (unlockConfirm) {
       ctrl.innerHTML = `<span style="font-size:12px;font-weight:800;color:var(--blue);">🔓 잠금만 풀기 · 대진표·점수 그대로</span>
         <input id="bracketPinIn" type="password" inputmode="numeric" placeholder="비밀번호 4자리" style="width:115px;padding:5px 8px;font-size:13px;">
@@ -7623,12 +7981,15 @@ function renderBracket() {
       ctrl.innerHTML = `<span style="font-size:12px;font-weight:800;color:var(--blue);">🔓 잠금 해제됨 · 자리 수정 가능</span>
         <button class="btn sm primary" onclick="lockBracketNow()">🔒 대진표 확정(잠금)</button>
         <button class="btn sm" onclick="askRegenBracket('classic')">📐 정석 시드</button>
-        <button class="btn sm" onclick="askRegenBracket('random')">🎲 랜덤 시드</button>`;
+        <button class="btn sm" onclick="askRegenBracket('random')">🎲 랜덤 시드</button>
+        ${isManualMode(curDiv)
+          ? `<span class="mb-badge">🧩 수동 짜기 중</span>`
+          : `<button class="btn sm" onclick="startManualBracket()" title="조 1·2위와 부전승을 원하는 자리에 직접 넣어 대진표를 짭니다">🧩 수동 짜기</button>`}`;
     }
   }
   const seedHint = document.getElementById("bracketSeedHint");
   if (seedHint) {
-    const canSeed = isAdmin() && bracketExists(curDiv) && !isBracketLocked(curDiv) && !unlockConfirm && !isPoolOnlyDiv(curDiv);
+    const canSeed = isAdmin() && bracketExists(curDiv) && !isBracketLocked(curDiv) && !unlockConfirm && !isPoolOnlyDiv(curDiv) && !isManualMode(curDiv);
     seedHint.classList.toggle("hidden", !canSeed);
     if (canSeed) seedHint.innerHTML = `<b>🔀 조 1·2위 자리 바꾸기</b> — 첫 라운드(16강·8강 등)의 <b>선수 이름 칸</b>을 하나 누르고 → 바꿀 칸을 누르면 자리가 맞바뀝니다. 부전승 칸과도 바꿀 수 있어요. 같은 칸을 다시 누르면 취소 · 바꾸면 그 경기 점수는 지워집니다.<br>위 <b>📐 정석 시드</b>·<b>🎲 랜덤 시드</b>로 처음부터 다시 뽑을 수도 있어요.`;
   }
@@ -7645,14 +8006,20 @@ function renderBracket() {
     const w2 = !isNaN(s1) && !isNaN(s2) && s2 > s1;
     const rp1 = resolveBracketSlot(curDiv, m.p1);
     const rp2 = resolveBracketSlot(curDiv, m.p2);
+    // 🧩 수동 짜기 중인 1라운드 — 두 줄 모두 '넣는 자리'가 된다
+    const manualEdit = isManualMode(curDiv) && ri === 0 && !m.isThird && isAdmin() && !isBracketLocked(curDiv);
     const fmt = (rp, isByeSide) => {
-      if (!rp) return isByeSide ? `<span style="color:var(--sub)">부전승</span>` : "대기중";
+      if (!rp) return isByeSide ? `<span style="color:var(--sub)">부전승</span>`
+        : (manualEdit ? `<span style="color:var(--sub)">＋ 빈칸</span>` : "대기중");
+      if (rp.bye) return `<span style="color:var(--sub);font-weight:800;">부전승</span>`;
       if (rp.pending) return `<span style="color:var(--blue);font-weight:700;">${rp.name}</span>`;
       return `${rp.gym}-${rp.name} <small style="color:var(--sub)">(${rp.seed || ""})</small>`;
     };
     const p1t = fmt(rp1, m.isBye);
     const p2t = fmt(rp2, m.isBye);
-    const head = m.isThird ? `<div style="font-size:11px;font-weight:800;color:var(--amber);margin-bottom:4px;">🥉 3·4위전</div>` : (m.isBye ? `<div style="font-size:11px;font-weight:800;color:var(--primary);margin-bottom:4px;">✓ 부전승 자동 진출</div>` : "");
+    const byw = byeWinnerOf(m);   // 부전승 경기에서 자동 진출한 팀
+    const head = m.isThird ? `<div style="font-size:11px;font-weight:800;color:var(--amber);margin-bottom:4px;">🥉 3·4위전</div>`
+      : (m.isBye ? `<div style="font-size:11px;font-weight:800;color:var(--primary);margin-bottom:4px;">${byw ? "✓ 부전승 자동 진출" : "🎫 부전승 · 상대 대기"}</div>` : "");
     // 점수 입력: 타임테이블과 같은 숫자 팝업으로 연다 (부전승·선수 미정은 열리지 않음)
     const sc = m.isBye ? null : ttScoreRef({ div: curDiv, matchId: m.id });
     const scOk = !!sc && sc.ok;
@@ -7661,20 +8028,28 @@ function renderBracket() {
     const scCls = "b-score" + (scFilled ? " filled" : "") + (scCan || scFilled ? "" : " off");
     const s1t = (scOk && sc.s1 !== "") ? sc.s1 : "–";
     const s2t = (scOk && sc.s2 !== "") ? sc.s2 : "–";
-    // 첫 라운드(조 1·2위 자리)에서 잠금이 풀려 있으면 선수 이름 칸을 눌러 자리를 바꿀 수 있다
-    const seedEdit = ri === 0 && !m.isThird && isAdmin() && !isBracketLocked(curDiv);
+    // 칸 누르기: 🧩 수동 짜기 > 첫 라운드 자리 바꾸기 > 점수 팝업 순으로 열린다
+    const seedEdit = ri === 0 && !m.isThird && isAdmin() && !isBracketLocked(curDiv) && !manualEdit;
     const picked = (side) => !!(seedEdit && bracketSeedPick && bracketSeedPick.mi === mi && bracketSeedPick.side === side);
-    const teamOn = (side, slot) => (seedEdit && slot) ? ` onclick="bracketSeedClick(${ri},${mi},'${side}',event)"` : "";
-    const teamCls = (side, slot) => (seedEdit && slot) ? (" pickable" + (picked(side) ? " picked" : "")) : "";
+    const manualPicked = (slot) => !!manualPick && (manualPick.kind === "bye"
+      ? isByeSlot(slot)
+      : (slot && slot.gi === manualPick.gi && slot.rank === manualPick.rank));
+    const teamOn = (side, slot) => manualEdit ? ` onclick="manualSlotClick(${mi},'${side}',event)"`
+      : ((seedEdit && slot) ? ` onclick="bracketSeedClick(${ri},${mi},'${side}',event)"` : "");
+    const teamCls = (side, slot) => manualEdit
+      ? (" pickable" + (slot ? "" : " slot-empty") + (manualPick ? " drop-here" : "") + (manualPicked(slot) ? " picked" : ""))
+      : ((seedEdit && slot) ? (" pickable" + (picked(side) ? " picked" : "")) : "");
     const chipOn = (seedEdit && scCan) ? ` onclick="event.stopPropagation();scoreEntryClick('${curDiv}','${m.id}')" style="cursor:pointer;"` : "";
     const in1 = m.isBye ? "" : `<span class="${scCls}"${chipOn}>${s1t}</span>`;
     const in2 = m.isBye ? "" : `<span class="${scCls}"${chipOn}>${s2t}</span>`;
     // 자리 바꾸기 상태에서는 경기 칸 전체 클릭(점수 팝업)을 열지 않는다 — 이름 칸이나 점수 칸을 직접 누른다
-    const boxCls = "b-match" + (scCan && !seedEdit ? " tappable" : "") + (seedEdit ? " seed-edit" : "");
-    const boxOn = (scCan && !seedEdit) ? ` onclick="scoreEntryClick('${curDiv}','${m.id}')"` : "";
+    const boxCls = "b-match" + (manualEdit ? " manual-edit" : "") + (scCan && !seedEdit && !manualEdit ? " tappable" : "") + (seedEdit ? " seed-edit" : "");
+    const boxOn = (scCan && !seedEdit && !manualEdit) ? ` onclick="scoreEntryClick('${curDiv}','${m.id}')"` : "";
+    const win1 = w1 || (!!byw && sameSlot(byw, m.p1));
+    const win2 = w2 || (!!byw && sameSlot(byw, m.p2));
     return `<div class="${boxCls}"${boxOn}>${head}
-      <div class="b-team ${w1 || (m.isBye && m.p1) ? "win" : ""}${teamCls("p1", m.p1)}"${teamOn("p1", m.p1)}><span>${p1t}</span>${in1}</div>
-      <div class="b-team ${w2 || (m.isBye && m.p2) ? "win" : ""}${teamCls("p2", m.p2)}"${teamOn("p2", m.p2)}><span>${p2t}</span>${in2}</div>
+      <div class="b-team ${win1 ? "win" : ""}${teamCls("p1", m.p1)}"${teamOn("p1", m.p1)}><span>${p1t}</span>${in1}</div>
+      <div class="b-team ${win2 ? "win" : ""}${teamCls("p2", m.p2)}"${teamOn("p2", m.p2)}><span>${p2t}</span>${in2}</div>
     </div>`;
   };
 
@@ -8501,8 +8876,8 @@ function exportTimetableCsv() {
           const bm = rm.find(m => m.id === it.matchId);
           if (bm) {
             const r1 = resolveBracketSlot(it.div, bm.p1), r2 = resolveBracketSlot(it.div, bm.p2);
-            p1n = r1 ? (r1.pending ? r1.name : `${r1.gym}-${r1.name}`) : "미정";
-            p2n = r2 ? (r2.pending ? r2.name : `${r2.gym}-${r2.name}`) : "미정";
+            p1n = r1 ? bracketSlotLabel(r1) : "미정";
+            p2n = r2 ? bracketSlotLabel(r2) : "미정";
             break;
           }
         }
@@ -8679,8 +9054,8 @@ function exportBracketCsv() {
       ctx.fillStyle = "#f8fafc"; ctx.fillRect(x, y, colW, boxH);
       ctx.strokeStyle = "#94a3b8"; ctx.strokeRect(x, y, colW, boxH);
       const r1 = resolveBracketSlot(curDiv, m.p1), r2 = resolveBracketSlot(curDiv, m.p2);
-      const n1 = r1 ? (r1.pending ? r1.name : `${r1.gym}-${r1.name}`) : (m.isBye ? "부전승" : "대기중");
-      const n2 = r2 ? (r2.pending ? r2.name : `${r2.gym}-${r2.name}`) : (m.isBye ? "부전승" : "대기중");
+      const n1 = r1 ? bracketSlotLabel(r1) : (m.isBye ? "부전승" : "대기중");
+      const n2 = r2 ? bracketSlotLabel(r2) : (m.isBye ? "부전승" : "대기중");
       ctx.fillStyle = "#111827"; ctx.font = "12px Pretendard, sans-serif";
       ctx.fillText(n1 + (m.s1 !== "" ? `  [${m.s1}]` : ""), x + 8, y + 20);
       ctx.fillText(n2 + (m.s2 !== "" ? `  [${m.s2}]` : ""), x + 8, y + 42);
@@ -8702,8 +9077,8 @@ function exportBracketCsv() {
       ctx.fillStyle = "#fef3c7"; ctx.fillRect(x, ty, colW, 54);
       ctx.strokeStyle = "#d97706"; ctx.strokeRect(x, ty, colW, 54);
       const r1 = resolveBracketSlot(curDiv, thirdM.p1), r2 = resolveBracketSlot(curDiv, thirdM.p2);
-      const n1 = r1 ? (r1.pending ? r1.name : `${r1.gym}-${r1.name}`) : "대기중";
-      const n2 = r2 ? (r2.pending ? r2.name : `${r2.gym}-${r2.name}`) : "대기중";
+      const n1 = r1 ? bracketSlotLabel(r1) : "대기중";
+      const n2 = r2 ? bracketSlotLabel(r2) : "대기중";
       ctx.fillStyle = "#111827"; ctx.font = "bold 11px Pretendard, sans-serif";
       ctx.fillText("🥉 3·4위전", x + 8, ty + 14);
       ctx.font = "12px Pretendard, sans-serif";
