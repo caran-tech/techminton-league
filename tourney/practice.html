@@ -713,6 +713,29 @@
     /* 320px 폰: 버튼을 두 칸씩 가지런히(다섯 개면 마지막은 한 칸) */
     #ttStickyRow .mode-btn { flex: 1 1 calc(50% - 3px); text-align: center; }
   }
+  /* 🧩 직접 배치 — 아이패드·태블릿·PC(640px 이상): 왼쪽 네 버튼은 조금 크게, 직접 배치는 오른쪽 끝에 크고 넓게 */
+  @media (min-width: 640px) {
+    #ttStickyRow { align-items: center; gap: 8px; }
+    #ttStickyRow .mode-btn { padding: 7px 12px; font-size: 13px; }
+    #ttStickyRow #ttDirectBuildBtn {
+      margin-left: auto;
+      min-width: 210px; padding: 12px 28px; font-size: 16px; font-weight: 900;
+      border-radius: 10px; text-align: center; letter-spacing: 0.2px;
+      background: linear-gradient(135deg, #4f46e5, #6d28d9);
+      border: 2px solid #4338ca; color: #fff;
+      box-shadow: 0 2px 8px rgba(79,70,229,0.35);
+    }
+    #ttStickyRow #ttDirectBuildBtn:active { filter: brightness(0.94); transform: scale(0.98); }
+  }
+  @media (min-width: 640px) and (prefers-color-scheme: dark) {
+    #ttStickyRow #ttDirectBuildBtn { border-color: #818cf8; box-shadow: 0 2px 10px rgba(129,140,248,0.32); }
+  }
+  /* 640~719px(작은 태블릿·분할화면): 다섯 버튼이 한 줄에 들어가도록 좌우 여백만 살짝 줄인다 */
+  @media (min-width: 640px) and (max-width: 719px) {
+    #ttStickyRow { gap: 6px; }
+    #ttStickyRow .mode-btn { padding: 7px 10px; }
+    #ttStickyRow #ttDirectBuildBtn { padding: 12px 22px; }
+  }
   /* 🧩 원터치 코트 빌더 팝업 — 가로: 급수(높은 순) × 세로: 라운드(예선1→결승) 묶음 버튼 */
   .tt-build-sheet { max-width: 820px; }
   /* ↕ 채우기 방향 — 팝업 맨 위에서 가로/세로 1·2·3줄을 고른다 */
