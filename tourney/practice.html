@@ -2703,17 +2703,45 @@ function addTtRow() {
   while (state.timetable.length < (curRows + 1) * 7) state.timetable.push(null);
   saveState(); renderTimetable();
 }
+// 🧹 빈 줄 삭제 — 마지막 줄만이 아니라 표 전체를 훑어서 완전히 빈 줄(활성 코트에 경기 0개)을 모두 지우고
+//   아래 줄들을 위로 당긴다. 최소 1줄은 남기고 저장 모양은 예전처럼 7칸 스트라이드 그대로.
 function trimTtRows() {
   if (!isAdmin()) { toast("🔒 전체 편집모드에서만 할 수 있어요"); return; }
   if (state.ttLocked) { toast("🔒 타임테이블이 확정되어 있어요. 잠금을 풀고 다시 눌러 주세요."); return; }
-  const curRows = Math.max(1, Math.ceil(state.timetable.length / 7));
-  if (curRows <= 1) return;
-  const lastRowStart = (curRows - 1) * 7;
-  const hasMatch = state.timetable.slice(lastRowStart).some(Boolean);
-  if (hasMatch) { toast("마지막 줄에 경기가 있어서 지울 수 없어요. 먼저 경기를 옮기거나 비워 주세요"); return; }
-  state.timetable = state.timetable.slice(0, lastRowStart);
-  while (state.timetable.length && !state.timetable[state.timetable.length - 1]) state.timetable.pop();
-  saveState(); renderTimetable();
+  const N = activeCourts();
+  const arr = state.timetable || [];
+  const curRows = Math.max(1, Math.ceil(arr.length / TT_MAX_COURTS));
+  const rows = [];                       // 남길 줄(7칸) — 빈 줄은 여기 넣지 않는다
+  for (let r = 0; r < curRows; r++) {
+    const row = [];
+    let used = false;                    // 활성 코트(0 .. N-1)에 경기가 있는가
+    let any = false;                     // 코트 밖까지 포함해 뭐라도 있는가(있으면 지우지 않는다)
+    for (let c = 0; c < TT_MAX_COURTS; c++) {
+      const v = arr[r * TT_MAX_COURTS + c] || null;
+      row.push(v);
+      if (v) { any = true; if (c < N) used = true; }
+    }
+    if (!used && !any) continue;                   // 완전히 빈 줄 → 지운다(아래 줄이 위로 올라온다)
+    rows.push(row);
+  }
+  if (!rows.length) rows.push(new Array(TT_MAX_COURTS).fill(null));   // 최소 1줄은 남긴다
+  // 끝쪽 빈 줄은 남기지 않는다
+  let last = rows.length - 1;
+  while (last > 0 && rows[last].every(x => !x)) last--;
+  const newRows = last + 1;
+  const gone = curRows - newRows;        // 실제로 사라지는 줄 수(최소 1줄 규칙으로 남긴 줄은 세지 않는다)
+  if (gone <= 0) { toast("지울 빈 줄이 없어요"); return; }
+  const flat = [];
+  for (let r = 0; r < newRows; r++) {
+    for (let c = 0; c < TT_MAX_COURTS; c++) flat.push(rows[r][c] || null);
+  }
+  state.timetable = flat;
+  ttMovePick = null;
+  ttStartPos = null;
+  saveState();
+  renderTimetable();
+  renderCourtBoard();
+  toast(`빈 줄 ${gone}개를 지웠어요`);
 }
 
 /* ===== 🧩 원터치 7코트 빌더 — 표의 칸을 누르면 그 자리에서 열리는 라운드 묶음 배치 팝업 =====
@@ -2756,9 +2784,14 @@ function ttFillCursor(startIdx, dir) {
   const arr = state.timetable;
   const width = dir === "v3" ? 3 : (dir === "v2" ? 2 : 1);
   const row0 = Math.floor(startIdx / 7);
-  let base = ((startIdx % 7) + 7) % 7;
-  if (base >= N) base = N - 1;
-  let r = row0, k = 0, hPos = startIdx;
+  let startCol = ((startIdx % 7) + 7) % 7;
+  if (startCol >= N) startCol = N - 1;
+  // 세로 2·3줄 — 활성 코트 안에서 W칸 열 대역을 잡는다(끝쪽 코트를 눌러도 지정한 줄 수가 유지된다)
+  //   예) 5코트에서 세로 3줄로 4코트를 누르면 대역 = 3·4·5코트(bandStart 2) → 첫 행 4·5코트, 다음 행 3·4·5코트
+  const bandW = Math.min(width, N);
+  const bandStart = Math.max(0, Math.min(startCol, N - bandW));
+  const bandEnd = Math.min(N - 1, bandStart + bandW - 1);
+  let r = row0, hPos = startIdx;
   const grow = p => { while (arr.length <= p) arr.push(null); return p; };
   return function next() {
     if (dir === "h") {
@@ -2770,12 +2803,14 @@ function ttFillCursor(startIdx, dir) {
       }
     }
     for (;;) {
-      const span = Math.max(1, Math.min(width, N - base));
-      if (k >= span) { r++; k = 0; continue; }
-      const p = r * 7 + base + k;
-      k++;
-      if (arr[p]) continue;                              // 이미 경기가 있는 칸은 건너뛴다
-      return grow(p);
+      // 첫 행은 찍은 코트부터 오른쪽으로, 다음 행부터는 대역 시작 코트부터(줄 수 유지)
+      const from = (r === row0) ? startCol : bandStart;
+      for (let c = from; c <= bandEnd; c++) {
+        const p = r * 7 + c;
+        if (arr[p]) continue;                            // 이미 경기가 있는 칸은 건너뛴다
+        return grow(p);
+      }
+      r++;
     }
   };
 }
@@ -2986,7 +3021,8 @@ function undoTimetable() {
   for (let i = lastIdx; i >= 0; i--) {
     if (state.timetable[i] && state.timetable[i].key === lastKey) state.timetable[i] = null;
   }
-  while (state.timetable.length && !state.timetable[state.timetable.length - 1]) state.timetable.pop();
+  // ↩ 되돌리기 = 방금 넣은 경기만 비운다. + 1줄 추가로 미리 만들어 둔 빈 줄은 그대로 남긴다
+  //   (빈 줄을 지우고 싶으면 🧹 빈 줄 삭제 버튼을 쓴다)
   saveState(); renderTimetable();
 }
 function askClearTimetable() {
