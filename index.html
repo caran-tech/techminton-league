@@ -1297,7 +1297,7 @@ function baseStep(t){ t = Number(t)||0; return t>=25?5 : t>=21?4 : t>=15?3 : t>=
 /* ---------- 체육관 원생 명단 · 방과후학교 명단 ----------
    이 저장소는 공개되어 있으므로 학생 이름을 코드에 두지 않는다.
    실제 명단은 Firebase(league_state)에서 불러온다.
-     techminton_league_base_roster   체육관 원생 [{id,name,part,grade,tag}]
+     techminton_league_base_roster   체육관 원생 [{id,name,part,grade,tag,days}]  (days 예: '화금' — 수강 요일)
      techminton_league_schools_base  방과후학교 [{name,day,classes:{'A반':{time,list:[[번호,이름]]},'B반':{...}}}]
    명단을 고치는 곳은 앱의 [명단] 화면과 Firebase 데이터다. */
 var BASE_ROSTER = [];
@@ -1421,11 +1421,11 @@ function rosterAll(){
   BASE_ROSTER.forEach(function(s){
     if (cfg.hidden.indexOf(s.id)>=0) return;
     out.push({id:s.id,name:s.name,part:s.part,tag:s.tag||'',grade:grades[s.id]||s.grade,sex:sexOf(s.id),official:s.grade,custom:false,
-      days:sheetDays(s.name,s.part),at:''});
+      days:sheetDays(s.name,s.part) || s.days || '',at:''});   /* 요일은 시트가 있으면 시트, 없으면 Firebase 명단의 days */
   });
   cfg.added.forEach(function(s){
     out.push({id:s.id,name:s.name,part:s.part||'1부',tag:'',grade:grades[s.id]||s.grade||'E',sex:sexOf(s.id),official:null,custom:true,
-      days:sheetDays(s.name,s.part||'1부'),at:s.at||''});
+      days:sheetDays(s.name,s.part||'1부') || s.days || '',at:s.at||''});
   });
   schoolNames().forEach(function(sn){
     schoolStudents(sn).forEach(function(p){
