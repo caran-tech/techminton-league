@@ -1839,7 +1839,12 @@ function handicap(rankA, rankB, target, s2A, s2B){
 }
 
 function cmpRows(x,y){
-  return (y.w-x.w) || (x.l-y.l) || (y.diff-x.diff) || (y.pf-x.pf) || ((y.rank||0)-(x.rank||0)) || String(x.id).localeCompare(String(y.id));
+  var c = (y.w-x.w) || (x.l-y.l) || (y.diff-x.diff) || (y.pf-x.pf);
+  if (c) return c;
+  /* 같은 조에서 전적·득실차·다득점까지 같으면 조 순위표 순서(승자승 반영)를 그대로 따르고,
+     조가 다르면 급수 → 이름 순 */
+  if (x.g!=null && x.g===y.g && x.pos!=null && y.pos!=null) return x.pos - y.pos;
+  return ((y.rank||0)-(x.rank||0)) || String(x.id).localeCompare(String(y.id));
 }
 
 /* ============================================================
@@ -2351,7 +2356,10 @@ function standingsFor(g){
     });
   }
   var arr = order.map(function(id){ var r=rows[id]; r.diff = r.pf - r.pa; return r; });
-  return sortStandings(arr, g);
+  var sorted = sortStandings(arr, g);
+  /* 조 안에서 정해진 순위(승자승 포함)를 들고 다닌다 — 통합 순위에서도 이 순서를 지키기 위해 */
+  sorted.forEach(function(r, ix){ r.pos = ix+1; r.g = g.key; });
+  return sorted;
 }
 /* 순위 동률: 승 → 패 → (승자승) → 득실차 → 총득점. 개인 복식(KDK)은 항상 득실차 순. */
 function h2hBetween(g, x, y){
@@ -2369,7 +2377,9 @@ function sortStandings(arr, g){
   arr.sort(function(x,y){
     return (y.w-x.w) || (x.l-y.l) || (y.diff-x.diff) || (y.pf-x.pf) || ((y.rank||0)-(x.rank||0)) || String(x.id).localeCompare(String(y.id));
   });
-  /* 승자승은 '2팀만 동률'일 때만 적용 (3팀 이상 동률이면 득실차·다득점으로) */
+  /* 승자승: 승패가 같은 2팀이면 그 둘의 승자승으로 순서를 잡는다.
+     3팀 이상 동률이면 득실차 → 다득점으로 먼저 가르고, 그래도 득실차·다득점까지
+     똑같은 2팀이 남으면 그 둘끼리 마지막 승자승으로 순서를 잡는다. */
   if (tie==='h2h' && g){
     var i=0;
     while (i<arr.length){
@@ -2378,6 +2388,17 @@ function sortStandings(arr, g){
       if (j-i===2){
         var h = h2hBetween(g, arr[i], arr[i+1]);
         if (h>0){ var tmp=arr[i]; arr[i]=arr[i+1]; arr[i+1]=tmp; }
+      } else if (j-i>2){
+        var k=i;
+        while (k<j){
+          var m=k+1;
+          while (m<j && arr[m].diff===arr[k].diff && arr[m].pf===arr[k].pf) m++;
+          if (m-k===2){
+            var h2 = h2hBetween(g, arr[k], arr[k+1]);
+            if (h2>0){ var t2=arr[k]; arr[k]=arr[k+1]; arr[k+1]=t2; }
+          }
+          k=m;
+        }
       }
       i=j;
     }
