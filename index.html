@@ -1459,7 +1459,8 @@ function rosterAll(){
       var c0 = (a.cls||'').localeCompare(b.cls||'','ko'); if (c0) return c0;   /* A반 먼저, 이어서 B반 */
       var g0 = gcnCmp(a.gcn, b.gcn); if (g0) return g0;                     /* 반 안에서 학년 → 반 → 번호(숫자 비교) */
     }
-    var d=(ord[a.part]||9)-(ord[b.part]||9); return d!==0? d : a.name.localeCompare(b.name,'ko');
+    /* '1·2·3부'처럼 여러 부를 듣는 원생은 첫 부 자리에 앉힌다(맨 뒤로 밀리지 않게) */
+    var dp=(ord[splitParts(a.part)[0]]||9)-(ord[splitParts(b.part)[0]]||9); return dp!==0? dp : a.name.localeCompare(b.name,'ko');
   });
   return out;
 }
