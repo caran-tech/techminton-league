@@ -1327,7 +1327,7 @@ function getRosterCfg(){
   var today = todayKST(), keep = [], dropped = 0;
   r.added.forEach(function(a){
     if (!a) return;
-    if (a.at && a.at !== today){ dropped++; return; }   /* 임시 참가자는 다음 날 자동 정리 */
+    if (a.at !== today){ dropped++; return; }   /* 임시 참가자는 그 날만 — 날짜가 바뀌면(날짜 없는 옛 항목도) 자동 정리 */
     keep.push(a);
   });
   if (dropped){ r.added = keep; lsSet(K.roster, r); }
@@ -1451,6 +1451,43 @@ function rosterAll(){
   return out;
 }
 function setGrade(id,g){ var m = getGrades(); m[id]=g; lsSet(K.grades,m); }
+
+/* ---------- 이름으로 명단에서 찾기 (정식 원생 먼저) ----------
+   정식 원생(기본 명단 BASE_ROSTER)을 먼저 보고, 정식 명단에 그 이름이 없을 때만 오늘 임시로 추가한
+   사람(cfg.added)을 본다. 임시 동명이인이 정식 원생 자리를 가로채지 않게 하려는 것.
+   같은 이름이 여럿이면 ① 그 부(part)로 온 사람 ② 그 요일 수업이 있는 사람
+   ③ 기본 명단에 적힌 순서가 앞선 사람(화면 정렬과 무관) 순으로 고른다. */
+function baseRosterOrder(id){
+  for (var i=0; i<BASE_ROSTER.length; i++){ if (BASE_ROSTER[i] && BASE_ROSTER[i].id === id) return i; }
+  return 9999;
+}
+function matchRosterName(roster, nm, part, dw){
+  var same = (roster||[]).filter(function(p){ return p && p.name === nm; });
+  if (!same.length) return null;
+  var formal = same.filter(function(p){ return !p.custom; });
+  var pool = formal.length ? formal : same;      /* 정식 명단에 없을 때만 임시 명단 */
+  var hit = part ? pool.filter(function(x){ return x.part === part; })[0] : null;
+  if (hit) return hit;
+  if (pool.length === 1) return pool[0];
+  var byDay = dw ? pool.filter(function(x){ return x.days && x.days.indexOf(dw) >= 0; })[0] : null;
+  if (byDay) return byDay;
+  return pool.slice().sort(function(a,b){ return baseRosterOrder(a.id) - baseRosterOrder(b.id); })[0];
+}
+
+/* 명단에서 사라진 참가자(어제 임시로 추가했던 학생 등)는 준비 화면 선택에서도 뺀다 */
+function pruneGhostSelection(){
+  var ids = draft.selected || [];
+  if (!ids.length) return;
+  var ros = rosterAll();
+  if (!ros.length) return;                       /* 명단을 아직 못 불러왔으면 건드리지 않는다 */
+  var have = {};
+  ros.forEach(function(p){ have[p.id] = 1; });
+  var keep = ids.filter(function(id){ return have[id]; });
+  if (keep.length === ids.length) return;
+  draft.selected = keep;
+  draft.autoSig = '';
+  if (typeof canEdit !== 'function' || canEdit()) saveDraft();
+}
 
 /* ---------- 개인 핸디 보정 · 맞대결 핸디 기억 (localStorage에 영구 저장) ---------- */
 var _adjCache = null, _h2hCache = null;
@@ -2189,6 +2226,10 @@ function gradeOfId(pid){
   if (base) return base.grade;
   var added = getRosterCfg().added.filter(function(x){return x.id===pid;})[0];
   if (added) return added.grade || 'E';
+  /* 오늘만 쓰던 임시 참가자가 정리된 뒤에도 진행 중·지난 대회의 급수가 'E'로 떨어지지 않게
+     그 대회 참가자에 적힌 급수를 그대로 쓴다 */
+  var sp = (state && state.participants) ? state.participants.filter(function(x){ return x.id===pid; })[0] : null;
+  if (sp && sp.grade) return sp.grade;
   return String(pid).indexOf('q:')===0 ? '루키B' : 'E';   /* 방과후학교 학생 기본 급수 */
 }
 /* 핸디 계산에 쓰는 실력값 = 급수 + 개인 보정 */
@@ -3557,15 +3598,9 @@ function applyTodayAtt(d, fromCache){
   var picked = [], partById = {}, statById = {}, added = [];
   items.forEach(function(it){
     var nm = String(it.name).trim(), pt = String(it.part||'').trim() || '1부';
-    /* 동명이인: 이름 + 부가 같은 사람을 먼저 고른다 (김형준 1부 초4 / 3부 중3) */
-    var same = roster.filter(function(p){ return p.name === nm; });
-    var p = same.filter(function(x){ return x.part === pt; })[0] || null;
-    /* 보강·부이동: 다른 부로 출석했으면 이름만 같은 학생을 찾는다 */
-    if (!p && same.length === 1) p = same[0];
-    if (!p && same.length > 1){
-      /* 동명이인인데 오늘 부가 명단의 부와 다르면 — 오늘 그 요일 수업이 있는 쪽, 없으면 명단 첫 사람 */
-      p = same.filter(function(x){ return x.days && x.days.indexOf(dw) >= 0; })[0] || same[0];
-    }
+    /* 정식 원생을 먼저 찾는다 — 오늘 임시로 추가한 동명이인이 정식 원생 자리를 가로채지 않게
+       (보강·부이동은 이름만 같은 정식 원생을 찾고, 부는 partById로 따로 기억한다) */
+    var p = matchRosterName(roster, nm, pt, dw);
     if (!p){
       /* 앱 명단에 없는 이름은 오늘만 쓰는 임시 참가자로 넣는다 */
       var cfg = getRosterCfg();
@@ -3613,12 +3648,10 @@ function applyAttendance(d, fromCache){
   var present = d.present || [];
   var roster = rosterAll();
   function findP(name){
-    var exact = roster.filter(function(p){ return p.name === name; });
-    if (exact.length){
-      var sh = (d.students||[]).filter(function(s){ return s.name === name; })[0];
-      var same = sh ? exact.filter(function(p){ return !p.school && p.part === sh.part; })[0] : null;
-      return same || exact[0];
-    }
+    var sh = (d.students||[]).filter(function(s){ return s.name === name; })[0];
+    /* 정식 원생을 먼저 — 오늘 임시로 추가한 동명이인이 정식 원생 자리를 가로채지 않게 */
+    var hit = matchRosterName(roster, name, sh ? sh.part : '', '');
+    if (hit) return hit;
     var bare = String(name||'').replace(/[0-9]+$/,'');
     var alt = roster.filter(function(p){ return p.name.replace(/[0-9]+$/,'') === bare; });
     return alt.length === 1 ? alt[0] : null;
@@ -5682,6 +5715,7 @@ function boot(){
     else sheetData = sc0;          /* 오늘 것을 이미 받아 뒀으면 그대로 */
   } else if (sc0 && sc0.date) sheetData = sc0;
   loadDraft();
+  pruneGhostSelection();          /* 어제 임시로 추가했던 학생이 정리되면 선택에서도 뺀다 */
   comps = pruneIndex();
   migrateLegacy();
   comps = compsIndex();
