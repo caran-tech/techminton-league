@@ -1574,6 +1574,24 @@ function loadDraft(){
   draft.v = 2;
   if (draft.att && (!draft.att.date || draft.att.date !== todayKST() || !Array.isArray(draft.att.ids))) draft.att = null;
   if (draft.att && (!draft.att.partById || typeof draft.att.partById !== 'object')) draft.att.partById = {};
+  if (draft.att){
+    if (!draft.att.partsById || typeof draft.att.partsById !== 'object') draft.att.partsById = {};
+    if (!draft.att.partStatById || typeof draft.att.partStatById !== 'object') draft.att.partStatById = {};
+    /* 여러 부 지원 전에 저장된 초안은 대표 부 하나만 있으므로 그 부로 채운다 */
+    draft.att.ids.forEach(function(id){
+      var a = draft.att.partsById[id];
+      if (!Array.isArray(a) || !a.length){
+        var one = draft.att.partById[id];
+        draft.att.partsById[id] = one ? [one] : [];
+      }
+      if (!draft.att.partStatById[id] || typeof draft.att.partStatById[id] !== 'object'){
+        var st = draft.att.statusById && draft.att.statusById[id];
+        var o = {};
+        draft.att.partsById[id].forEach(function(pt2){ o[pt2] = st || '출석'; });
+        draft.att.partStatById[id] = o;
+      }
+    });
+  }
   if (draft.satt && (!draft.satt.date || draft.satt.date !== todayKST() || !Array.isArray(draft.satt.ids))) draft.satt = null;
   if (!Array.isArray(draft.seeds)) draft.seeds = [];
   if (!Array.isArray(draft.locks)) draft.locks = [];
@@ -3020,12 +3038,35 @@ function affilOn(){ return (draft.affil && draft.affil!=='체육관') ? draft.af
 function attActive(){
   return !affilOn() && !!draft.att && draft.att.date === todayKST() && Array.isArray(draft.att.ids);
 }
-/* 오늘 출석 모드에서 이 원생이 실제로 출석한 부 — 보강·부이동으로 다른 부에 온 학생도 그 부로 보인다 */
+/* 오늘 출석 모드에서 이 원생이 실제로 출석한 부 목록 — 하루에 여러 부(2부 보강 + 3부 등)에 걸쳐
+   출석했으면 그 부들이 모두 들어 있다. 부 필터·인원수·뱃지가 모두 이 목록을 본다. */
+function attPartsOf(p){
+  if (!p) return [];
+  if (!attActive()) return p.part ? [p.part] : [];
+  var m = draft.att.partsById || {};
+  var arr = m[p.id];
+  if (Array.isArray(arr) && arr.length) return arr.slice();
+  var one = (draft.att.partById || {})[p.id];      /* 예전 저장본 호환 */
+  if (one) return [one];
+  return p.part ? [p.part] : [];
+}
+/* 대표 부(첫 부) — 명단 정렬·기존 화면이 쓰는 값 */
 function attPart(p){
   if (!p) return '';
   if (!attActive()) return p.part;
-  var m = draft.att.partById || {};
-  return m[p.id] || p.part;
+  var a = attPartsOf(p);
+  return a.length ? a[0] : p.part;
+}
+/* 그 부에서의 오늘 출석 상태(출석·보강·부이동). pt가 없으면 대표 부 상태 */
+function attStatOf(p, pt){
+  if (!p || !attActive()) return '';
+  var m = (draft.att.partStatById || {})[p.id];
+  if (m && typeof m === 'object' && pt && Object.prototype.hasOwnProperty.call(m, pt)) return String(m[pt] || '');
+  if (pt){
+    var parts = attPartsOf(p);
+    if (parts.length && parts.indexOf(pt) < 0) return '';
+  }
+  return String((draft.att.statusById || {})[p.id] || '');
 }
 function attSexAuto(){ return draft.sexFilter==='남자' || draft.sexFilter==='여자'; }
 /* 소속·반을 바꾸면 다른 소속에서 고른 참가자는 선택에서 뺀다 (안 보이는 채로 섞이는 것 방지) */
@@ -3060,7 +3101,7 @@ function filteredRoster(ignoreDay){
     } else {
       if (p.school) return false;
       if (attActive() && draft.att.ids.indexOf(p.id)<0) return false;   /* 오늘 출석한 원생만 */
-      if (draft.partFilter!=='전체' && attPart(p)!==draft.partFilter) return false;   /* 오늘 출석 모드에서는 실제 출석한 부(보강·부이동 포함)로 거른다 */
+      if (draft.partFilter!=='전체' && attPartsOf(p).indexOf(draft.partFilter)<0) return false;   /* 오늘 출석 모드에서는 실제 출석한 부(보강·부이동 포함, 여러 부면 그 부 모두)로 거른다 */
       if (draft.sexFilter==='남자' && p.sex!=='남') return false;
       if (draft.sexFilter==='여자' && p.sex!=='여') return false;
       if (draft.sexFilter==='미지정' && p.sex!=='') return false;
@@ -3282,7 +3323,7 @@ function renderPrep(){
   PARTS.forEach(function(pt){
     counts[pt] = gym.filter(function(p){
       if (attActive() && draft.att.ids.indexOf(p.id)<0) return false;
-      return attPart(p)===pt;
+      return attPartsOf(p).indexOf(pt)>=0;          /* 여러 부에 걸친 학생은 그 부마다 센다 */
     }).length;
   });
 
@@ -3554,14 +3595,36 @@ var TODAY_ATT_KEY = 'techminton_league_today_att';
 function todayAttRaw(){
   try{ var d = FBDATA && FBDATA[TODAY_ATT_KEY]; return (d && typeof d === 'object') ? d : null; }catch(e){ return null; }
 }
-/* 출석 상태 뱃지 — 보강·부이동만 표시(출석은 그냥 이름만) */
+/* 출석 상태 뱃지 — 보강·부이동만 표시(출석은 그냥 이름만).
+   여러 부에 걸쳐 출석한 학생은 부 필터에 맞춰 그 부의 상태를 보여 주고,
+   `전체`일 때는 부를 붙여(`2부 보강`) 알리고, 다 출석이면 `2·3부`만 작게 붙인다. */
 function attBadgeOf(p){
   if (!attActive() || !p) return '';
-  var st = (draft.att.statusById || {})[p.id] || '';
-  if (!st || st === '출석') return '';
-  var pt = (draft.att.partById || {})[p.id] || '';
-  var cls = st === '부이동' ? ' mv' : ' bg';
-  return '<span class="attb'+cls+'" title="오늘 '+esc(pt||'')+(pt?' ':'')+esc(st)+'으로 출석">'+esc(st)+'</span>';
+  var parts = attPartsOf(p);
+  if (!parts.length) return '';
+  var pf = draft.partFilter || '전체';
+  if (pf !== '전체' && parts.indexOf(pf) < 0) return '';
+  var out = [];
+  if (pf !== '전체'){
+    var st = attStatOf(p, pf);
+    if (st && st !== '출석'){
+      var cls1 = st === '부이동' ? ' mv' : ' bg';
+      out.push('<span class="attb'+cls1+'" title="오늘 '+esc(pf)+' '+esc(st)+'으로 출석">'+esc(st)+'</span>');
+    }
+  } else {
+    parts.forEach(function(pt){
+      var s2 = attStatOf(p, pt);
+      if (!s2 || s2 === '출석') return;
+      var cls2 = s2 === '부이동' ? ' mv' : ' bg';
+      /* 이름이 잘리지 않게 짧게(부는 툴팁에) — 예전 화면과 같은 폭 */
+      var all = parts.map(function(q){ var qs = attStatOf(p, q) || ''; return q + (qs ? ' ' + qs : ''); }).join(' · ');
+      out.push('<span class="attb'+cls2+'" title="오늘 '+esc(all)+'으로 출석">'+esc(s2)+'</span>');
+    });
+    if (!out.length && parts.length > 1){
+      out.push('<span class="attb bg" title="오늘 '+esc(parts.join('·'))+' 출석">'+esc(parts.join('·'))+'</span>');
+    }
+  }
+  return out.join('');
 }
 function loadAttendance(force){
   if (affilOn()){
@@ -3595,11 +3658,12 @@ function applyTodayAtt(d, fromCache){
   }
   var roster = rosterAll().filter(function(p){ return !p.school; });
   var dw = todayWeekday();
-  var picked = [], partById = {}, statById = {}, added = [];
+  var picked = [], partById = {}, statById = {}, partsById = {}, partStatById = {}, added = [];
   items.forEach(function(it){
     var nm = String(it.name).trim(), pt = String(it.part||'').trim() || '1부';
+    var st = String(it.status||'출석');
     /* 정식 원생을 먼저 찾는다 — 오늘 임시로 추가한 동명이인이 정식 원생 자리를 가로채지 않게
-       (보강·부이동은 이름만 같은 정식 원생을 찾고, 부는 partById로 따로 기억한다) */
+       (보강·부이동은 이름만 같은 정식 원생을 찾고, 부는 partsById로 따로 기억한다) */
     var p = matchRosterName(roster, nm, pt, dw);
     if (!p){
       /* 앱 명단에 없는 이름은 오늘만 쓰는 임시 참가자로 넣는다 */
@@ -3610,15 +3674,26 @@ function applyTodayAtt(d, fromCache){
       if (added.indexOf(nm) < 0) added.push(nm);
       picked.push(pid);
       partById[pid] = pt;
-      statById[pid] = String(it.status||'출석');
+      statById[pid] = st;
+      partsById[pid] = [pt];
+      partStatById[pid] = {}; partStatById[pid][pt] = st;
       return;
     }
-    if (picked.indexOf(p.id) >= 0) return;
-    picked.push(p.id);
-    partById[p.id] = pt;                        /* 오늘 실제로 출석한 부 — 부 필터가 이 값을 본다 */
-    statById[p.id] = String(it.status||'출석');
+    /* 같은 학생이 다른 부로 또 올라오면 그 부를 지우지 않고 더한다 (2부 보강 + 3부 출석 같은 경우) */
+    if (!partsById[p.id]){
+      picked.push(p.id);
+      partById[p.id] = pt;                      /* 대표 부 = 처음 올라온 부 — 기존 화면 그대로 */
+      statById[p.id] = st;
+      partsById[p.id] = [];
+      partStatById[p.id] = {};
+    }
+    if (partsById[p.id].indexOf(pt) < 0){
+      partsById[p.id].push(pt);
+      partStatById[p.id][pt] = st;
+    }
   });
-  draft.att = {date: d.date, ids: picked.slice(), partById: partById, statusById: statById};
+  draft.att = {date: d.date, ids: picked.slice(), partById: partById, statusById: statById,
+               partsById: partsById, partStatById: partStatById};
   draft.dayFilter = '전체';
   draft.q = '';
   /* 성별이 골라져 있으면 그 성별만 전원 체크 (남자부·여자부를 따로 만들 때) */
@@ -3775,7 +3850,12 @@ function attStatusText(){
 function attBarHtml(){
   if (attActive()){
     var sexOn = attSexAuto();
+    var multi = draft.att.ids.filter(function(id){
+      var a = (draft.att.partsById || {})[id];
+      return Array.isArray(a) && a.length > 1;
+    }).length;
     return '<div class="attbar"><b>오늘 출석 '+draft.att.ids.length+'명</b>만 보는 중'+
+      (multi?' · 여러 부 '+multi+'명':'')+
       (sexOn?' · '+(draft.sexFilter==='남자'?'남자':'여자')+' 필터':'')+
       '<button class="btn sm ghost" data-act="att-clear">전체 명단</button></div>';
   }
