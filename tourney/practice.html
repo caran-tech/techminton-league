@@ -1274,6 +1274,131 @@
     font-family: "Fredoka", "Nunito", "Apple SD Gothic Neo", sans-serif;
     font-size: min(7vw, 9vh, 56px); font-weight: 550; color: var(--sub); line-height: 1;
   }
+  /* =====================================================================
+     🙋 선수 확인 대기 화면 — 경기 시작 전(`대기 중`)에는 0 : 0 점수 대신
+       · 밝은 선수 카드 2장 + 가운데 코랄 핑크 경기 뱃지 · VS
+       · 카드를 누르면 그 선수 '입장 확인'(크게 빛나는 형광 초록 V)
+       · 둘 다 확인되면 1초 뒤 0 : 0 경기 화면으로 넘어간다
+     ===================================================================== */
+  .sb-board.sb-ck {
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
+    background: #0F172A; color: #F8FAFC;
+    border-radius: clamp(14px, 2.4vw, 26px);
+    padding: clamp(5px, 1.1vh, 14px) clamp(4px, 0.8vw, 12px);
+    gap: clamp(1px, 0.5vw, 8px);
+    box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.25);
+  }
+  .ck-card {
+    position: relative; min-width: 0; min-height: 0; overflow: hidden;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: clamp(5px, 1.4vh, 16px);
+    padding: clamp(6px, 1.5vh, 18px) clamp(5px, 1.1vw, 16px);
+    border-radius: clamp(12px, 2.2vw, 22px);
+    border: 3px solid #BAE6FD;
+    background: linear-gradient(176deg, #FFFFFF 0%, #F0F9FF 52%, #E0F2FE 100%);
+    color: #0F172A;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+    -webkit-user-select: none; user-select: none;
+  }
+  .ck-card.right {
+    border-color: #FED7AA;
+    background: linear-gradient(176deg, #FFFFFF 0%, #FFF7ED 52%, #FFEDD5 100%);
+  }
+  .ck-card.tap { cursor: pointer; touch-action: manipulation; }
+  .ck-card.tap:active { filter: brightness(0.96); }
+  .ck-card.checked { border-color: #39FF14; box-shadow: 0 0 0 3px rgba(57, 255, 20, 0.38), 0 10px 26px rgba(0, 0, 0, 0.35); }
+  /* 확인된 카드 위에 옅은 막을 덮어 V 체크가 더 뜨게 (글자·버튼은 막 위에 그린다) */
+  .ck-card.checked::before {
+    content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    background: rgba(15, 23, 42, 0.10);
+  }
+  .ck-card > * { position: relative; z-index: 1; }
+  /* 급수 · 조 (이름 위 가운데) */
+  .ck-div {
+    flex: 0 0 auto; width: 100%; text-align: center;
+    font-size: clamp(12px, 2vh, 24px); font-weight: 900; letter-spacing: -0.02em;
+    color: #0369A1; line-height: 1.12; white-space: nowrap;
+  }
+  .ck-card.right .ck-div { color: #C2410C; }
+  /* 선수 이름 — 카드 남는 높이를 다 쓰는 가장 큰 크기(ckFit 이 맞춘다) */
+  .ck-names {
+    flex: 0 1 auto; min-height: 0; width: 100%; overflow: hidden;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: clamp(1px, 0.6vh, 8px);
+  }
+  .ck-nm {
+    display: block; width: 100%; text-align: center;
+    font-size: clamp(20px, 7vh, 96px); font-weight: 900; line-height: 1.06;
+    letter-spacing: -0.03em; color: #0F172A; white-space: nowrap;
+  }
+  .ck-foot { flex: 0 0 auto; width: 100%; display: flex; justify-content: center; min-height: 0; }
+  .ck-btn {
+    display: inline-flex; align-items: center; justify-content: center; max-width: 100%;
+    padding: clamp(7px, 1.2vh, 14px) clamp(8px, 1.5vw, 22px);
+    border-radius: 999px; background: #0284C7; color: #fff;
+    font-size: clamp(11px, 1.55vh, 18px); font-weight: 900; letter-spacing: -0.02em;
+    white-space: nowrap; box-shadow: 0 3px 0 rgba(2, 40, 70, 0.28);
+  }
+  .ck-card.right .ck-btn { background: #EA580C; box-shadow: 0 3px 0 rgba(90, 30, 0, 0.28); }
+  .ck-pill {
+    display: inline-flex; align-items: center; justify-content: center; max-width: 100%;
+    padding: clamp(7px, 1.2vh, 14px) clamp(10px, 1.6vw, 22px);
+    border-radius: 999px; background: #16A34A; color: #fff;
+    font-size: clamp(11px, 1.55vh, 18px); font-weight: 900; letter-spacing: -0.02em;
+    white-space: nowrap; box-shadow: 0 3px 0 rgba(0, 60, 20, 0.28);
+  }
+  /* ✏️ 형광 초록 V — 선수 이름 위를 가로질러 덮는다 */
+  .ck-v {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 88%; height: 84%; z-index: 2; pointer-events: none;   /* ckFit 이 이름 크기에 맞춰 다시 잡는다 */
+    filter: drop-shadow(0 0 7px rgba(57, 255, 20, 0.95)) drop-shadow(0 0 20px rgba(57, 255, 20, 0.7));
+  }
+  .ck-v path {
+    fill: none; stroke: #39FF14; stroke-width: 13;
+    stroke-linecap: round; stroke-linejoin: round;
+  }
+  /* 가운데 — 코랄 핑크 경기 뱃지 · VS · 🔄 체인지 */
+  .ck-mid { gap: clamp(2px, 1vh, 12px); }
+  .ck-badge {
+    flex: 0 0 auto; max-width: 100%; overflow: hidden;
+    padding: clamp(4px, 0.8vh, 9px) clamp(6px, 1vw, 14px);
+    border-radius: 999px; border: 2px solid #FDA4AF;
+    background: linear-gradient(180deg, #FB7185 0%, #F43F5E 100%); color: #fff;
+    font-size: clamp(10px, 1.7vh, 20px); font-weight: 900; letter-spacing: -0.02em;
+    white-space: nowrap; box-shadow: 0 4px 14px rgba(244, 63, 94, 0.45);
+  }
+  .ck-vs {
+    flex: 0 0 auto; font-family: "Fredoka", "Nunito", sans-serif;
+    font-size: min(6.2vw, 7.6vh, 52px); font-weight: 600; line-height: 1; letter-spacing: 0.02em;
+    color: #F8FAFC; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+  }
+  /* 하단 안내 막대 — 0/2 · 1/2 · 2/2(초록) */
+  .ck-bar {
+    flex: 1 1 auto; display: flex; align-items: center; justify-content: center; text-align: center;
+    padding: clamp(8px, 1.5vh, 16px) clamp(8px, 1.3vw, 18px);
+    border-radius: 14px; border: 1px solid var(--border);
+    background: var(--chip-bg); color: var(--text);
+    font-size: clamp(11.5px, 1.7vh, 18px); font-weight: 900; line-height: 1.28;
+  }
+  .ck-bar.one { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); }
+  .ck-bar.done {
+    background: #16A34A; border-color: #22C55E; color: #fff;
+    box-shadow: 0 0 18px rgba(34, 197, 94, 0.45);
+  }
+  /* 📱 폰 세로(390) — 가운데 열·여백을 줄여 두 카드에 폭을 더 준다 */
+  @media (max-width: 520px) {
+    .sb-board.sb-ck { padding: 4px 3px; gap: 1px; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr); }
+    .ck-card { padding: 6px 4px; gap: 4px; border-width: 2px; }
+    .ck-badge { border-width: 1px; padding: 3px 5px; font-size: 10px; }
+    .ck-btn, .ck-pill { padding: 6px 7px; font-size: 10.5px; }
+  }
+  /* 📱 폰 가로(844×390) — 위아래가 짧아 카드 안쪽 여백을 줄인다 */
+  @media (orientation: landscape) and (max-height: 540px) {
+    .sb-board.sb-ck { padding: 3px 4px; }
+    .ck-card { padding: 4px 6px; gap: 2px; border-radius: 12px; }
+    .ck-vs { font-size: min(5vw, 7vh, 38px); }
+  }
+
   /* 👀 보기(관람 모드): 가운데 🔄 좌우 버튼을 아예 그리지 않는다(점수진행 0009 · 전체 편집 2214에서만) */
   #sbWrap.sb-view .sb-flip { display: none; }
   /* 👀 보기: 하단 안내 문구가 없으므로 빈 액션 줄이 여백으로 남지 않게 한다 */
@@ -10927,6 +11052,9 @@ tmPaintDayTabs();
   var sbScrollY = 0;         // 전광판을 열기 전 스크롤 위치(닫을 때 그 자리로 되돌린다)
   var sbSwipe = null;        // 카드 위 스와이프 추적
   var sbSwipeAt = 0;         // 스와이프 직후 따라오는 click(+1 중복) 차단 시각
+  var sbCkMid = "";          // 🙋 지금 입장 확인 상태가 묶인 경기 matchId
+  var sbCk = [false, false]; // 🙋 입장 확인 — [1번 선수, 2번 선수] (좌우로 바꿔도 확인은 선수를 따라간다)
+  var sbCkTimer = 0;         // 🙋 둘 다 확인된 뒤 1초 뒤 자동 시작 타이머
 
   /* ---------- 작은 도구 ---------- */
   function numOr0(v) {
@@ -11085,6 +11213,197 @@ tmPaintDayTabs();
     };
   }
 
+  /* ================= 🙋 선수 확인(입장 체크) 대기 화면 =================
+     · 경기 시작 전(`대기 중`)에는 0 : 0 점수 대신 두 선수 카드를 띄운다
+     · 카드를 누르면 그 선수만 입장 확인 → 형광 초록 V · 다시 누르면 취소
+     · 둘 다 확인되면 1초 뒤 자동으로 경기 시작(0 : 0 화면)
+     ==================================================================== */
+  function ckClearTimer() {
+    if (sbCkTimer) { try { clearTimeout(sbCkTimer); } catch (e) {} sbCkTimer = 0; }
+  }
+  function ckResetAll() { ckClearTimer(); sbCkMid = ""; sbCk = [false, false]; }
+  // 경기가 바뀌면 확인 상태를 새로 — 같은 경기면(실시간 갱신·재그리기) 그대로 둔다
+  function ckSync(m) {
+    var mid = String((m && m.it && m.it.matchId) || "");
+    if (mid !== sbCkMid) { ckClearTimer(); sbCkMid = mid; sbCk = [false, false]; }
+  }
+  // 이 급수 본선의 '첫 라운드' 번호 — 그 라운드에만 `본선 ` 접두어를 붙인다(2번 안)
+  function ckBracketFirstRi(div) {
+    try {
+      var br = state.brackets && state.brackets[div];
+      if (!br || !br.rounds) return -1;
+      for (var i = 0; i < br.rounds.length; i++) {
+        var rm = br.rounds[i] || [];
+        for (var j = 0; j < rm.length; j++) {
+          if (rm[j] && !rm[j].isBye && !rm[j].isThird) return i;
+        }
+      }
+    } catch (e) {}
+    return -1;
+  }
+  // 카드 위 급수·조 / 가운데 경기 뱃지 글자
+  //   예선: `E남1 · 2조` + `예선 2경기`
+  //   본선: `E남1 · 본선` + 첫 라운드만 `본선 16강` → 그 뒤는 `8강`·`4강`·`결승`·`3·4위전`
+  function ckInfo(m) {
+    var it = (m && m.it) || {};
+    var div = String(it.div || "");
+    var lab = String(it.roundLabel || it.label || "");
+    var rest = lab;
+    if (div && rest.indexOf(div) === 0) rest = rest.slice(div.length).trim();
+    var g = rest.match(/^(\d+)\s*조\s*(\d+)\s*경기/);
+    if (g) return { card: (div ? div + " · " : "") + g[1] + "조", badge: "예선 " + g[2] + "경기" };
+    var name = rest.replace(/^본선\s*/, "").replace(/준결승/g, "4강");
+    if (!name) name = "본선";
+    var first = false;
+    var mm = String(it.matchId || "").match(/_r(\d+)_\d+$/);
+    if (mm) first = (parseInt(mm[1], 10) === ckBracketFirstRi(div));
+    return { card: (div ? div + " · " : "") + "본선", badge: (first ? "본선 " : "") + name };
+  }
+  // 이름 표기 — 단식은 이름만, 복식은 두 선수를 위아래 두 줄로(넘침 없이)
+  function ckNames(raw) {
+    var pr = pairParts(raw);
+    if (pr) return [pr[0].name || "—", pr[1].name || "—"];
+    var s = splitName(raw);
+    return [s.name || "—"];
+  }
+  function ckCardHtml(m, pi, side, info) {
+    var names = ckNames(pi === 0 ? m.nm.p1n : m.nm.p2n);
+    var can = canScoreSafe() && !!m.canFinish;
+    var on = !!sbCk[pi];
+    var cls = "ck-card " + side + (on ? " checked" : "") + (can ? " tap" : "");
+    var nm = names.map(function (n) { return '<span class="ck-nm">' + esc(n) + "</span>"; }).join("");
+    var foot = "";
+    if (can) foot = on ? '<span class="ck-pill">입장 확인됨</span>' : '<span class="ck-btn">터치하여 선수 확인</span>';
+    var tap = can ? ' onclick="sbCkTap(' + pi + ')"' : "";
+    var v = on
+      ? '<svg class="ck-v" viewBox="0 0 120 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">' +
+        '<path d="M12 16 L44 76 L108 10"/></svg>'
+      : "";
+    return '<div class="' + cls + '"' + tap + ' data-pi="' + pi + '">' +
+      '<div class="ck-div">' + esc(info.card) + "</div>" +
+      '<div class="ck-names">' + nm + "</div>" +
+      '<div class="ck-foot">' + foot + "</div>" +
+      v +
+      "</div>";
+  }
+  function flipBtnHtml() {
+    return '<button class="sb-flip" onclick="sbFlipNow()" aria-label="화면 좌우 바꾸기" title="화면 좌우 바꾸기">' +
+      '<svg class="sb-flip-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+        '<path d="M3 8.5h16.5M15.5 4.5l4 4-4 4M21 15.5H4.5M8.5 11.5l-4 4 4 4" ' +
+        'fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '</svg>' +
+      '<span class="sb-flip-tx">체인지</span>' +
+    '</button>';
+  }
+  function ckBoardHtml(m, info) {
+    // 왼쪽 카드에 보이는 선수 — 🔄 체인지·🪞 거울을 그대로 따른다(점수판과 같은 규칙)
+    var leftPi = sbFlip ? 1 : 0;
+    return '<div class="sb-board sb-ck">' +
+      ckCardHtml(m, leftPi, "left", info) +
+      '<div class="sb-mid ck-mid">' +
+        '<div class="ck-badge">' + esc(info.badge) + "</div>" +
+        '<div class="ck-vs">VS</div>' +
+        flipBtnHtml() +
+      "</div>" +
+      ckCardHtml(m, 1 - leftPi, "right", info) +
+    "</div>";
+  }
+  function ckFooterHtml(m) {
+    if (!canScoreSafe()) return "";            // 👀 보기 — 버튼 없이 깔끔한 대기 화면만
+    if (!m.canFinish) return '<div class="ck-bar">선수가 아직 정해지지 않아 입장 확인을 할 수 없어요</div>';
+    var n = (sbCk[0] ? 1 : 0) + (sbCk[1] ? 1 : 0);
+    if (n === 2) return '<div class="ck-bar done">✓ 양측 선수 확인 완료! · 1초 후 0 : 0 경기 시작...</div>';
+    if (n === 1) return '<div class="ck-bar one">양쪽 선수 확인을 모두 누르면 1초 뒤 0 : 0 경기 화면으로 넘어갑니다 (1/2 확인됨)</div>';
+    return '<div class="ck-bar">각 선수가 코트에 들어오면 이름을 눌러 입장 확인해 주세요 (0/2 확인됨)</div>';
+  }
+  // 카드 누르기 — 그 선수만 확인/취소 · 둘 다 확인되면 1초 뒤 시작
+  function ckTap(pi) {
+    var m = sbModel();
+    if (!m || !m.cur || m.started) return;
+    if (!canScoreSafe()) { toastSafe("📋 점수진행 · 🔒 전체 편집 모드에서만 입장 확인을 할 수 있어요"); return; }
+    if (!m.canFinish) { toastSafe("이 자리는 선수가 아직 정해지지 않아 입장 확인을 할 수 없어요"); return; }
+    ckSync(m);
+    pi = numOr0(pi) ? 1 : 0;
+    ckClearTimer();                              // 다시 누르면 예약된 시작을 무른다
+    sbCk[pi] = !sbCk[pi];
+    render();
+    if (sbCk[0] && sbCk[1]) {
+      var mid = sbCkMid;
+      sbCkTimer = setTimeout(function () { sbCkTimer = 0; ckAutoStart(mid); }, 1000);
+    }
+  }
+  function ckAutoStart(mid) {
+    var m = sbModel();
+    if (!m || !m.cur || m.started) return;
+    if (String(m.it.matchId || "") !== String(mid || "")) return;   // 경기가 바뀌었으면 시작하지 않는다
+    if (!(sbCk[0] && sbCk[1])) return;                              // 1초 사이 하나라도 풀렸으면 취소
+    if (!canScoreSafe() || !m.canFinish) return;
+    startMatch();
+  }
+  // 카드 글자를 카드 폭·높이에 맞춘 가장 큰 크기로 — canvas 로 '글자 폭'을 재서 정한다
+  //  (버튼처럼 max-width 로 눌린 요소는 scrollWidth 가 실제 글자 폭을 안 보여 줘서 canvas 로 잰다)
+  function ckFitText(el, maxW, maxPx, minPx) {
+    if (!el || !(maxW > 10)) return;
+    var txt = String(el.textContent == null ? "" : el.textContent).trim();
+    if (!txt) return;
+    var cs = window.getComputedStyle(el);
+    var padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    var w = textW100(el, txt);
+    if (!(w > 0)) return;
+    var fs = (maxW - padX) / (w / 100);
+    fs = Math.max(minPx, Math.min(fs, maxPx));
+    el.style.fontSize = fs.toFixed(1) + "px";
+  }
+  function ckFit() {
+    try {
+      var cards = document.querySelectorAll("#sbInner .sb-ck .ck-card");
+      for (var i = 0; i < cards.length; i++) {
+        var card = cards[i];
+        var cs = window.getComputedStyle(card);
+        var padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+        var padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+        var innerW = (card.clientWidth || 0) - padX;
+        var innerH = (card.clientHeight || 0) - padY;
+        if (innerW < 20 || innerH < 40) continue;
+        var divEl = card.querySelector(".ck-div");
+        var box = card.querySelector(".ck-names");
+        var nms = card.querySelectorAll(".ck-nm");
+        var foot = card.querySelector(".ck-btn, .ck-pill");
+        ckFitText(divEl, innerW * 0.98, 44, 10);        // 급수·조
+        ckFitText(foot, innerW * 0.96, 26, 9);          // 버튼·입장 확인됨
+        if (!box || !nms.length) continue;
+        var gap = parseFloat(cs.rowGap || cs.gap) || 0;
+        // 카드 안 흐름 자리는 늘 [급수 줄] [이름] [버튼/알약 줄] 3개 → 사이 간격 2칸
+        var used = (divEl ? divEl.offsetHeight : 0) + (foot ? foot.offsetHeight : 0) + gap * 2;
+        var availH = innerH - used - 4;
+        var availW = innerW - 2;
+        if (availH < 16 || availW < 20) continue;
+        var maxFs = 1e3;
+        for (var k = 0; k < nms.length; k++) {
+          var w = textW100(nms[k], String(nms[k].textContent || "").trim());
+          if (w > 0) maxFs = Math.min(maxFs, availW / (w / 100));
+        }
+        var lh = 1.06;
+        var fs = Math.min(maxFs, availH / (nms.length * lh));
+        fs = Math.max(13, Math.min(fs, 240));
+        for (var j = 0; j < nms.length; j++) nms[j].style.fontSize = fs.toFixed(1) + "px";
+        // ✏️ 형광 V — 카드가 아니라 '이름' 크기에 맞춘다(이름 높이의 약 2.3배 · 이름 가운데)
+        var v = card.querySelector(".ck-v");
+        if (v) {
+          var nh = 0;
+          for (var q = 0; q < nms.length; q++) nh += nms[q].offsetHeight || 0;
+          var vh = Math.max(nh * 2.1, fs + 40);
+          vh = Math.min(vh, innerH * 0.86);
+          var vw = Math.min(innerW * 0.86, vh * 1.15);
+          v.style.width = vw.toFixed(1) + "px";
+          v.style.height = vh.toFixed(1) + "px";
+          var cr = card.getBoundingClientRect(), br = box.getBoundingClientRect();
+          v.style.top = (br.top + (br.height || 0) / 2 - cr.top).toFixed(1) + "px";
+        }
+      }
+    } catch (e) {}
+  }
+
   /* ---------- 화면 ---------- */
   function ensureDom() {
     if (document.getElementById("sbWrap")) return;
@@ -11104,7 +11423,7 @@ tmPaintDayTabs();
     try {
       wrap.addEventListener("touchend", function (ev) {
         var t = ev.target;
-        if (t && t.closest && t.closest("button, .sb-side, input, textarea, canvas")) { sbDoubleTapTm = 0; return; }
+        if (t && t.closest && t.closest("button, .sb-side, .ck-card, input, textarea, canvas")) { sbDoubleTapTm = 0; return; }
         var now = Date.now();
         if (now - sbDoubleTapTm < 320 && ev.cancelable) ev.preventDefault();
         sbDoubleTapTm = now;
@@ -11219,6 +11538,8 @@ tmPaintDayTabs();
     lockScroll();
 
     var m = sbModel();
+    // 🙋 경기가 바뀌면 입장 확인을 새로 — 하단 안내·카드가 같은 상태를 쓰도록 먼저 맞춘다
+    if (m && m.cur && !m.started) ckSync(m);
     sbFlip = displayFlip(m);   // 공용 flipped XOR 이 기기 거울 — 👀 보기는 공용 반전을 무시
     var locked = isLocked();
     var chips = "";
@@ -11258,8 +11579,8 @@ tmPaintDayTabs();
 
     var act = "";
     if (!m.started) {
-      // 👀 보기 모드에서는 하단 안내 문구를 그리지 않는다(점수 입력이 없는 화면)
-      if (canScoreSafe()) act = '<button class="sb-cta start" onclick="sbStart()">✅ 선수 확인 · 경기 시작</button>';
+      // 🙋 경기 시작 전 — 0 : 0 대신 선수 입장 확인 화면(아래 막대가 안내·자동 시작)
+      act = ckFooterHtml(m);
     } else if (canScoreSafe()) {
       // 🏁 15점 이상(동점 제외)일 때만 확정 — 그 전에는 비활성(누르면 안내 토스트만)
       var ready = Math.max(m.s1, m.s2) >= MAXPT && m.s1 !== m.s2;
@@ -11285,6 +11606,22 @@ tmPaintDayTabs();
         "</div>";
     }
 
+    // 🙋 대기 중이면 선수 확인 화면, 경기 중이면 점수판
+    var boardHtml, ckInfoNow = null;
+    if (!m.started) {
+      ckInfoNow = ckInfo(m);
+      boardHtml = ckBoardHtml(m, ckInfoNow);
+    } else {
+      boardHtml = '<div class="sb-board">' +
+        sideHtml(m, "left") +
+        '<div class="sb-mid">' +
+          flipBtnHtml() +
+          '<div class="sb-colon">:</div>' +
+        "</div>" +
+        sideHtml(m, "right") +
+      "</div>";
+    }
+
     box.innerHTML =
       '<div class="sb-bar">' +
         '<div class="sb-bar-main">' +
@@ -11296,23 +11633,11 @@ tmPaintDayTabs();
         "</div>" +
       "</div>" +
       courtsRow +
-      '<div class="sb-board">' +
-        sideHtml(m, "left") +
-        '<div class="sb-mid">' +
-          '<button class="sb-flip" onclick="sbFlipNow()" aria-label="화면 좌우 바꾸기" title="화면 좌우 바꾸기">' +
-            '<svg class="sb-flip-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
-              '<path d="M3 8.5h16.5M15.5 4.5l4 4-4 4M21 15.5H4.5M8.5 11.5l-4 4 4 4" ' +
-              'fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
-            '</svg>' +
-            '<span class="sb-flip-tx">체인지</span>' +
-          '</button>' +
-          '<div class="sb-colon">:</div>' +
-        "</div>" +
-        sideHtml(m, "right") +
-      "</div>" +
+      boardHtml +
       '<div class="sb-actions">' + act + "</div>" +
       adminBar;
-    fitBoardTextTwice();   // 이름 한 줄·점수 숫자를 카드 폭·높이에 맞춘 최대 크기로
+    if (!m.started) { ckFit(); setTimeout(ckFit, 80); }   // 🙋 선수 이름을 카드에 꽉 차게(글꼴 로딩 뒤 한 번 더)
+    else fitBoardTextTwice();   // 이름 한 줄·점수 숫자를 카드 폭·높이에 맞춘 최대 크기로
   }
 
   function renderSoon() {
@@ -11684,6 +12009,8 @@ tmPaintDayTabs();
     // 👁️ 실시간 점수 공개 OFF → 👀 보기(관람)는 전광판에 들어올 수 없다
     //    (📋 점수진행 0009 · 🔒 전체 편집 2214 은 공개 OFF 여도 평소대로 연다)
     if (curMode() === "view" && !livePublic()) { toastSafe("지금은 실시간 점수 공개가 꺼져 있어요"); return; }
+    // 🙋 코트를 바꿔 경기가 달라지면 render→ckSync 가 확인 상태·예약을 새로 잡는다
+    //    (같은 코트를 다시 여는 경우 — 부팅 지연·?court=N 복원 — 에는 누른 확인을 지우지 않는다)
     sbCourt = c;
     sbLastPts = null;
     try { sbBaseLocal = sessionStorage.getItem(sbFlipKey + "_" + c) === "1"; } catch (e) { sbBaseLocal = false; }
@@ -11693,6 +12020,7 @@ tmPaintDayTabs();
     render();   // render 안에서 뒤 화면(html·body) 고정까지 함께 한다
   }
   function closeBoard() {
+    ckResetAll();          // 🙋 닫으면 입장 확인·예약된 자동 시작을 무른다
     sbCourt = -1;
     detachLive();
     sbLive = null;
@@ -11747,6 +12075,7 @@ tmPaintDayTabs();
     if (!canScoreSafe()) { toastSafe("📋 점수진행 · 🔒 전체 편집 모드에서만 시작할 수 있어요"); return; }
     if (m.started) return;
     if (!m.canFinish) { toastSafe("이 자리는 선수가 아직 정해지지 않아 시작할 수 없어요"); return; }
+    ckResetAll();          // 🙋 입장 확인은 경기 시작과 함께 끝난다(다음 경기는 0/2부터)
     var it = m.it;
     it.status = "playing";
     it.seated = false;
@@ -11897,6 +12226,7 @@ tmPaintDayTabs();
   function doForfeit(s1, s2, retire) {
     var m = sbModel();
     if (!m || !m.cur) { toastSafe("경기가 바뀌었어요 — 다시 확인해 주세요"); return; }
+    ckResetAll();                                              // 🙋 예약된 자동 시작이 남지 않게
     var it = m.it, p1n = m.nm.p1n, p2n = m.nm.p2n, idx = m.cur.idx, div = it.div, mid = it.matchId;
     window.TM_SB_NO_AUTOADV = true;                             // 기존 🏁 종료와 같게: 다음 경기는 '선수 확인 대기'로
     var ok = false;
@@ -12645,12 +12975,14 @@ tmPaintDayTabs();
     sbCourtKey = "tm_sb_court_" + DAY;
     try { sbMirror = localStorage.getItem(sbMirrorKey) === "1"; } catch (e) { sbMirror = false; }
     sbCourt = -1; sbLive = null; sbLiveRef = null; sbLastPts = null; sbSigPend = null; sbBaseLocal = false;
+    ckResetAll();          // 🙋 일차를 바꾸면 입장 확인·예약된 자동 시작도 초기화
     try { render(); } catch (e) {}
   };
   window.sbGo = function (c) {
     if (isLocked()) { toastSafe("🔒 점수진행 잠금 중 — 코트를 바꾸려면 모드 칩에서 본부석 PIN을 넣어 주세요"); return; }
     openCourt(c);
   };
+  window.sbCkTap = ckTap;
   window.sbPoint = point;
   window.sbCardTap = cardTap;
   window.sbMinusTap = minusTap;
