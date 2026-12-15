@@ -893,7 +893,7 @@ main{max-width:1600px;margin:0 auto;padding:14px 18px 8px}
     color:var(--fsb-sub); line-height:1;
   }
   /* ---------- 하단 버튼 ---------- */
-  .fsb-actions{flex:0 0 auto; display:flex; gap:6px; min-width:0}
+  .fsb-actions{flex:0 0 auto; display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; min-width:0}
   .fsb-cta{
     border:1px solid var(--fsb-line); border-radius:14px;
     padding:clamp(8px,1.6vh,17px) clamp(7px,1.4vw,14px);
@@ -906,11 +906,21 @@ main{max-width:1600px;margin:0 auto;padding:14px 18px 8px}
   .fsb-cta.fin{flex:1.45 1 0; background:var(--fsb-tri); border-color:var(--fsb-tri); color:#fff; box-shadow:0 0 0 3px var(--fsb-tri-soft)}
   .fsb-cta.fin:active{background:var(--fsb-tri)}
   .fsb-actions .fsb-cta{flex:1 1 0; min-width:0}
+  /* 2026-12-15 지렌님 지시 — 왼쪽 1/3 = 0:0 · 가운데 1/3 = [🔒 가로 | 기록 보기] 반반 · 오른쪽 1/3 = 🏁 경기 종료 */
+  .fsb-actions .fsb-zero{font-family:"Fredoka","Nunito","Apple SD Gothic Neo",sans-serif;
+    font-size:clamp(13px,2.05vh,19px); font-weight:600; font-variation-settings:"wght" 600; letter-spacing:0}
+  .fsb-actions-mid{min-width:0; display:grid; grid-template-columns:1fr 1fr; gap:4px}
+  .fsb-actions-mid .fsb-cta{flex:1 1 0; min-width:0; padding-left:2px; padding-right:2px;
+    font-size:clamp(9.5px,1.4vh,14.5px); letter-spacing:-.045em}
+  .fsb-cta.rot{background:var(--fsb-chip)}
+  .fsb-cta.rot.on{background:var(--fsb-tri); border-color:var(--fsb-tri); color:#fff; box-shadow:0 0 0 2px var(--fsb-tri-soft)}
+  .fsb-cta.rot.on:active{background:var(--fsb-tri)}
   .fsb-cta.danger{color:var(--red); border-color:var(--red); background:var(--red-soft)}
   .fsb-cta.danger.armed{background:var(--red); color:#fff}
   @media (prefers-color-scheme:dark){
     .fsb-cta.fin{color:#04170f}
     .fsb-ico.on{color:#04170f}
+    .fsb-cta.rot.on{color:#04170f}
   }
   /* ---------- 팝업(이름 바꾸기 · 기록 보기) ---------- */
   .fsb-sheet{
@@ -955,6 +965,24 @@ main{max-width:1600px;margin:0 auto;padding:14px 18px 8px}
     .fsb-hrow{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr); row-gap:2px}
     .fsb-ht{grid-column:1/-1; text-align:right}
   }
+
+  /* =====================================================================
+     🔒 가로 고정 (2026-12-15) — iOS 는 제어센터 방향 잠금이 켜져 있으면 화면이 세로로만 잡힌다.
+     그때 점수판만 90도 돌려 가로 전광판으로 화면을 꽉 채운다.
+     · 세로(innerHeight > innerWidth)일 때만 회전 — 이미 가로면 그대로 둔다(두 번 돌지 않음)
+     · 회전은 #fsbWrap 한 겹에만 — 안쪽은 좌표계가 그대로라 글자 크기 계산·터치가 흔들리지 않는다
+     · 팝업(.fsb-sheet)과 토스트도 이 상자 안으로 들어와 함께 돈다
+     ===================================================================== */
+  html.fsb-rot, html.fsb-rot body{width:100%; height:100%; overflow:hidden !important; overscroll-behavior:none}
+  html.fsb-rot #fsbWrap{
+    inset:auto; left:0; top:0; right:auto; bottom:auto;
+    transform-origin:0 0;    /* JS 가 translate(화면높이,0) rotate(90deg) 를 넣는다 */
+    /* 90도 돌면 이 상자의 위/오른쪽/아래/왼쪽이 화면의 오른쪽/아래/왼쪽/위가 된다 — 안전 영역도 그 방향으로 옮긴다 */
+    padding:calc(6px + env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom))
+            calc(3px + env(safe-area-inset-left)) max(10px, calc(env(safe-area-inset-top) + 8px));
+  }
+  html.fsb-rot .fsb-sheet{padding:10px}
+  html.fsb-rot .fsb-sheet-in{max-height:100%}
 
   /* 상단 📺 점수판 진입 버튼 — 준비·진행·결과 어디서든 한 번에 */
   #btnSb{background:rgba(255,255,255,.93); color:#0b5640; font-weight:800; padding:0 11px}
@@ -5564,8 +5592,9 @@ if ('serviceWorker' in navigator && location.protocol === 'https:'){
    · 팀 이름·현재 점수·좌우 상태·경기 기록이 새로고침해도 그대로 남는다
    ============================================================ */
 var FSB_KEY = 'techminton_free_scoreboard_v1';
+var FSB_ROT_KEY = 'techminton_fsb_rot_v1';   /* 🔒 가로 고정 — 이 기기(탭)에서만 기억한다 */
 var FSB_DEF = { names:['A팀','B팀'], s:[0,0], flip:false, games:[] };
-var FSB = { names:['A팀','B팀'], s:[0,0], flip:false, games:[] };
+var FSB = { names:['A팀','B팀'], s:[0,0], flip:false, games:[], rot:false };
 var fsbOpenFlag = false, fsbScrollY = 0, fsbSwipe = null, fsbSwipeAt = 0, fsbRaf = 0, fsbOrientLocked = false;
 var FSB_IS_ANDROID = false;
 try { FSB_IS_ANDROID = /Android/i.test(navigator.userAgent || ''); } catch(e) { FSB_IS_ANDROID = false; }
@@ -5667,16 +5696,68 @@ function fsbFullscreen(){
   } catch(e) { toast('전체화면을 켤 수 없어요 — 브라우저 설정을 확인해 주세요'); }
 }
 
+/* ---------- 🔒 가로 고정: 세로로만 잡히는 기기(iOS 방향 잠금)에서 점수판을 90도 돌린다 ----------
+   · innerHeight > innerWidth(세로)일 때만 회전 — 이미 가로면 그대로 둔다(두 번 돌지 않는다)
+   · 회전은 #fsbWrap 에만 · 화면 높이·폭을 바꿔 넣고(가로 길이 = 화면 높이) translate+rotate
+   · 팝업은 #fsbWrap 안에 있어 함께 돌고, 토스트(#toast)는 이때 상자 안으로 옮겨 와 같이 돈다 */
+function fsbVvSize(){
+  var vv = window.visualViewport;
+  var w = Math.round((vv && vv.width) || window.innerWidth || 0);
+  var h = Math.round((vv && vv.height) || window.innerHeight || 0);
+  return { w:w || 0, h:h || 0 };
+}
+function fsbRotting(){ try { return document.documentElement.classList.contains('fsb-rot'); } catch(e){ return false; } }
+function fsbRotActive(){
+  if (!FSB.rot || !fsbOpenFlag) return false;
+  var z = fsbVvSize();
+  return z.h > z.w;                    /* 세로로 잡혀 있을 때만 */
+}
+function fsbRotLayout(){
+  var root = document.documentElement, w = document.getElementById('fsbWrap');
+  var on = fsbRotActive();
+  try { root.classList.toggle('fsb-rot', on); } catch(e) {}
+  var t = document.getElementById('toast');
+  if (w && t){
+    if (on && t.parentNode !== w) w.appendChild(t);                                   /* 돌린 화면에서도 글자가 바로 서게 */
+    else if (!on && t.parentNode === w) document.body.appendChild(t);
+  }
+  if (!w) return;
+  if (on){
+    var z = fsbVvSize();
+    w.style.width = z.h + 'px';                                     /* 돌면 가로 길이 = 화면 높이 */
+    w.style.height = z.w + 'px';                                    /* 돌면 세로 길이 = 화면 폭 */
+    /* 90도 돌면 화면 x 는 상자의 높이(=화면 폭)만큼만 차지한다 — 그만큼 밀어 왼쪽 위에 붙인다 */
+    w.style.transform = 'translate(' + z.w + 'px,0) rotate(90deg)';
+  } else {
+    if (w.style.transform) w.style.transform = '';
+    if (w.style.width) w.style.width = '';
+    fsbSyncVh();
+  }
+}
+function fsbRotToggle(){
+  FSB.rot = !FSB.rot;
+  try { sessionStorage.setItem(FSB_ROT_KEY, FSB.rot ? '1' : '0'); } catch(e) {}
+  fsbRotLayout();
+  fsbRender();
+  fsbFitTwice();
+  var z = fsbVvSize();
+  if (!FSB.rot) toast('↕ 세로 화면으로 돌아왔어요');
+  else if (z.h > z.w) toast('🔒 가로 고정 — 화면을 90도 돌렸어요');
+  else toast('이 화면은 이미 가로예요 — 그대로 두었어요');
+}
+
 /* ---------- 열기 / 닫기 ---------- */
 function fsbOpen(){
   var w = document.getElementById('fsbWrap');
   if (!w) return;
   fsbLoad();
+  try { FSB.rot = (sessionStorage.getItem(FSB_ROT_KEY) === '1'); } catch(e) { FSB.rot = false; }
   w.classList.add('on');
   w.setAttribute('aria-hidden','false');
   document.body.classList.add('fsb-on');
   fsbLockScroll();
   fsbOpenFlag = true;
+  fsbRotLayout();  /* 이 기기에서 가로 고정을 켜 두었다면 세로일 때 90도 돌린다 */
   fsbSyncVh();     /* 모바일 주소창이 접히면 100dvh 가 늦게 따라온다 — 보이는 높이에 바로 맞춘다 */
   fsbRender();
   fsbSettle();     /* 첫 진입: 레이아웃·주소창·웹 글꼴이 자리 잡는 순간마다 다시 맞춘다 */
@@ -5693,7 +5774,13 @@ function fsbClose(){
   fsbUnlockScroll();
   fsbOpenFlag = false;
   fsbSave();
-  try { w.style.height = ''; } catch(e) {}
+  /* 회전은 점수판이 열려 있는 동안만 — 닫으면 흔적을 남기지 않는다 */
+  try { document.documentElement.classList.remove('fsb-rot'); } catch(e) {}
+  try {
+    var tt = document.getElementById('toast');
+    if (tt && tt.parentNode === w) document.body.appendChild(tt);
+  } catch(e) {}
+  try { w.style.height = ''; w.style.width = ''; w.style.transform = ''; } catch(e) {}
 }
 
 /* ---------- 동작 ---------- */
@@ -5863,9 +5950,12 @@ function fsbRender(){
       fsbCardHtml(R, 'right') +
     '</div>' +
     '<div class="fsb-actions">' +
+      '<button class="fsb-cta zero" onclick="fsbZero()" aria-label="현재 점수를 0:0으로 초기화">0:0</button>' +
+      '<div class="fsb-actions-mid">' +
+        '<button class="fsb-cta rot' + (FSB.rot ? ' on' : '') + '" onclick="fsbRotToggle()" aria-pressed="' + (FSB.rot ? 'true' : 'false') + '" title="가로 고정 — 세로로 잡힌 화면을 90도 돌려 가로 전광판으로 봅니다" aria-label="가로 고정 ' + (FSB.rot ? '켜짐' : '꺼짐') + '">' + (FSB.rot ? '🔒 가로' : '↔ 가로') + '</button>' +
+        '<button class="fsb-cta" onclick="fsbHistory()" aria-label="경기 기록 보기">기록 보기</button>' +
+      '</div>' +
       '<button class="fsb-cta fin" onclick="fsbFinish()">🏁 경기 종료</button>' +
-      '<button class="fsb-cta" onclick="fsbHistory()">📋 기록 보기</button>' +
-      '<button class="fsb-cta" onclick="fsbZero()" aria-label="현재 점수를 0:0으로 초기화">0:0</button>' +
     '</div>';
   fsbWatch();
   fsbFitTwice();
@@ -5947,7 +6037,9 @@ function fsbTextW(el){
     var r = document.createRange();
     r.selectNodeContents(el);
     var b = r.getBoundingClientRect();
-    if (b && b.width > 0) return b.width;
+    /* 90도 돌아 있으면 화면 좌표에서 가로·세로가 뒤바뀐다 — 글자 폭은 화면 기준 높이 쪽 */
+    if (fsbRotting()){ if (b && b.height > 0) return b.height; }
+    else if (b && b.width > 0) return b.width;
     return el.scrollWidth || 0;
   } catch(e){ return el ? (el.offsetWidth || 0) : 0; }
 }
@@ -6013,8 +6105,9 @@ function fsbAlignNameInk(){
         inner.style.top = '0px';
         var r0 = box.getBoundingClientRect();
         inner.appendChild(probe);
-        baseY = probe.getBoundingClientRect().top - r0.top;
-        boxH = r0.height || box.offsetHeight || 0;
+        var pr = probe.getBoundingClientRect();
+        if (fsbRotting()){ baseY = r0.right - pr.left; boxH = r0.width || box.offsetHeight || 0; }   /* 90도 돌면 세로가 화면 가로 */
+        else { baseY = pr.top - r0.top; boxH = r0.height || box.offsetHeight || 0; }
         ok = isFinite(baseY) && baseY > 0 && boxH > 0;
       } catch(e) { ok = false; }
       try { probe.parentNode.removeChild(probe); } catch(e) {}
@@ -6158,10 +6251,22 @@ function fsbInkRect(el){
     if (!(fbA > 0) || !(iA >= 0) || !isFinite(fbD) || !isFinite(iD)) return null;
     var lh = parseFloat(cs.lineHeight); if (!(lh > 0)) lh = fs * 0.74;
     var r = el.getBoundingClientRect();
-    var inkTop = r.top + (lh - (fbA + fbD)) / 2 + (fbA - iA);
     var wInk = (m.actualBoundingBoxLeft || 0) + (m.actualBoundingBoxRight || 0);
-    var inkLeft = r.left + (r.width - wInk) / 2;
-    return { top: inkTop, bottom: inkTop + iA + iD, left: inkLeft, right: inkLeft + wInk };
+    var inkH = iA + iD;
+    /* 글자 상자 안에서의 잉크 위치(회전과 무관한 값) */
+    var lx = (el.offsetWidth || r.width) ? (((el.offsetWidth || r.width) - wInk) / 2) : 0;
+    var ly = (lh - (fbA + fbD)) / 2 + (fbA - iA);
+    if (fsbRotting()){
+      /* 90도 돌면 화면 좌표에서 (x,y) → (cx-(y-oh/2), cy+(x-ow/2)) — 잉크 상자도 같은 규칙으로 돌린다 */
+      var ow = el.offsetWidth || r.height, oh = el.offsetHeight || r.width;
+      var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      var xa = cx - (ly - oh / 2), xb = cx - (ly + inkH - oh / 2);
+      var ya = cy + (lx - ow / 2), yb = cy + (lx + wInk - ow / 2);
+      return { top:Math.min(ya,yb), bottom:Math.max(ya,yb), left:Math.min(xa,xb), right:Math.max(xa,xb) };
+    }
+    var inkTop = r.top + ly;
+    var inkLeft = r.left + lx;
+    return { top: inkTop, bottom: inkTop + inkH, left: inkLeft, right: inkLeft + wInk };
   } catch(e) { return null; }
 }
 function fsbFitTwice(){
@@ -6183,6 +6288,7 @@ function fsbFitSoon(){
 function fsbSyncVh(){
   var w = document.getElementById('fsbWrap');
   if (!w || !fsbOpenFlag) return;
+  if (fsbRotting()) return;          /* 가로 고정으로 돌아 있는 동안의 크기는 fsbRotLayout 이 잡는다 */
   var sh = document.getElementById('fsbSheet');
   if (sh && !sh.hidden) return;      /* 이름 입력 등 팝업에서 키보드가 올라온 동안은 건드리지 않는다 */
   var vv = window.visualViewport;
@@ -6260,13 +6366,25 @@ function fsbSettle(){
   else boot();
 })();
 
-window.addEventListener('resize', function(){ if (fsbOpenFlag){ fsbSyncVh(); fsbFitTwice(); fsbFitSoon(); } });
-window.addEventListener('orientationchange', function(){ if (fsbOpenFlag) setTimeout(fsbFitTwice, 180); });
+window.addEventListener('resize', function(){
+  if (!fsbOpenFlag) return;
+  fsbRotLayout();                    /* 세로↔가로가 바뀌면 회전 적용/해제를 다시 판단한다 */
+  fsbSyncVh(); fsbFitTwice(); fsbFitSoon();
+});
+window.addEventListener('orientationchange', function(){
+  if (!fsbOpenFlag) return;
+  fsbRotLayout();
+  setTimeout(function(){ if (fsbOpenFlag){ fsbRotLayout(); fsbFitTwice(); } }, 180);
+});
 /* 주소창이 접히고 펴질 때 window resize 가 늦게/안 오는 기기가 있어 visualViewport 를 직접 본다 */
 (function(){
   var vv = window.visualViewport;
   if (!vv || !vv.addEventListener) return;
-  var onVv = function(){ if (!fsbOpenFlag) return; fsbSyncVh(); fsbFitSoon(); };
+  var onVv = function(){
+    if (!fsbOpenFlag) return;
+    if (fsbRotting()) fsbRotLayout(); else fsbSyncVh();
+    fsbFitSoon();
+  };
   try { vv.addEventListener('resize', onVv); vv.addEventListener('scroll', onVv); } catch(e) {}
 })();
 document.addEventListener('keydown', function(e){
