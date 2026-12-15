@@ -664,7 +664,7 @@ main{max-width:1600px;margin:0 auto;padding:14px 18px 8px}
   background:var(--gold-soft);color:var(--gold);font-size:14px;font-weight:700;line-height:1.35}
 .attbar b{font-weight:800}
 .attbar .btn{margin-left:auto;flex:none;width:auto}
-.attb{font-size:12px;font-weight:800;border-radius:5px;padding:1px 5px;flex:none;line-height:1.35;
+.attb{font-size:11.5px;font-weight:800;border-radius:5px;padding:1px 4px;flex:none;line-height:1.35;white-space:nowrap;
   background:var(--court-soft);color:var(--court-ink)}
 .attb.bg{background:var(--gold-soft);color:var(--gold)}
 .attb.mv{background:var(--red-soft);color:var(--red)}
@@ -3520,7 +3520,7 @@ function attBadgeOf(p){
   if (!st || st === '출석') return '';
   var pt = (draft.att.partById || {})[p.id] || '';
   var cls = st === '부이동' ? ' mv' : ' bg';
-  return '<span class="attb'+cls+'" title="오늘 '+esc(st)+(pt?' · '+esc(pt):'')+'로 출석">'+esc(st)+(pt?' '+esc(pt):'')+'</span>';
+  return '<span class="attb'+cls+'" title="오늘 '+esc(pt||'')+(pt?' ':'')+esc(st)+'으로 출석">'+esc(st)+'</span>';
 }
 function loadAttendance(force){
   if (affilOn()){
