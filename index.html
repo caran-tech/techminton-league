@@ -2188,7 +2188,7 @@ function swCreateBracket(){
 function swStartSemi(){
   if (!swOn()) return;
   if (state.bracket){ view = 'final'; window.scrollTo(0,0); render(); return; }
-  if (!swAllDone()){ toast('스위스 마지막 라운드까지 끝나면 4강을 열 수 있습니다'); return; }
+  /* 스위스 라운드가 다 끝나지 않았어도 지금 순위 1~4위로 바로 4강 본선을 연다 */
   var br = swCreateBracket();
   if (!br){ toast('4강은 4명(팀) 이상부터 할 수 있습니다'); return; }
   dropHistory(state.id);
@@ -4611,7 +4611,7 @@ function swissPaneHtml(){
           ? '<button class="chip sm" data-act="pane" data-v="final">4강 본선 →</button>'
           : (readyNext
             ? '<button class="btn sm pri" data-act="swnext">다음 라운드 만들기</button>'
-            : (all && swEids().length>=4 ? '<button class="btn sm pri" data-act="swsemi">🏆 상위 4명 4강 본선 진행</button>' : '')))+
+            : (swEids().length>=4 ? '<button class="btn sm pri" data-act="swsemi">🏆 상위 4명 4강 본선 진행</button>' : '')))+
       '</div>'+
       '<p class="hint" style="margin-top:8px">스위스 리그 — 라운드마다 같은 성적끼리 짝을 짓고, 이미 붙은 상대는 다시 만나지 않게 합니다.'+
         (swEids().length%2 ? ' 홀수라 라운드마다 한 '+(state.format==='doubles'?'팀':'명')+'이 <b>휴식(부전승)</b>입니다.' : '')+
@@ -4662,11 +4662,14 @@ function swissFinalPane(){
   var br = state.bracket;
   if (!br){
     var all = swAllDone(), n = swEids().length;
+    var hint = all
+      ? '스위스 리그만으로 순위를 확정해도 되고, 시간이 남으면 <b>상위 4명</b>으로 4강 본선(1위 vs 4위 · 2위 vs 3위)을 더 볼 수 있습니다.'
+      : '스위스가 다 끝나지 않았어도 지금 순위 1~4위로 4강 본선을 바로 진행할 수 있습니다. 1위 vs 4위 · 2위 vs 3위로 치릅니다.';
     return '<section class="sec">'+
       '<div class="sec-h"><h2>4강 본선 (선택)</h2><span class="pill '+(all?'c':'')+'">'+(all?'스위스 완료':'스위스 진행 중')+'</span></div>'+
-      '<p class="hint" style="margin-bottom:12px">스위스 리그만으로 순위를 확정해도 되고, 시간이 남으면 <b>상위 4명</b>으로 4강 본선(1위 vs 4위 · 2위 vs 3위)을 더 볼 수 있습니다.'+(n<4?' 4명(팀) 이상일 때 열 수 있습니다.':'')+'</p>'+
+      '<p class="hint" style="margin-bottom:12px">'+hint+(n<4?' 4명(팀) 이상일 때 열 수 있습니다.':'')+'</p>'+
       swissTop4Card()+
-      (all && n>=4
+      (n>=4
         ? '<button class="btn pri wide" style="margin-top:14px" data-act="swsemi">🏆 상위 4명 4강 본선 진행</button>'
         : '<button class="btn wide" style="margin-top:14px" data-act="pane" data-v="group">스위스 순위 보기</button>')+
     '</section>';
