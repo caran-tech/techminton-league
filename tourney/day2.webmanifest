@@ -1,6 +1,6 @@
 {
-  "name": "테크민턴 급수대회 2일차",
-  "short_name": "급수대회 2일차",
+  "name": "테크민턴 급수대회 2일차(일요일)",
+  "short_name": "급수대회 2일차(일요일)",
   "scope": "/techminton-league/tourney/",
   "start_url": "day2.html",
   "display": "standalone",
