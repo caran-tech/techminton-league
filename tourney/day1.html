@@ -1409,7 +1409,10 @@
     <div class="card">
       <div class="card-title">
         <span>조 편성 현황 (<span id="groupCountLabel">0조</span>)</span>
-        <div class="row admin-only" id="groupLockCtrl"></div>
+        <div class="row">
+          <button class="btn sm hidden" id="groupJpgScoreBtn" onclick="exportGroupsCsv()">🖼️ 조 편성 JPG</button>
+          <div class="row admin-only" id="groupLockCtrl"></div>
+        </div>
       </div>
       <div id="groupLockPinBox" class="row hidden" style="margin:8px 0;padding:8px;border-radius:10px;background:var(--bg);border:1px solid var(--red);">
         <span style="font-size:12px;font-weight:800;color:var(--red);">조 편성 잠금을 해제할까요?</span>
@@ -1845,6 +1848,9 @@ function applyModeUI() {
   if (vt) vt.classList.toggle("hidden", canScore() || !IS_VIEW_ONLY);
   document.querySelectorAll(".admin-only").forEach(el => el.classList.toggle("hidden", !isAdmin()));
   document.querySelectorAll(".score-only").forEach(el => el.classList.toggle("hidden", !canScore()));
+  // 🖼️ 조 편성 JPG — 📋 점수진행에서도 조 편성 현황 머리에서 바로 내려받는다(전체 편집은 기존 버튼 그대로 한 개만)
+  const groupJpgScore = document.getElementById("groupJpgScoreBtn");
+  if (groupJpgScore) groupJpgScore.classList.toggle("hidden", editMode !== MODE_SCORE);
   // 📤 점수 보내기(#sheetFullBtn)는 🔒 전체 편집모드에서 🏅 시상 탭만 빼고 보인다 (👀 보기 · 📋 점수진행에서는 숨김)
   //    🖼️ JPG · 🔍 선수 검색 · ✕(#ttHeadTools)는 타임테이블 탭이면 보기 모드에서도 이 줄에서 바로 쓴다
   const syncRow = document.getElementById("sheetSyncRow");
