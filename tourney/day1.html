@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>테크민턴 급수대회 1일차(토요일)</title>
 <meta name="description" content="2026년 12월 테크민턴 급수대회 1일차 — 조 편성·타임테이블·점수·본선·시상 실시간 진행판">
-<meta name="theme-color" content="#16a34a">
+<meta name="theme-color" content="#0f172a">
+<meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -17,59 +18,36 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400..700&display=swap">
 <style>
+  /* 테마 고정: 아이폰·갤럭시, 라이트/다크 모드 어디서 열어도 같은 어두운 남색 테마 */
   :root {
-    --bg: #f4f6f9;
-    --card: #ffffff;
-    --text: #111827;
-    --sub: #6b7280;
-    --border: #e5e7eb;
-    --primary: #16a34a;
-    --primary-bg: #dcfce7;
-    --blue: #2563eb;
-    --blue-bg: #dbeafe;
-    --amber: #d97706;
-    --amber-bg: #fef3c7;
-    --judge: #1d4ed8;
-    --judge-bg: #dbeafe;
-    --red: #dc2626;
-    --red-bg: #fee2e2;
-    --chip-bg: #f3f4f6;
+    color-scheme: dark;
+    --bg: #0f172a;
+    --card: #1e293b;
+    --text: #f1f5f9;
+    --sub: #94a3b8;
+    --border: #334155;
+    --primary: #22c55e;
+    --primary-bg: #14532d;
+    --blue: #60a5fa;
+    --blue-bg: #1e3a8a;
+    --amber: #fbbf24;
+    --amber-bg: #451a03;
+    --judge: #93c5fd;
+    --judge-bg: #1e3a8a;
+    --red: #f87171;
+    --red-bg: #7f1d1d;
+    --chip-bg: #334155;
     /* 🏅 시상: 1·2·3·4등 색 */
-    --gold: #b7791f;
-    --gold-bg: #fdf6dc;
-    --silver: #64748b;
-    --silver-bg: #f1f5f9;
-    --bronze: #a05a2c;
-    --bronze-bg: #fbeee1;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --text: #f1f5f9;
-      --sub: #94a3b8;
-      --border: #334155;
-      --primary: #22c55e;
-      --primary-bg: #14532d;
-      --blue: #60a5fa;
-      --blue-bg: #1e3a8a;
-      --amber: #fbbf24;
-      --amber-bg: #451a03;
-      --judge: #93c5fd;
-      --judge-bg: #1e3a8a;
-      --red: #f87171;
-      --red-bg: #7f1d1d;
-      --chip-bg: #334155;
-      --gold: #f6c445;
-      --gold-bg: #3a2f10;
-      --silver: #cbd5e1;
-      --silver-bg: #26313f;
-      --bronze: #e0a06a;
-      --bronze-bg: #3a2617;
-    }
+    --gold: #f6c445;
+    --gold-bg: #3a2f10;
+    --silver: #cbd5e1;
+    --silver-bg: #26313f;
+    --bronze: #e0a06a;
+    --bronze-bg: #3a2617;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   /* 📱 웹뷰 가로 스크롤 보호: 페이지 전체의 가로 오버스크롤이 앱 제스처(사이드바 열기)로 새지 않게 */
+  html { background: var(--bg); min-height: 100%; }
   html, body { overscroll-behavior-x: none; }
   body {
     margin: 0;
