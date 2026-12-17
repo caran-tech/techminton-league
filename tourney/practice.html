@@ -5,7 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>🧪 연습용 테크민턴 급수대회</title>
 <meta name="description" content="연습·테스트 전용 — 명단·조 편성·본선·타임테이블을 마음껏 눌러 보는 연습용 방 (실제 대회 데이터와 완전히 분리 · /practice 전용)">
-<meta name="theme-color" content="#16a34a">
+<meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)">
+<script>
+  /* 📱 위·아래 바깥 배경(상태바·주소창)을 지금 화면 테마의 본문 배경색(--bg)과 똑같이 맞춘다 */
+  (function () {
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    function apply() {
+      var color = mq.matches ? '#0f172a' : '#f4f6f9';
+      var list = document.querySelectorAll('meta[name="theme-color"]');
+      for (var i = 0; i < list.length; i++) list[i].setAttribute('content', color);
+    }
+    apply();
+    if (mq.addEventListener) mq.addEventListener('change', apply);
+    else if (mq.addListener) mq.addListener(apply);
+  })();
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -17,6 +32,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400..700&display=swap">
 <style>
   :root {
+    color-scheme: light dark;
     --bg: #f4f6f9;
     --card: #ffffff;
     --text: #111827;
@@ -69,6 +85,8 @@
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   /* 📱 웹뷰 가로 스크롤 보호: 페이지 전체의 가로 오버스크롤이 앱 제스처(사이드바 열기)로 새지 않게 */
+  /* html 배경도 --bg: 라이트/다크 모두 오버스크롤·상하단 여백이 본문 배경색과 같아진다 */
+  html { background: var(--bg); min-height: 100%; }
   html, body { overscroll-behavior-x: none; }
   body {
     margin: 0;
