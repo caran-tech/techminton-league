@@ -859,7 +859,7 @@
   .sb-chip.mode:active { transform: scale(0.97); }
   .sb-chip.mode.locked { background: var(--amber-bg); color: var(--amber); border-color: var(--amber); }
   .sb-chip.masked { background: var(--chip-bg); color: var(--sub); border-color: var(--border); }
-  /* 🏳️ 기권 — 점수 진행(0009)·전체 편집(5536) 상단에만 보이는 작은 버튼 */
+  /* 🏳️ 기권 — 점수 진행·전체 편집 상단에만 보이는 작은 버튼 */
   .sb-ico.sb-wd { color: var(--red); border-color: var(--red); background: var(--red-bg); font-weight: 900;
     padding: 0 10px; font-size: 13.5px; min-height: 36px; min-width: 36px; }
   /* 🪞 거울 — 이 기기만 좌우 반전(코트 맞은편에 둔 선수 확인용 기기). 모든 모드에서 보인다 */
@@ -901,7 +901,7 @@
   .sb-nextpill .sb-nxc { margin-left: auto; color: var(--sub); font-weight: 900; }
   .sb-nextpill.none { color: var(--sub); }
 
-  /* ---------- 코트 선택 탭 (🔒 전체 편집(5536)에서만 — 👀 보기 · 📋 점수진행에서는 숨김) ---------- */
+  /* ---------- 코트 선택 탭 (🔒 전체 편집에서만 — 👀 보기 · 📋 점수진행에서는 숨김) ---------- */
   .sb-courts { flex: 0 0 auto; display: flex; gap: 3px; flex-wrap: wrap; }
   .sb-courts.hidden { display: none; }
   .sb-cchip {
@@ -1119,7 +1119,7 @@
     font-family: "Fredoka", "Nunito", "Apple SD Gothic Neo", sans-serif;
     font-size: min(7vw, 9vh, 56px); font-weight: 550; color: var(--sub); line-height: 1;
   }
-  /* 👀 보기(관람 모드): 가운데 🔄 좌우 버튼을 아예 그리지 않는다(점수진행 0009 · 전체 편집 5536에서만) */
+  /* 👀 보기(관람 모드): 가운데 🔄 좌우 버튼을 아예 그리지 않는다(점수진행 · 전체 편집에서만) */
   #sbWrap.sb-view .sb-flip { display: none; }
   /* 👀 보기: 하단 안내 문구가 없으므로 빈 액션 줄이 여백으로 남지 않게 한다 */
   #sbWrap.sb-view .sb-actions:empty { display: none; }
@@ -1207,7 +1207,7 @@
   .sb-sig-row .sb-sig-sp { flex: 1 1 auto; }
   .sb-sig-msg { min-height: 15px; font-size: 11.5px; font-weight: 800; color: var(--red); text-align: left; }
 
-  /* 📌 기기 화면 고정 안내 (5536 설정 팝업 하단) */
+  /* 📌 기기 화면 고정 안내 (전체 편집 설정 팝업 하단) */
   .sb-guide {
     margin-top: 10px; padding: 9px 11px; border-radius: 12px;
     background: var(--chip-bg); border: 1px solid var(--border); color: var(--sub);
@@ -1763,11 +1763,11 @@ function detectViewOnlyPage() {
     return true;
   } catch (e) { return false; }
 }
-const IS_VIEW_ONLY = false;   // 🌐 독립 웹앱: 어디서 열어도 3모드(👀/📋0009/🔒5536)를 쓴다
+const IS_VIEW_ONLY = false;   // 🌐 독립 웹앱: 어디서 열어도 3모드(👀 보기/📋 점수진행/🔒 전체 편집)를 쓴다
 let forceAdminBtn = false;   // 제목 7번 연타 시 비상용으로 편집모드 버튼 다시 보이기
 
 // ── 3단계 모드: 👀 보기(view) / 📋 점수진행(score) / 🔒 전체 편집(admin)
-//   · 보기 = 학부모·선수용(기본 시작) · 점수진행 = 0007(또는 0009) · 전체 편집 = 5536
+//   · 보기 = 학부모·선수용(기본 시작) · 점수진행 = 보내기 켜짐/보내기 숨김 · 전체 편집 = 전체 편집 비번
 const MODE_VIEW = "view", MODE_SCORE = "score", MODE_ADMIN = "admin";
 const MODE_PIN = { score: "0009", scoreSend: "0007", admin: "5536" };
 function readSavedMode() {
@@ -1872,7 +1872,7 @@ function headTitleTap() {
 const MODE_RANK = { view: 0, score: 1, admin: 2 };
 function modeName(m) { return m === MODE_SCORE ? "점수진행" : m === MODE_ADMIN ? "전체 편집" : "보기"; }
 // 모드 버튼을 눌렀을 때: 내려가는 전환(보기·점수진행→보기 등)은 비번 없이,
-//   올라가는 전환(점수진행 0009 · 전체 편집 5536)은 비밀번호 확인 후
+//   올라가는 전환(점수진행 · 전체 편집)은 비밀번호 확인 후
 function askMode(target) {
   if (IS_VIEW_ONLY && !forceAdminBtn) return;      // 보기 전용 링크에서는 모드 전환 자체가 없다
   if (target === editMode) { toast(`지금 ${modeName(target)}모드야`); return; }
@@ -8626,12 +8626,12 @@ function tmCopyAll() {
   var LIVE_ROOT = "live/" + DAY;          // live/day1/c0 …
   var MAXPT = 15;                          // 이 대회는 15점제(15:15 없음)
   var PIN_ADMIN = "5536";                 // 🔒 전체 편집 · 잠금 해제
-  var PIN_SCORE = MODE_PIN.score;         // 📋 점수진행(보내기 숨김) — 0007(보내기 켜짐)은 MODE_PIN.scoreSend
+  var PIN_SCORE = MODE_PIN.score;         // 📋 점수진행(보내기 숨김) — 보내기 켜짐은 MODE_PIN.scoreSend
 
   var sbCourt = -1;          // 지금 열린 코트(0부터). -1 = 닫힘
   var sbLive = null;         // 서버에서 받은 이 코트 기록
   var sbLiveRef = null;      // 이 코트 리스너
-  var sbFlip = false;        // 지금 화면이 좌우 반전인가 = 공용 flipped(0009·5536) XOR 🪞 거울(이 기기)
+  var sbFlip = false;        // 지금 화면이 좌우 반전인가 = 공용 flipped(점수진행·전체 편집) XOR 🪞 거울(이 기기)
   var sbBaseLocal = false;   // 공용 기록(live.fl)이 없을 때 쓰는 이 기기의 기본 반전 기억
   var sbFlipKey = "tm_sb_flip_" + DAY;   // 반전 상태를 서버에서 못 받을 때(세션·즉시 반응)의 기억
   var sbMirrorKey = "tm_sb_mirror_" + DAY;
@@ -8751,9 +8751,9 @@ function tmCopyAll() {
     } catch (e) {}
   }
 
-  /* ---------- 🔄 좌우 반전 (점수진행 0009 · 전체 편집 5536 공통 실시간) ---------- */
+  /* ---------- 🔄 좌우 반전 (점수진행 · 전체 편집 공통 실시간) ---------- */
   //  · 누른 상태는 이 코트의 실시간 노드(/live/dayN/cN 의 fl)에 저장된다 → 어느 기기에서 눌러도
-  //    같은 경기를 보고 있는 0009·5536 기기가 모두 함께 뒤집힌다.
+  //    같은 경기를 보고 있는 점수진행·전체 편집 기기가 모두 함께 뒤집힌다.
   //  · 👀 보기(관람)는 반전을 무시하고 항상 p1 왼쪽·p2 오른쪽 그대로 보여 준다.
   //  · 경기가 바뀌면(liveWrite fresh) fl 도 지워져 다음 경기는 기본 방향으로 시작한다.
   function flipOn(m) {
@@ -8762,7 +8762,7 @@ function tmCopyAll() {
     if (m.liveOk) return numOr0(sbLive.fl) === 1;
     return sbBaseLocal;   // 아직 서버 기록이 없을 때(이 기기에서 방금 누른 값)
   }
-  // 최종 화면 = 공용 flipped(0009·5536 공유 · 👀 보기엔 미적용) XOR 🪞 거울(이 기기만)
+  // 최종 화면 = 공용 flipped(점수진행·전체 편집 공유 · 👀 보기엔 미적용) XOR 🪞 거울(이 기기만)
   function displayFlip(m) { return flipOn(m) !== sbMirror; }
 
   // 🪞 거울 토글 — 이 기기의 localStorage 에만 저장(다른 기기·공용 상태에 영향 없음)
@@ -8934,7 +8934,7 @@ function tmCopyAll() {
     }
     if (sbCourt < 0) { wrap.classList.remove("on"); document.body.classList.remove("sb-on"); unlockScroll(); return; }
     wrap.classList.add("on");
-    // 👀 보기(관람 모드) — 가운데 🔄 좌우는 점수진행(0009)·전체 편집(5536)에서만 보인다
+    // 👀 보기(관람 모드) — 가운데 🔄 좌우는 점수진행·전체 편집에서만 보인다
     wrap.classList.toggle("sb-view", curMode() === "view");
     document.body.classList.add("sb-on");
     lockScroll();
@@ -8990,7 +8990,7 @@ function tmCopyAll() {
         '">🏁 경기 종료(확정)</button>';
     }
 
-    // 🏳️ 기권 — 점수 진행(0009)·전체 편집(5536)에서 🔥경기중·대기 중일 때만 (👀 보기에서는 숨김)
+    // 🏳️ 기권 — 점수 진행·전체 편집에서 🔥경기중·대기 중일 때만 (👀 보기에서는 숨김)
     var wdBtn = (canScoreSafe() && m.canFinish)
       ? '<button class="sb-ico sb-wd" onclick="sbWdOpen()" title="기권 — 고른 선수를 0점, 상대 선수를 15점으로 바로 확정합니다">🏳️ 기권</button>'
       : "";
@@ -9405,7 +9405,7 @@ function tmCopyAll() {
     c = parseInt(c, 10);
     if (isNaN(c) || c < 0 || c >= courtCount()) return;
     // 👁️ 실시간 점수 공개 OFF → 👀 보기(관람)는 전광판에 들어올 수 없다
-    //    (📋 점수진행 0009 · 🔒 전체 편집 5536 은 공개 OFF 여도 평소대로 연다)
+    //    (📋 점수진행 · 🔒 전체 편집에서 공개 OFF 여도 평소대로 연다)
     if (curMode() === "view" && !livePublic()) { toastSafe("지금은 실시간 점수 공개가 꺼져 있어요"); return; }
     sbCourt = c;
     sbLastPts = null;
@@ -9549,7 +9549,7 @@ function tmCopyAll() {
     toastSafe("점수를 0:0으로 되돌렸어요");
   }
 
-  /* ---------- 🏳️ 기권 (점수진행 0009 · 전체 편집 5536 전용) ----------
+  /* ---------- 🏳️ 기권 (점수진행 · 전체 편집 전용) ----------
      · 고른 선수 = 0점 · 상대 선수 = 15점 으로 기록하고 바로 완료 처리한다
      · 🔄 좌우로 보이는 자리가 바뀌어 있어도 실제 s1(1번 선수)·s2(2번 선수)에 정확히 매핑
      · 기권은 서명 없이 확정하고, 기존 종료 흐름(다음 경기 승격 + 시트 반영)을 그대로 따른다 */
@@ -10465,9 +10465,9 @@ function tmCopyAll() {
    ─────────────────────────────────────────────────────────────────────
    · 종전: sessionStorage(tm_show_tt_time) — 기기마다 따로 놀아 관중 화면과 달랐다
    · 지금: state.ttShowTimeOn → Firebase /day1 · /day2 에 실시간 저장(tmQueueSave)
-     → 📋 점수진행(0009) · 🔒 전체 편집(5536)에서 ⏰ 시간을 켜고 끄면
+     → 📋 점수진행 · 🔒 전체 편집에서 ⏰ 시간을 켜고 끄면
         👀 보기를 포함한 모든 기기의 타임테이블에 즉시 반영된다
-   · 👀 보기 모드에서는 ⏰ 시간 버튼 자체를 숨긴다(바꿀 수 있는 곳은 0009 · 5536)
+   · 👀 보기 모드에서는 ⏰ 시간 버튼 자체를 숨긴다(바꿀 수 있는 곳은 점수진행 · 전체 편집)
    · 🔒 전체 편집의 '전체 시간 표시' 스위치(state.ttShowTimeGlobal)는 그대로 마스터 스위치
    ===================================================================== */
 (function () {
