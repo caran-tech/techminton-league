@@ -361,6 +361,37 @@
   table.stand th, table.stand td { border-bottom: 1px solid var(--border); padding: 6px 4px; text-align: center; }
   table.stand td:first-child { text-align: left; font-weight: 700; }
   .adv-badge { font-size: 10px; font-weight: 800; background: var(--primary); color: #fff; padding: 1px 5px; border-radius: 4px; margin-left: 4px; }
+  /* 🎲 완전 동률(가위바위보) 표시·선택 팝업 */
+  .draw-badge { font-size: 10px; font-weight: 800; background: var(--red); color: #fff; padding: 1px 5px; border-radius: 4px; margin-left: 4px; white-space: nowrap; }
+  .draw-badge.pickable { cursor: pointer; }
+  .tie-hint { color: var(--red); font-weight: 800; margin-top: 6px; }
+  .tie-tbd { color: var(--red); font-weight: 800; }
+  .tie-tbd.pickable { cursor: pointer; text-decoration: underline dotted; }
+  .tie-draw-btn { margin-top: 6px; }
+  .tie-break-line { margin-top: 4px; font-weight: 800; color: var(--sub); }
+  .card.tie-focus { box-shadow: 0 0 0 3px var(--amber); border-color: var(--amber); }
+  /* ⚖️ 타임테이블 상단 동률 조 요약 바 (동률 조가 있을 때만 표시) */
+  .tie-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; padding: 7px 9px; border: 1.5px solid var(--amber); border-radius: 12px; background: var(--amber-bg); }
+  .tie-summary .ts-label { font-size: 12px; font-weight: 900; color: var(--amber); white-space: nowrap; }
+  .tie-chip { border: 1.5px solid var(--amber); background: var(--card); color: var(--text); border-radius: 999px; padding: 5px 10px; font-size: 12px; font-weight: 900; cursor: pointer; font-family: inherit; white-space: nowrap; }
+  .tie-chip:active { transform: scale(0.97); }
+  .tie-chip.draw { border-color: var(--red); background: var(--red); color: #fff; }
+  .tie-chip.done { border-color: var(--primary); color: var(--primary); }
+  .tie-ev { border: 1.5px solid var(--red); background: var(--red-bg); border-radius: 12px; padding: 9px 10px; margin-bottom: 8px; }
+  .tie-ev-head { font-size: 13px; font-weight: 900; display: flex; gap: 6px; flex-wrap: wrap; align-items: baseline; }
+  .tie-ev-meta { font-size: 11px; font-weight: 700; color: var(--sub); margin-top: 3px; }
+  .tie-ev-step { font-size: 12px; font-weight: 900; margin: 8px 0 5px; }
+  .tie-ev-done { font-size: 12.5px; font-weight: 900; color: var(--primary); margin-top: 4px; }
+  .tie-pick-list { display: flex; flex-direction: column; gap: 6px; }
+  .tie-pick-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left; border: 1.5px solid var(--border); background: var(--card); color: var(--text); border-radius: 11px; padding: 8px 10px; cursor: pointer; font-family: inherit; }
+  .tie-pick-btn:active { transform: scale(0.98); }
+  .tie-pick-btn.on { border-color: var(--primary); background: var(--primary-bg); }
+  .tie-pick-name { font-size: 13.5px; font-weight: 900; }
+  .tie-pick-name small { font-weight: 700; color: var(--sub); }
+  .tie-pick-meta { font-size: 10.5px; font-weight: 700; color: var(--sub); }
+  .tie-pick-btn.on .tie-pick-meta { color: var(--primary); }
+  .tie-pick-slot { font-weight: 800; margin-right: 8px; }
+  .tie-pick-slot.done { color: var(--primary); }
 
   /* Bracket Tree */
   .bracket-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; padding: 8px 2px 14px; overscroll-behavior-x: contain; overscroll-behavior-y: auto; touch-action: pan-x pan-y; }
@@ -1473,6 +1504,8 @@
       </div>
       <div id="ttSearchRes" style="margin-bottom:8px;"></div>
       <div class="hint adm-help" id="ttHint" style="margin-bottom:8px;"></div>
+      <!-- ⚖️ 동률 조 요약 — 예선이 끝난 조에 동률이 있을 때만 보이고, 칩을 누르면 그 조 카드로 이동 -->
+      <div id="tieSummaryBar" class="tie-summary hidden"></div>
       <div class="tt-scroll">
         <table class="tt" id="ttTable"></table>
       </div>
@@ -1532,7 +1565,7 @@
     <div class="card">
       <div class="card-title">급수 선택</div>
       <div class="sub-pills nowrap-row" id="scoreDivPills"></div>
-      <div class="hint">순위 기준: <b>조 2위까지 본선 진출</b> · 동률 시 <b>승수 &gt; 총 득점 &gt; 승자승 &gt; 나이 어린 순(출생연도)</b></div>
+      <div class="hint">순위 기준: <b>조 2위까지 본선 진출</b> · 동률 시 <b>승수 &gt; 총 득점 &gt; 승자승 &gt; 나이 어린 순(출생연도) &gt; 실점 적은 순 (모두 같으면 추첨 필요)</b></div>
     </div>
     <div id="scoresWrap"></div>
   </section>
@@ -1594,6 +1627,13 @@
   </div>
 </div>
 
+<!-- 🎲 완전 동률(가위바위보) 안내·선택 팝업: 점수 입력 직후 자동으로 뜨고, 예선·점수 카드의 버튼으로 언제든 다시 연다 -->
+<div id="tieDrawModal" class="modal-back hidden" onclick="if(event.target===this)closeTieDrawModal()">
+  <div class="modal-sheet cfm" role="dialog" aria-modal="true" aria-label="완전 동률 가위바위보">
+    <div id="tieDrawBody"></div>
+  </div>
+</div>
+
 <!-- 🧩 원터치 7코트 빌더: 표의 칸을 누르면 그 자리에서 열리는 라운드 묶음 배치 팝업 -->
 <div id="ttBuildModal" class="modal-back hidden" onclick="if(event.target===this)closeTtBuilder()">
   <div class="modal-sheet tt-build-sheet" role="dialog" aria-modal="true" aria-label="원터치 7코트 빌더">
@@ -1651,6 +1691,7 @@ const DEFAULT_STATE = {
   brackets: {},   // { div: { rounds: [[{id, p1, p2, s1, s2, label}]] } }
   cbNone: {},     // 🕳 경기없음 확인: { "코트번호:회차": true } — 코트·대기판 '✓ 없음 확인' 토글
   awarded: {},    // 🏅 시상 완료: { "급수|등수|선수id": 선수id } — 시상 탭 카드를 누를 때 저장
+  tieDraws: {},   // 🎲 완전 동률 가위바위보 확정: { "급수": { "조:순위": 선수id } } — 예선·본선 진출자 결정
   fixedPattern: 1, // ⚡ 고정을 다음에 누를 때 쓸 패턴(1=사용자 꽉 채우기 · 2=급수별 코트 지정제 · 3=사용자 저장본)
   ttStartTime: "14:15",  // ⏰ 타임테이블 1경기 시작 시간(예상) — 🔒 전체 편집에서 바꾼다
   ttIntervalMin: 7,      // ⏰ 경기 간격(분) — 예상 시간 = 시작 + (순서-1) × 간격
@@ -2364,6 +2405,12 @@ function resolveBracketSlot(div, slot) {
   const st = computeStandings(div, slot.gi);
   const picked = st[slot.rank - 1];
   if (!picked) return { gym: "", name: `${slot.gi + 1}조 ${slot.rank}위`, seed: `${slot.gi + 1}조${slot.rank}위`, pending: true };
+  // 🎲 승수·총 득점·승자승·나이·실점 5가지가 모두 같아 순위를 가릴 수 없으면 명단 순서로 확정하지 않는다
+  if (picked.tieNeedDraw) {
+    const chosen = tieChosenRow(div, slot.gi, slot.rank, st);
+    if (chosen) return { ...chosen.player, id: chosen.pid, seed: `${slot.gi + 1}조${slot.rank}위`, tiePicked: true };
+    return { gym: "", name: `추첨 필요 (${slot.gi + 1}조 ${slot.rank}위)`, seed: `${slot.gi + 1}조${slot.rank}위`, pending: true, tieNeedDraw: true, tieGi: slot.gi, tieRank: slot.rank };
+  }
   return { ...picked.player, seed: `${slot.gi + 1}조${slot.rank}위` };
 }
 
@@ -2800,11 +2847,14 @@ function resetScoresOnly() {
   state.cbNone = {};
   state.awarded = {};
   state.scoreSendLogs = [];
+  state.tieDraws = {};       // 🎲 완전 동률 가위바위보 확정도 함께 비운다
+  tieAlertSeen = {};         // 같은 동률이 다시 생기면 다시 알릴 수 있게 세션 알림 기록도 비움
   // 화면에 떠 있던 선택·팝업 상태 정리
   ttMovePick = null;
   ttStartPos = null;
   bracketSeedPick = null;
   swapPick = null;
+  closeTieDrawModal();       // 🎲 동률 팝업이 열려 있었으면 닫기
   closeTtBuilder();          // 원터치 빌더 팝업이 열려 있었으면 닫기(변경 없음)
   saveState();
   renderAll();
@@ -4879,6 +4929,289 @@ function handleSlotClick(idx) {
   // 경기 칸 본체는 상태를 바꾸지 않는다 — 점수 칸(숫자 팝업)과 상태 배지가 각자 동작한다
 }
 
+/* ══════════════════════════════════════════════════════════════════
+   🎲 완전 동률(가위바위보) — 5순위 '실점 적은 순'까지 같을 때
+   · 순위 기준: 승수 > 총 득점 > 승자승 > 나이 어린 순(출생연도) > 실점 적은 순
+   · 5가지가 모두 같으면 명단 순서로 몰래 정하지 않는다:
+     - 진출 자리(1·2위)에 걸린 완전 동률이면 그 자리를 '추첨 필요'로 비워 두고
+       사용자가 가위바위보로 이긴 선수를 직접 선택(state.tieDraws)하게 한다.
+     - 3·4위처럼 진출에 영향 없는 자리의 완전 동률은 그대로 둔다.
+   ══════════════════════════════════════════════════════════════════ */
+// 5가지 기준(승수·총 득점·승자승·출생연도·실점)이 모두 같은지 비교하는 키
+function standingTieKey(r) {
+  return `${r.wins}|${r.ptsFor}|${r.h2hWins || 0}|${(r.player && r.player.birth) || 0}|${r.ptsAgainst}`;
+}
+// st(computeStandings 결과) 안에서 r과 '완전 동률'인 선수 묶음
+function tieGroupOf(st, r) {
+  if (!r) return [];
+  if (!r.exactTie) return [r];
+  const k = standingTieKey(r);
+  return st.filter(x => x.exactTie && standingTieKey(x) === k);
+}
+// rank(1·2) 자리에 걸린 완전 동률 정보 — 걸린 동률이 없으면 null
+function tieDrawInfo(div, gi, rank, st) {
+  st = st || computeStandings(div, gi);
+  const row = st[rank - 1];
+  if (!row || !row.tieNeedDraw) return null;
+  const candidates = tieGroupOf(st, row);
+  const span = [];
+  st.forEach((x, i) => { if (candidates.indexOf(x) >= 0) span.push(i + 1); });
+  return { div, gi, rank, key: standingTieKey(row), candidates, span, ambRanks: span.filter(n => n <= 2) };
+}
+// state.tieDraws[급수][조:순위] = 선수 id — 가위바위보로 확정한 순위
+function tieDrawGet(div, gi, rank) {
+  const d = state && state.tieDraws && state.tieDraws[div];
+  if (!d || typeof d !== "object") return "";
+  return d[gi + ":" + rank] || "";
+}
+function tieDrawSet(div, gi, rank, pid) {
+  if (!state.tieDraws || typeof state.tieDraws !== "object") state.tieDraws = {};
+  if (!state.tieDraws[div] || typeof state.tieDraws[div] !== "object") state.tieDraws[div] = {};
+  const t = state.tieDraws[div];
+  const k = gi + ":" + rank;
+  if (pid) t[k] = pid; else delete t[k];
+  if (!Object.keys(t).length) delete state.tieDraws[div];
+}
+// rank 자리에 추첨으로 정해진 선수 행 (아직이면 null)
+//  · 그 자리를 직접 선택했으면 그 선수
+//  · 다른 자리 선택으로 남은 후보가 한 명뿐이면 그 선수로 자동 확정
+function tieChosenRow(div, gi, rank, st) {
+  st = st || computeStandings(div, gi);
+  const info = tieDrawInfo(div, gi, rank, st);
+  if (!info) return null;
+  const cands = info.candidates;
+  const used = {};
+  info.ambRanks.forEach(n => {
+    const pid = tieDrawGet(div, gi, n);
+    if (pid && cands.some(c => c.pid === pid)) used[pid] = 1;
+  });
+  const mine = tieDrawGet(div, gi, rank);
+  if (mine && cands.some(c => c.pid === mine)) return cands.find(c => c.pid === mine);
+  const rest = cands.filter(c => !used[c.pid]);
+  const usedN = Object.keys(used).length;
+  if (rest.length === 1 && (info.ambRanks.length - usedN) <= 1) return rest[0];
+  return null;
+}
+// 추첨 결과를 반영한 순위 배열 (1·2위 자리만 바뀔 수 있다)
+function orderedStandings(div, gi, st) {
+  st = st || computeStandings(div, gi);
+  const out = st.slice();
+  const groups = {};
+  st.forEach((r, idx) => {
+    if (!r.exactTie) return;
+    const k = standingTieKey(r);
+    (groups[k] = groups[k] || []).push(idx);
+  });
+  Object.keys(groups).forEach(k => {
+    const idxs = groups[k];
+    const rows = idxs.map(i => st[i]);
+    const picks = {};
+    let pickedN = 0;
+    idxs.forEach(i => {
+      const rank = i + 1;
+      if (rank > 2) return;
+      const ch = tieChosenRow(div, gi, rank, st);
+      if (ch && rows.indexOf(ch) >= 0 && !Object.keys(picks).some(p => picks[p] === ch)) { picks[i] = ch; pickedN++; }
+    });
+    if (!pickedN) return;
+    const ordered = [];
+    idxs.forEach(i => { if (picks[i]) ordered.push(picks[i]); });
+    rows.forEach(r => { if (ordered.indexOf(r) < 0) ordered.push(r); });
+    idxs.forEach((i, k2) => { out[i] = ordered[k2] || st[i]; });
+  });
+  return out;
+}
+// 같은 값끼리 '순서를 지키며' 연속 묶음으로 나눈다 (st가 이미 순위 순이라 같은 값은 붙어 있다)
+function splitTieRuns(block, keyFn) {
+  const out = [];
+  block.forEach(r => {
+    const k = keyFn(r);
+    const last = out[out.length - 1];
+    if (last && last.k === k) last.rows.push(r);
+    else out.push({ k, rows: [r] });
+  });
+  return out.map(x => x.rows);
+}
+function uniqTieVals(arr) {
+  const out = [];
+  arr.forEach(v => { if (out.indexOf(v) < 0) out.push(v); });
+  return out;
+}
+// ⚖️ 동률 기준 한 줄 — 승수가 같은 선수가 2명 이상이고 순위가 갈렸을 때 어떤 기준으로 갈렸는지
+//   예: "⚖️ 동률 기준: 총 득점 (29 > 28)" · "⚖️ 동률 기준: 승자승 (이도형 승)"
+//       "⚖️ 동률 기준: 나이 어린 순 (2015 > 2014)" · "⚖️ 동률 기준: 실점 적은 순 (24 < 26)"
+//       "🎲 동률 기준: 가위바위보(추첨) 확정 / 필요"
+function tieBreakInfo(div, gi, st) {
+  st = st || computeStandings(div, gi);
+  const notes = [];
+  const short = [];
+  let needDraw = false, drawnDone = false;
+  const add = (long, sh) => {
+    if (long && notes.indexOf(long) < 0) notes.push(long);
+    if (sh && short.indexOf(sh) < 0) short.push(sh);
+  };
+  const walk = block => {
+    if (!block || block.length < 2) return;
+    if (block.some(r => r.ptsFor !== block[0].ptsFor)) {                  // ① 총 득점
+      add(`총 득점 (${uniqTieVals(block.map(r => r.ptsFor)).join(" > ")})`, "총 득점");
+      splitTieRuns(block, r => r.ptsFor).forEach(walk);
+      return;
+    }
+    if (block.some(r => (r.h2hWins || 0) !== (block[0].h2hWins || 0))) {  // ② 승자승
+      add(`승자승 (${block[0].player.name} 승)`, "승자승");
+      splitTieRuns(block, r => r.h2hWins || 0).forEach(walk);
+      return;
+    }
+    if (block.some(r => (r.player.birth || 0) !== (block[0].player.birth || 0))) { // ③ 나이 어린 순
+      add(`나이 어린 순 (${uniqTieVals(block.map(r => r.player.birth)).join(" > ")})`, "나이순");
+      splitTieRuns(block, r => r.player.birth).forEach(walk);
+      return;
+    }
+    if (block.some(r => r.ptsAgainst !== block[0].ptsAgainst)) {          // ④ 실점 적은 순
+      add(`실점 적은 순 (${uniqTieVals(block.map(r => r.ptsAgainst)).join(" < ")})`, "실점");
+      splitTieRuns(block, r => r.ptsAgainst).forEach(walk);
+      return;
+    }
+    // ⑤ 5가지가 모두 같음 — 가위바위보(추첨)
+    const rank = st.indexOf(block[0]) + 1;
+    const info = tieDrawInfo(div, gi, rank, st);
+    if (!info) return;   // 진출(1·2위)과 무관한 자리의 완전 동률은 표시하지 않음
+    const resolved = info.ambRanks.every(n => !!tieChosenRow(div, gi, n, st));
+    if (resolved) { drawnDone = true; add("가위바위보(추첨) 확정", "추첨 확정"); }
+    else { needDraw = true; add("가위바위보(추첨) 필요", "추첨 필요"); }
+  };
+  splitTieRuns(st, r => r.wins).forEach(walk);
+  return { notes, short, needDraw, drawnDone };
+}
+function tieBreakLine(div, gi, st) {
+  const info = tieBreakInfo(div, gi, st);
+  const notes = info.notes;
+  if (!notes.length) return "";
+  const onlyDraw = notes.every(n => n.indexOf("가위바위보") === 0);
+  const body = notes.map(n => (!onlyDraw && n.indexOf("가위바위보") === 0) ? "🎲 " + n : n).join(" · ");
+  return (onlyDraw ? "🎲 동률 기준: " : "⚖️ 동률 기준: ") + body;
+}
+// 칩·토스트에 쓰는 짧은 기준 이름 (예: 승자승 · 나이순 · 실점 · 추첨 필요)
+function tieShortLabel(info, maxN) {
+  if (!info) return "";
+  if (info.needDraw) return "추첨 필요";
+  const s = (info.short || []).filter(x => x.indexOf("추첨") < 0);
+  if (s.length) return s.slice(0, maxN || 2).join("·");
+  if (info.drawnDone) return "추첨 확정";
+  return "동률";
+}
+// 모든 급수에서 '예선이 끝나고 동률이 생긴 조' 목록 (타임테이블 상단 요약 바용)
+function allTieSummaries() {
+  const out = [];
+  Object.keys(state.groups || {}).forEach(div => {
+    const gs = state.groups[div] || [];
+    gs.forEach((g, gi) => {
+      if (!g || g.length < 2) return;
+      if (!isGroupDone(div, gi)) return;
+      const info = tieBreakInfo(div, gi);
+      if (!info.notes.length) return;
+      out.push({ div, gi, label: tieShortLabel(info, 2), needDraw: info.needDraw, drawn: info.drawnDone && !info.needDraw });
+    });
+  });
+  return out;
+}
+// 🗓️ 타임테이블 상단 요약 바 — 동률 조가 없으면 숨겨 자리를 차지하지 않는다
+function renderTieSummaryBar() {
+  const bar = document.getElementById("tieSummaryBar");
+  if (!bar) return;
+  const items = allTieSummaries();
+  if (!items.length) { bar.classList.add("hidden"); bar.innerHTML = ""; return; }
+  const escS = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  bar.classList.remove("hidden");
+  bar.innerHTML = `<span class="ts-label">⚖️ 동률 조:</span>` + items.map(it => {
+    const cls = "tie-chip" + (it.needDraw ? " draw" : (it.drawn ? " done" : ""));
+    const txt = `${it.needDraw ? "🎲 " : ""}${escS(it.div)} ${it.gi + 1}조 · ${escS(it.label)}`;
+    return `<button class="${cls}" onclick="tieSummaryJump('${escS(it.div)}',${it.gi},${it.needDraw ? "true" : "false"})">${txt}</button>`;
+  }).join("");
+}
+// 요약 칩 클릭 → 예선·점수 탭의 그 급수로 전환하고 그 조 카드로 스크롤·하이라이트 (🎲 추첨 필요 칩은 팝업도 연다)
+function tieSummaryJump(div, gi, openDraw) {
+  if ((state.divisions || []).indexOf(div) >= 0 && curDiv !== div) {
+    curDiv = div;
+    setUiState({ div: curDiv });
+  }
+  switchTab("scores");
+  setTimeout(() => tieFocusGroupCard(div, gi, openDraw), 60);
+}
+function tieFocusGroupCard(div, gi, openDraw) {
+  try {
+    const cards = document.querySelectorAll("#scoresWrap > .card");
+    const el = cards && cards[gi];
+    if (el) {
+      try { el.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
+      el.classList.add("tie-focus");
+      setTimeout(() => { try { el.classList.remove("tie-focus"); } catch (e) {} }, 2400);
+    }
+  } catch (e) {}
+  if (openDraw && typeof openTieDrawModal === "function") { try { openTieDrawModal(div, gi); } catch (e) {} }
+}
+// 경기 완료 토스트에 붙이는 동률 안내: " · ⚖️ B 1조 동률(승자승)" — 그 조 예선이 다 끝나고 동률일 때만
+function tieToastSuffix(div, gi) {
+  try {
+    if (!isGroupDone(div, gi)) return "";
+    const info = tieBreakInfo(div, gi);
+    if (!info.notes.length) return "";
+    return ` · ⚖️ ${div} ${gi + 1}조 동률(${tieShortLabel(info, 1)})`;
+  } catch (e) { return ""; }
+}
+// 경기 id가 예선(조) 경기면 그 조의 동률 토스트 꼬리를 돌려준다 (본선 경기는 "")
+function tieToastForMatch(div, matchId) {
+  try {
+    if (!matchId || String(matchId).indexOf("b_") === 0) return "";
+    const m = state.matches[matchId];
+    if (!m) return "";
+    return tieToastSuffix(m.div || div, m.groupIdx);
+  } catch (e) { return ""; }
+}
+
+// 추첨 선택 처리: 그 자리에 pid를 확정한다(같은 동률 묶음의 다른 자리와 겹치면 맞바꾼다)
+function setTieDraw(div, gi, rank, pid) {
+  if (!isAdmin()) { toast("🔒 전체 편집모드에서만 선택할 수 있어요"); return false; }
+  const st = computeStandings(div, gi);
+  const info = tieDrawInfo(div, gi, rank, st);
+  if (!info) { toast("이 자리는 지금 가위바위보(추첨)가 필요하지 않아요"); return false; }
+  const cands = info.candidates;
+  const hit = cands.find(c => c.pid === pid);
+  if (!hit) { toast("이 조의 완전 동률 선수만 고를 수 있어요"); return false; }
+  const otherRanks = info.ambRanks.filter(n => n !== rank);
+  const prevMine = tieDrawGet(div, gi, rank);
+  otherRanks.forEach(n => {
+    if (tieDrawGet(div, gi, n) === pid) {
+      // 이미 다른 자리에 이 선수가 골라져 있으면 두 자리를 맞바꾼다
+      tieDrawSet(div, gi, n, prevMine && prevMine !== pid && cands.some(c => c.pid === prevMine) ? prevMine : "");
+    }
+  });
+  tieDrawSet(div, gi, rank, pid);
+  // 후보가 딱 2명이고 두 자리가 모두 이 동률 묶음이면 남은 한 명을 다른 자리에 바로 앉힌다
+  if (cands.length === 2 && otherRanks.length === 1) {
+    const other = cands.find(c => c.pid !== pid);
+    if (other) tieDrawSet(div, gi, otherRanks[0], other.pid);
+  }
+  saveState();
+  reconcileBracket(div);
+  return true;
+}
+// 그 조의 추첨 선택을 모두 지운다(다시 선택)
+function clearTieDraw(div, gi) {
+  if (!isAdmin()) { toast("🔒 전체 편집모드에서만 선택할 수 있어요"); return; }
+  const t = state.tieDraws && state.tieDraws[div];
+  if (t) {
+    Object.keys(t).forEach(k => { if (k.indexOf(gi + ":") === 0) delete t[k]; });
+    if (!Object.keys(t).length) delete state.tieDraws[div];
+  }
+  toast(`🎲 ${div} ${gi + 1}조 추첨 선택을 지웠어요 — 다시 가위바위보로 골라 주세요`);
+  saveState();
+  reconcileBracket(div);
+  renderAll();
+  refreshTieDrawEvents();
+  if (!tieDrawEvents.length) closeTieDrawModal(); else renderTieDrawModal();
+}
+
 function computeStandings(div, gi) {
   const g = (state.groups[div] || [])[gi] || [];
   const ms = Object.values(state.matches).filter(m => m.div === div && m.groupIdx === gi);
@@ -4895,10 +5228,12 @@ function computeStandings(div, gi) {
     if (s1 > s2) { if (stats[m.p1]) stats[m.p1].wins++; if (stats[m.p2]) stats[m.p2].losses++; }
     else if (s2 > s1) { if (stats[m.p2]) stats[m.p2].wins++; if (stats[m.p1]) stats[m.p1].losses++; }
   });
-  // 순위 기준: 승수 > 총 득점 > 승자승 > 나이 어린 순(출생연도)
+  // 순위 기준: 승수 > 총 득점 > 승자승 > 나이 어린 순(출생연도) > 실점 적은 순
   //   승자승 = 승수·총 득점이 똑같은 동률 묶음 안에서의 맞대결 승수.
   //   2명 동률이면 둘의 맞대결 승자가 1·패자가 0이라 승자가 앞선다.
   //   3명 이상 동률이면 동률 선수끼리의 맞대결 승수가 많은 사람이 앞선다(같으면 나이 어린 순).
+  //   실점 = 내가 내준 총 점수(ptsAgainst) — 적을수록 앞선다.
+  //   이 5가지가 모두 같으면 exactTie(완전 동률) · 진출 자리(1·2위)에 걸리면 tieNeedDraw.
   const tieKey = s => `${s.wins}|${s.ptsFor}`;
   const tieGroups = {};
   Object.values(stats).forEach(s => { (tieGroups[tieKey(s)] = tieGroups[tieKey(s)] || []).push(s.pid); });
@@ -4913,14 +5248,195 @@ function computeStandings(div, gi) {
       h2hWins[s1 > s2 ? m.p1 : m.p2]++;
     });
   });
-  return Object.values(stats).sort((a, b) => {
+  const out = Object.values(stats).sort((a, b) => {
     if (b.wins !== a.wins) return b.wins - a.wins;
     if (b.ptsFor !== a.ptsFor) return b.ptsFor - a.ptsFor; // 득점 순
     const ha = h2hWins[a.pid] || 0, hb = h2hWins[b.pid] || 0;
     if (hb !== ha) return hb - ha; // 승자승(동률 묶음 안 맞대결 승수)
-    if (b.player.birth !== a.player.birth) return b.player.birth - a.player.birth; // 나이 어린 순(출생년도 큰 순)
+    if (b.player.birth !== a.player.birth) return b.player.birth - a.player.birth; // 나이 어린 순(출생연도 큰 순)
+    if (a.ptsAgainst !== b.ptsAgainst) return a.ptsAgainst - b.ptsAgainst; // 실점 적은 순
     return 0;
   });
+  out.forEach(r => { r.h2hWins = h2hWins[r.pid] || 0; r.exactTie = false; r.tieNeedDraw = false; });
+  const exactGroups = {};
+  out.forEach((r, idx) => { const k = standingTieKey(r); (exactGroups[k] = exactGroups[k] || []).push(idx); });
+  Object.keys(exactGroups).forEach(k => {
+    const idxs = exactGroups[k];
+    if (idxs.length < 2) return;                              // 혼자면 동률 아님
+    idxs.forEach(i => { out[i].exactTie = true; });
+    // 진출 자리(0·1번 인덱스 = 1·2위)에 걸린 완전 동률만 추첨이 필요하다 (3·4위 동률은 진출에 영향 없음)
+    if (idxs.some(i => i < 2)) idxs.forEach(i => { out[i].tieNeedDraw = true; });
+  });
+  return out;
+}
+
+// 한 급수에서 '진출 자리에 걸린 완전 동률' 목록 (추첨으로 다 정해진 것도 resolved:true로 포함)
+function divisionTieDraws(div) {
+  const out = [];
+  const gs = (state.groups || {})[div] || [];
+  gs.forEach((g, gi) => {
+    if (!g || g.length < 2) return;
+    if (!isGroupDone(div, gi)) return;
+    const st = computeStandings(div, gi);
+    const seen = {};
+    st.forEach((r, idx) => {
+      if (!r.tieNeedDraw) return;
+      const k = standingTieKey(r);
+      if (seen[k]) return;
+      seen[k] = true;
+      const info = tieDrawInfo(div, gi, idx + 1, st);
+      if (!info) return;
+      const cands = info.candidates;
+      const ambRanks = info.ambRanks;
+      const resolved = ambRanks.every(n => !!tieChosenRow(div, gi, n, st));
+      out.push({
+        div, gi, poolOnly: isPoolOnlyDiv(div), resolved, ambRanks,
+        sig: div + "|" + gi + "|" + cands.map(c => c.pid).sort().join(","),
+        names: cands.map(c => (c.player && c.player.name) || ""),
+        pids: cands.map(c => c.pid),
+        candidates: cands.map(c => ({
+          pid: c.pid, name: (c.player && c.player.name) || "", gym: (c.player && c.player.gym) || "",
+          birth: (c.player && c.player.birth) || 0, wins: c.wins, losses: c.losses, ptsFor: c.ptsFor, ptsAgainst: c.ptsAgainst
+        }))
+      });
+    });
+  });
+  return out;
+}
+// 모든 급수에서 아직 추첨으로 확정되지 않은 완전 동률
+function collectTieDrawEvents() {
+  let out = [];
+  Object.keys(state.groups || {}).forEach(div => {
+    out = out.concat(divisionTieDraws(div).filter(ev => !ev.resolved));
+  });
+  return out;
+}
+
+/* ---------- 🎲 완전 동률 안내·선택 팝업 ---------- */
+let tieAlertSeen = {};     // 세션 동안 이미 알린 완전 동률 시그니처 (같은 동률은 한 번만)
+let tieDrawEvents = [];    // 지금 팝업에 띄운 동률 목록
+let tieDrawCtx = null;     // {div, gi, rank} — 예선·점수 버튼/본선 칸에서 다시 열었을 때 그 조만 보여 준다
+
+// 점수가 바뀐 뒤 renderAll 에서 부른다 — 새로 생긴 '진출 자리 완전 동률'이 있으면 팝업을 한 번 띄운다
+function checkTieDrawAlert() {
+  const back = document.getElementById("tieDrawModal");
+  if (back && !back.classList.contains("hidden")) return;         // 이미 열려 있으면 그대로
+  if (typeof tmModalOpen === "function" && tmModalOpen()) return; // 다른 팝업이 떠 있으면 다음 render 때
+  const evs = collectTieDrawEvents().filter(ev => !tieAlertSeen[ev.sig]);
+  if (!evs.length) return;
+  evs.forEach(ev => { tieAlertSeen[ev.sig] = true; });
+  tieDrawCtx = null;
+  tieDrawEvents = evs;
+  renderTieDrawModal();
+  if (back) back.classList.remove("hidden");
+}
+// 예선·점수 카드 버튼 / 본선 '추첨 필요' 칸에서 다시 열기
+function openTieDrawModal(div, gi, rank) {
+  if (!isAdmin()) { toast("🔒 전체 편집모드에서만 선택할 수 있어요"); return; }
+  const mine = divisionTieDraws(div).filter(ev => ev.gi === gi);
+  if (!mine.length) { toast("이 조에는 가위바위보(추첨)가 필요한 동률이 없어요"); return; }
+  tieDrawCtx = { div, gi, rank: rank || 0 };
+  tieDrawEvents = mine;
+  renderTieDrawModal();
+  const back = document.getElementById("tieDrawModal");
+  if (back) back.classList.remove("hidden");
+}
+function closeTieDrawModal() {
+  const back = document.getElementById("tieDrawModal");
+  if (back) back.classList.add("hidden");
+  tieDrawEvents = [];
+  tieDrawCtx = null;
+}
+// 팝업에 띄운 조들의 현재 추첨 상태를 다시 읽어 목록을 맞춘다
+function refreshTieDrawEvents() {
+  const cur = (tieDrawEvents || []).map(ev => ev.div + "|" + ev.gi);
+  let list = [];
+  Object.keys(state.groups || {}).forEach(div => { list = list.concat(divisionTieDraws(div)); });
+  let next;
+  if (tieDrawCtx) {
+    next = list.filter(ev => ev.div === tieDrawCtx.div && ev.gi === tieDrawCtx.gi);
+  } else {
+    next = list.filter(ev => cur.indexOf(ev.div + "|" + ev.gi) >= 0 && !ev.resolved);
+  }
+  tieDrawEvents = next;
+}
+function renderTieDrawModal() {
+  const box = document.getElementById("tieDrawBody");
+  if (!box) return;
+  const evs = tieDrawEvents || [];
+  if (!evs.length) { closeTieDrawModal(); return; }
+  const esc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const jsq = s => String(s == null ? "" : s).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+  const multi = evs.length > 1;
+  let anyNeed = false;
+  const evHtml = evs.map(ev => {
+    const st = computeStandings(ev.div, ev.gi);
+    const anyInfo = tieDrawInfo(ev.div, ev.gi, ev.ambRanks[0], st) || tieDrawInfo(ev.div, ev.gi, ev.ambRanks[ev.ambRanks.length - 1], st);
+    const ambRanks = anyInfo ? anyInfo.ambRanks : ev.ambRanks;
+    const need = ambRanks.filter(n => !tieChosenRow(ev.div, ev.gi, n, st));
+    if (need.length) anyNeed = true;
+    let active = 0;
+    if (need.length) {
+      active = (tieDrawCtx && tieDrawCtx.div === ev.div && tieDrawCtx.gi === ev.gi && need.indexOf(tieDrawCtx.rank) >= 0) ? tieDrawCtx.rank : need[0];
+    }
+    const picksHtml = ambRanks.map(n => {
+      const ch = tieChosenRow(ev.div, ev.gi, n, st);
+      return `<span class="tie-pick-slot${ch ? " done" : ""}">${n}위 ${ch ? "✓ " + esc(ch.player.name) : "미정"}</span>`;
+    }).join("");
+    const c0 = ev.candidates[0] || {};
+    const meta = `${c0.wins}승 · 총 득점 ${c0.ptsFor} · 실점 ${c0.ptsAgainst} · ${c0.birth}년생 (모두 같음)`;
+    const btns = ev.candidates.map(c => {
+      const chActive = need.length ? tieChosenRow(ev.div, ev.gi, active, st) : null;
+      const on = !!(chActive && chActive.pid === c.pid);
+      let fixedAt = 0;
+      ambRanks.forEach(n => {
+        const ch = tieChosenRow(ev.div, ev.gi, n, st);
+        if (ch && ch.pid === c.pid && !fixedAt) fixedAt = n;
+      });
+      return `<button class="tie-pick-btn${on ? " on" : ""}" onclick="tieDrawPick('${jsq(ev.div)}',${ev.gi},${active || (need[0] || 0)},'${jsq(c.pid)}')">
+        <span class="tie-pick-name">${esc(c.name)} <small>(${esc(c.gym)})</small></span>
+        <span class="tie-pick-meta">${fixedAt ? fixedAt + "위 확정 · 다시 누르면 변경" : "눌러서 " + active + "위 확정"}</span>
+      </button>`;
+    }).join("");
+    let bodyHtml = "";
+    if (!need.length) {
+      bodyHtml = `<div class="tie-ev-done">✅ ${picksHtml}</div>
+        <div style="margin-top:8px;"><button class="btn sm" onclick="clearTieDraw('${jsq(ev.div)}',${ev.gi})">🔄 다시 선택</button></div>`;
+    } else {
+      bodyHtml = `<div class="tie-ev-step">가위바위보로 이긴 <b>${active}위</b> 선수를 눌러 주세요${need.length > 1 ? " (1위 → 2위 순서)" : ""}</div>
+        <div class="tie-pick-list">${btns}</div>
+        <div class="tie-ev-meta" style="margin-top:6px;">지금: ${picksHtml}</div>`;
+    }
+    return `<div class="tie-ev">
+      <div class="tie-ev-head"><span>[${esc(ev.div)} ${ev.gi + 1}조]</span><span>${ev.names.map(esc).join(" · ")}</span></div>
+      <div class="tie-ev-meta">${meta}</div>
+      ${bodyHtml}
+    </div>`;
+  }).join("");
+  const title = multi ? "🎲 완전 동률 발생!" : `🎲 [${esc(evs[0].div)} ${evs[0].gi + 1}조] 완전 동률 ${evs[0].resolved ? "확정" : "발생!"}`;
+  box.innerHTML = `
+    <div class="pop-head">
+      <div>
+        <div class="pop-title">${title}</div>
+        <div class="pop-sub">승수·총 득점·승자승·나이(출생연도)·실점까지 모두 같아 가위바위보(추첨)로 진출자를 정해야 해요.</div>
+      </div>
+      <button class="pop-x" onclick="closeTieDrawModal()">✕</button>
+    </div>
+    ${evHtml}
+    <div class="cfm-foot">
+      <button class="btn sm" onclick="closeTieDrawModal()">${anyNeed ? "나중에 하기" : "닫기"}</button>
+    </div>`;
+}
+// 팝업에서 후보를 눌렀을 때 — 그 자리 확정 → 예선·점수·본선·타임테이블 즉시 반영
+function tieDrawPick(div, gi, rank, pid) {
+  if (!isAdmin()) { toast("🔒 전체 편집모드에서만 선택할 수 있어요"); return; }
+  if (!setTieDraw(div, gi, rank, pid)) return;
+  const chosen = tieChosenRow(div, gi, rank);
+  const nm = chosen && chosen.player ? chosen.player.name : "";
+  toast(`🎲 ${div} ${gi + 1}조 ${rank}위 → ${nm} 확정`);
+  renderAll();
+  refreshTieDrawEvents();
+  if (!tieDrawEvents.length) closeTieDrawModal(); else renderTieDrawModal();
 }
 
 function updateScore(matchId, side, val) {
@@ -6276,7 +6792,9 @@ function commitPopup() {
   closeScoreModal();
   renderAll();
   if (ok) {
-    toast(`${shortName(p.p1n)} ${s1} : ${s2} ${shortName(p.p2n)} · ✓완료`);
+    // ⚖️ 이 경기로 그 조 예선이 다 끝났고 동률이 있으면 완료 토스트에 함께 알린다
+    const tieSfx = (typeof tieToastForMatch === "function") ? tieToastForMatch(p.div, p.matchId) : "";
+    toast(`${shortName(p.p1n)} ${s1} : ${s2} ${shortName(p.p2n)} · ✓완료${tieSfx}`);
     tmSheetPushMatchSafe(p.div, p.matchId, false);   // 구글 시트에도 바로 반영(수정 포함)
   }
 }
@@ -6855,15 +7373,43 @@ function renderScores() {
         <div><b>${p2.name}</b> <small>(${p2.gym})</small></div>
       </div>`;
     });
-    const st = computeStandings(curDiv, gi);
+    const stRaw = computeStandings(curDiv, gi);
+    const st = orderedStandings(curDiv, gi, stRaw);
     const done = isGroupDone(curDiv, gi);
+    const tieEvs = divisionTieDraws(curDiv).filter(ev => ev.gi === gi);
     mHtml += `<table class="stand"><tr><th>선수</th><th>승</th><th>패</th><th>득점</th><th>실점</th></tr>`;
     st.forEach((r, idx) => {
       const rankTxt = done ? `${idx + 1}. ` : "- ";
-      const adv = (done && idx < 2) ? `<span class="adv-badge">진출</span>` : "";
+      let adv = "";
+      if (done && idx < 2) {
+        const ch = r.tieNeedDraw ? tieChosenRow(curDiv, gi, idx + 1, stRaw) : null;
+        if (r.tieNeedDraw && !(ch && ch.pid === r.pid)) {
+          // 🎲 승수·득점·승자승·나이·실점까지 모두 같아 아직 진출자가 정해지지 않은 자리
+          adv = isAdmin()
+            ? `<span class="draw-badge pickable" onclick="openTieDrawModal('${curDiv}',${gi},${idx + 1})">🎲 가위바위보 필요</span>`
+            : `<span class="draw-badge">🎲 가위바위보 필요</span>`;
+        } else {
+          adv = `<span class="adv-badge">진출</span>`;
+        }
+      }
       mHtml += `<tr><td>${rankTxt}${r.player.name}${adv}</td><td>${r.wins}</td><td>${r.losses}</td><td>${r.ptsFor}</td><td>${r.ptsAgainst}</td></tr>`;
     });
     mHtml += `</table>`;
+    // ⚖️ 동률 기준 한 줄 — 경기가 시작된 조에서 승수 동률이 갈렸을 때만 표시
+    const started = ms.some(m => hasScoreVal(m.s1) && hasScoreVal(m.s2));
+    const tieLine = started ? tieBreakLine(curDiv, gi, stRaw) : "";
+    if (tieLine) mHtml += `<div class="hint tie-break-line">${tieLine}</div>`;
+    if (tieEvs.length) {
+      const unresolved = tieEvs.some(ev => !ev.resolved);
+      const pool = isPoolOnlyDiv(curDiv);
+      const hint = unresolved
+        ? `🎲 <b>완전 동률</b>(승수·총 득점·승자승·나이·실점 모두 같음) — 가위바위보로 ${pool ? "순위를" : "진출자를"} 정해 주세요${isAdmin() && !pool ? " · 본선 탭에서 직접 선수를 선택해 주세요" : ""}.`
+        : `✅ 추첨 확정 — 가위바위보 결과가 반영됐어요.`;
+      mHtml += `<div class="hint tie-hint">${hint}</div>`;
+      if (isAdmin()) {
+        mHtml += `<div><button class="btn sm tie-draw-btn" onclick="openTieDrawModal('${curDiv}',${gi})">🎲 추첨 결과 ${unresolved ? "입력" : "변경"}</button></div>`;
+      }
+    }
     card.innerHTML = mHtml;
     wrap.appendChild(card);
   });
@@ -6901,8 +7447,12 @@ function renderBracket() {
   const seedHint = document.getElementById("bracketSeedHint");
   if (seedHint) {
     const canSeed = isAdmin() && bracketExists(curDiv) && !isBracketLocked(curDiv) && !unlockConfirm;
-    seedHint.classList.toggle("hidden", !canSeed);
-    if (canSeed) seedHint.innerHTML = `<b>🔀 조 1·2위 자리 바꾸기</b> — 첫 라운드(16강·8강 등)의 <b>선수 이름 칸</b>을 하나 누르고 → 바꿀 칸을 누르면 자리가 맞바뀝니다. 부전승 칸과도 바꿀 수 있어요. 같은 칸을 다시 누르면 취소 · 바꾸면 그 경기 점수는 지워집니다.<br>위 <b>📐 정석 시드</b>·<b>🎲 랜덤 시드</b>로 처음부터 다시 뽑을 수도 있어요.`;
+    const tieOn = isAdmin() && bracketExists(curDiv) && !unlockConfirm && divisionTieDraws(curDiv).some(ev => !ev.resolved);
+    seedHint.classList.toggle("hidden", !(canSeed || tieOn));
+    let sh = "";
+    if (tieOn) sh += `<b style="color:var(--red)">🎲 가위바위보(추첨) 필요</b> — 승수·득점·승자승·나이·실점까지 모두 같은 선수들이 있어 진출자가 아직 정해지지 않았어요. 아래 <b>🎲 추첨 필요</b> 칸을 눌러 가위바위보로 이긴 선수를 골라 주세요(대진표 잠금 상태에서도 고를 수 있어요).<br>`;
+    if (canSeed) sh += `<b>🔀 조 1·2위 자리 바꾸기</b> — 첫 라운드(16강·8강 등)의 <b>선수 이름 칸</b>을 하나 누르고 → 바꿀 칸을 누르면 자리가 맞바뀝니다. 부전승 칸과도 바꿀 수 있어요. 같은 칸을 다시 누르면 취소 · 바꾸면 그 경기 점수는 지워집니다.<br>위 <b>📐 정석 시드</b>·<b>🎲 랜덤 시드</b>로 처음부터 다시 뽑을 수도 있어요.`;
+    seedHint.innerHTML = sh;
   }
   if (!br || !br.rounds) {
     wrap.innerHTML = isAdmin()
@@ -6919,7 +7469,14 @@ function renderBracket() {
     const rp2 = resolveBracketSlot(curDiv, m.p2);
     const fmt = (rp, isByeSide) => {
       if (!rp) return isByeSide ? `<span style="color:var(--sub)">부전승</span>` : "대기중";
-      if (rp.pending) return `<span style="color:var(--blue);font-weight:700;">${rp.name}</span>`;
+      if (rp.pending) {
+        // 🎲 완전 동률로 아직 진출자가 정해지지 않은 칸 — 전체 편집모드에서는 눌러서 가위바위보 승자를 고른다
+        if (rp.tieNeedDraw) {
+          const on = isAdmin() ? ` onclick="event.stopPropagation();openTieDrawModal('${curDiv}',${rp.tieGi},${rp.tieRank})"` : "";
+          return `<span class="tie-tbd${isAdmin() ? " pickable" : ""}"${on}>🎲 ${rp.name}</span>`;
+        }
+        return `<span style="color:var(--blue);font-weight:700;">${rp.name}</span>`;
+      }
       return `${rp.gym}-${rp.name} <small style="color:var(--sub)">(${rp.seed || ""})</small>`;
     };
     const p1t = fmt(rp1, m.isBye);
@@ -7033,16 +7590,22 @@ function poolAwardRows(div) {
   const n = g.length;
   if (n < 2) return null;
   const done = isGroupDone(div, 0);
-  const st = done ? computeStandings(div, 0) : [];
+  const raw = done ? computeStandings(div, 0) : [];
+  const st = done ? orderedStandings(div, 0, raw) : [];
   const rows = [];
   const places = Math.min(n, 4);
   for (let place = places; place >= 1; place--) {
     const r = done ? st[place - 1] : null;
     const p = r && r.player ? r.player : null;
-    rows.push({
-      place,
-      person: p ? { id: r.pid || ((p.gym || "") + "|" + (p.name || "")), gym: p.gym || "", name: p.name || "" } : null
-    });
+    let person = null;
+    if (p) {
+      const ch = r.tieNeedDraw ? tieChosenRow(div, 0, place, raw) : null;
+      const needDraw = r.tieNeedDraw && !(ch && ch.pid === r.pid);
+      person = needDraw
+        ? { id: "", gym: "가위바위보(추첨) 필요", name: "🎲 추첨 필요", tieDraw: true }
+        : { id: r.pid || ((p.gym || "") + "|" + (p.name || "")), gym: p.gym || "", name: p.name || "" };
+    }
+    rows.push({ place, person });
   }
   return rows;
 }
@@ -7157,10 +7720,10 @@ function renderAwards() {
       const awarded = !!(p && state.awarded && state.awarded[awardKey(div, r.place, p.id)]);
       cntAll++;
       if (awarded) { doneAll++; }
-      const cls = "aw-card p" + r.place + (p ? "" : " tbd") + (awarded ? " done" : "");
+      const cls = "aw-card p" + r.place + ((!p || p.tieDraw) ? " tbd" : "") + (awarded ? " done" : "");
       const name = p ? p.name : "미정";
       const meta = p ? (p.gym || "소속 없음") : "경기 결과 전";
-      const act = !p ? "" : (canScore()
+      const act = (!p || p.tieDraw) ? "" : (canScore()
         ? `<button class="aw-btn" onclick="toggleAward('${awardEsc(div)}',${r.place},'${awardEsc(p.id)}','${awardEsc(p.name)}')">${awarded ? "✓ 시상 완료" : "🏅 시상 완료"}</button>`
         : (awarded ? `<span class="aw-done-tag">✓ 시상 완료</span>` : ""));
       return `<div class="${cls}">
@@ -7913,14 +8476,17 @@ function exportScoresCsv() {
       ctx.fillStyle = "#111827";
       ctx.fillText(`${m.round}경기  ${p1.name}(${p1.gym})  ${sc}  ${p2.name}(${p2.gym})`, x + 10, y + 48 + mi * 20);
     });
-    const st = computeStandings(curDiv, gi);
+    const stRaw = computeStandings(curDiv, gi);
+    const st = orderedStandings(curDiv, gi, stRaw);
     const done = isGroupDone(curDiv, gi);
     const sy = y + 172;
     ctx.strokeStyle = "#e2e8f0"; ctx.beginPath(); ctx.moveTo(x + 8, sy - 10); ctx.lineTo(x + boxW - 8, sy - 10); ctx.stroke();
     st.forEach((r, ri) => {
       const rk = done ? `${ri + 1}위` : "-";
-      const adv = (done && ri < 2) ? " [진출]" : "";
-      ctx.fillStyle = (done && ri < 2) ? "#16a34a" : "#334155";
+      const ch = (done && ri < 2 && r.tieNeedDraw) ? tieChosenRow(curDiv, gi, ri + 1, stRaw) : null;
+      const drawNeed = done && ri < 2 && r.tieNeedDraw && !(ch && ch.pid === r.pid);
+      const adv = (done && ri < 2) ? (drawNeed ? " [🎲 추첨 필요]" : " [진출]") : "";
+      ctx.fillStyle = (done && ri < 2) ? (drawNeed ? "#dc2626" : "#16a34a") : "#334155";
       ctx.font = (done && ri < 2) ? "bold 12px Pretendard, sans-serif" : "12px Pretendard, sans-serif";
       ctx.fillText(`${rk} ${r.player.name} (${r.wins}승 ${r.losses}패 · ${r.ptsFor}점)${adv}`, x + 10, sy + 8 + ri * 18);
     });
@@ -7999,6 +8565,8 @@ function renderAll() {
   renderBracket();
   renderAwards();
   updateFixedPatternHint();
+  try { renderTieSummaryBar(); } catch (e) {}  // ⚖️ 타임테이블 상단 동률 조 요약
+  try { checkTieDrawAlert(); } catch (e) {}   // 🎲 새로 생긴 완전 동률이 있으면 안내 팝업을 한 번 띄운다
 }
 if (initUi.q && document.getElementById("ttSearchIn")) {
   document.getElementById("ttSearchIn").value = initUi.q;
@@ -9612,7 +10180,8 @@ function tmCopyAll() {
     liveWrite(sbCourt, it, p1n, p2n, { st: "done", s1: s1, s2: s2, endedAt: Date.now(), sig: sig ? 1 : 0 }, !m.liveOk);
     try { renderAll(); } catch (e) {}
     render();
-    toastSafe("✅ " + shortName(p1n) + " " + s1 + " : " + s2 + " " + shortName(p2n) + " · 다음 선수가 맨 위로 올라왔어요");
+    { var _tsfx = ""; try { if (typeof tieToastForMatch === "function") _tsfx = tieToastForMatch(div, mid); } catch (e) {}   // ⚖️ 조 예선 완료 + 동률이면 함께 알림
+      toastSafe("✅ " + shortName(p1n) + " " + s1 + " : " + s2 + " " + shortName(p2n) + " · 다음 선수가 맨 위로 올라왔어요" + _tsfx); }
     // 4) 시트 직통 (설정돼 있으면 백그라운드) → 그 뒤 다음 경기로
     if (webhookUrl()) sheetPush([idx], "one", false);
   }
@@ -9710,8 +10279,9 @@ function tmCopyAll() {
     }, !m.liveOk);
     try { renderAll(); } catch (e) {}
     render();
-    toastSafe("🏳️ " + shortName(retire === 0 ? p1n : p2n) + " 기권 — " + shortName(p1n) + " " + s1 + " : " + s2 +
-      " " + shortName(p2n) + " · 다음 선수가 맨 위로 올라왔어요");
+    { var _tsfx2 = ""; try { if (typeof tieToastForMatch === "function") _tsfx2 = tieToastForMatch(div, mid); } catch (e) {}   // ⚖️ 조 예선 완료 + 동률이면 함께 알림
+      toastSafe("🏳️ " + shortName(retire === 0 ? p1n : p2n) + " 기권 — " + shortName(p1n) + " " + s1 + " : " + s2 +
+        " " + shortName(p2n) + " · 다음 선수가 맨 위로 올라왔어요" + _tsfx2); }
     if (webhookUrl()) sheetPush([idx], "one", false);
   }
 
