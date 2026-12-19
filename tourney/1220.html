@@ -844,7 +844,7 @@
 
   /* ── 넓은 화면(아이패드 가로·PC): 글자·칸을 키우고 표를 카드 안에 고정 ── */
   @media (min-width: 1000px) {
-    .head-top, .tabs, #modeNotice, #sheetSyncRow, #ttStickyRow, #viewerTip, #adminPinBox { max-width: 1560px !important; }
+    .head-top, .tabs, #modeNotice, #sheetSyncRow, #ttStickyRow, #adminPinBox { max-width: 1560px !important; }
     main { max-width: 1560px; padding: 16px; }
     .title { font-size: 21px; }
     .tab { padding: 11px 6px; font-size: 14px; }
@@ -1394,7 +1394,6 @@
     <button class="mode-btn" id="ttTrimRowBtn" onclick="trimTtRows()">빈 줄 삭제</button>
     <button class="mode-btn" id="ttUndoBtn" onclick="undoTimetable()">↩ 되돌리기</button>
   </div>
-  <div id="viewerTip" class="hidden" style="max-width:1200px;margin:0 auto 8px;font-size:12px;color:var(--sub);font-weight:700;">💡 최신 점수·진행 현황을 보려면 브라우저 새로고침(⟳)을 눌러주세요</div>
   <div id="modeNotice" class="hidden"></div>
   <div class="tabs">
     <button class="tab active" onclick="switchTab('roster', this)">📋 명단·조편성</button>
@@ -1917,9 +1916,6 @@ function applyModeUI() {
     b.classList.toggle("sc", editMode === k && k === "score");
     b.classList.toggle("ad", editMode === k && k === "admin");
   });
-  // 💡 새로고침 안내는 앱 안에서는 자동 반영되므로 보기 전용 링크에서만 보여 준다
-  const vt = document.getElementById("viewerTip");
-  if (vt) vt.classList.toggle("hidden", canScore() || !IS_VIEW_ONLY);
   document.querySelectorAll(".admin-only").forEach(el => el.classList.toggle("hidden", !isAdmin()));
   document.querySelectorAll(".score-only").forEach(el => el.classList.toggle("hidden", !canScore()));
   // 🖼️ 조 편성 JPG — 📋 점수진행에서도 조 편성 현황 머리에서 바로 내려받는다(전체 편집은 기존 버튼 그대로 한 개만)
@@ -2025,7 +2021,7 @@ function switchTab(name, btn) {
    피클 앱 안에서는 저장값(state)이 바뀔 때 앱이 화면을 갱신해 주므로,
    15초마다 화면 전체를 다시 불러오던(location.reload) 타이머를 두지 않는다.
    - 👀 보기 · 📋 점수진행 · 🔒 전체 편집 어느 모드에서도 강제 새로고침 0건
-   - 웹 보기 전용 링크는 저장값이 고정이므로 필요할 때만 브라우저 새로고침(⟳)을 쓴다(안내는 viewerTip)
+   - 웹 보기 전용 링크는 저장값이 고정이므로 필요할 때만 브라우저 새로고침(⟳)을 쓴다
    - 예전 주소(#auto=1)에 남은 값은 읽지도, 새 타이머를 만들지도 않는다 */
 function applyAutoRefresh() {
   // 새 타이머를 만들지 않는다. (아래 초기화 호출부와의 호환을 위해 이름만 남겨 둔 빈 함수)
