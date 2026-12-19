@@ -1532,7 +1532,7 @@
     <div class="card">
       <div class="card-title">급수 선택</div>
       <div class="sub-pills nowrap-row" id="scoreDivPills"></div>
-      <div class="hint">순위 기준: <b>조 2위까지 본선 진출</b> · 동률 시 <b>승수 &gt; 총 득점 &gt; 나이 어린 순(출생연도) &gt; 승자승</b></div>
+      <div class="hint">순위 기준: <b>조 2위까지 본선 진출</b> · 동률 시 <b>승수 &gt; 총 득점 &gt; 승자승 &gt; 나이 어린 순(출생연도)</b></div>
     </div>
     <div id="scoresWrap"></div>
   </section>
@@ -4895,19 +4895,30 @@ function computeStandings(div, gi) {
     if (s1 > s2) { if (stats[m.p1]) stats[m.p1].wins++; if (stats[m.p2]) stats[m.p2].losses++; }
     else if (s2 > s1) { if (stats[m.p2]) stats[m.p2].wins++; if (stats[m.p1]) stats[m.p1].losses++; }
   });
+  // 순위 기준: 승수 > 총 득점 > 승자승 > 나이 어린 순(출생연도)
+  //   승자승 = 승수·총 득점이 똑같은 동률 묶음 안에서의 맞대결 승수.
+  //   2명 동률이면 둘의 맞대결 승자가 1·패자가 0이라 승자가 앞선다.
+  //   3명 이상 동률이면 동률 선수끼리의 맞대결 승수가 많은 사람이 앞선다(같으면 나이 어린 순).
+  const tieKey = s => `${s.wins}|${s.ptsFor}`;
+  const tieGroups = {};
+  Object.values(stats).forEach(s => { (tieGroups[tieKey(s)] = tieGroups[tieKey(s)] || []).push(s.pid); });
+  const h2hWins = {};
+  Object.values(tieGroups).forEach(ids => {
+    if (ids.length < 2) return;
+    ids.forEach(pid => { h2hWins[pid] = 0; });
+    ms.forEach(m => {
+      if (!ids.includes(m.p1) || !ids.includes(m.p2)) return;
+      const s1 = parseInt(m.s1, 10), s2 = parseInt(m.s2, 10);
+      if (isNaN(s1) || isNaN(s2) || s1 === s2) return;
+      h2hWins[s1 > s2 ? m.p1 : m.p2]++;
+    });
+  });
   return Object.values(stats).sort((a, b) => {
     if (b.wins !== a.wins) return b.wins - a.wins;
     if (b.ptsFor !== a.ptsFor) return b.ptsFor - a.ptsFor; // 득점 순
+    const ha = h2hWins[a.pid] || 0, hb = h2hWins[b.pid] || 0;
+    if (hb !== ha) return hb - ha; // 승자승(동률 묶음 안 맞대결 승수)
     if (b.player.birth !== a.player.birth) return b.player.birth - a.player.birth; // 나이 어린 순(출생년도 큰 순)
-    // 승자승
-    const h2h = ms.find(m => (m.p1 === a.pid && m.p2 === b.pid) || (m.p1 === b.pid && m.p2 === a.pid));
-    if (h2h) {
-      const s1 = parseInt(h2h.s1, 10), s2 = parseInt(h2h.s2, 10);
-      if (!isNaN(s1) && !isNaN(s2)) {
-        if (h2h.p1 === a.pid) return s2 - s1;
-        return s1 - s2;
-      }
-    }
     return 0;
   });
 }
