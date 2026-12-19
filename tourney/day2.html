@@ -6244,6 +6244,8 @@ function popClearScore() {
   const p = popIt;
   const wasDone = p.s1 !== "" && p.s2 !== "";   // 지우기 전에 완료(두 점수 다 있음)였는지
   applyMatchScore(p.div, p.matchId, "", "");
+  // 🧹 완료였던 경기가 비워졌으면 구글 시트 점수 칸도 그 경기만 비운다(clear=true)
+  if (wasDone) tmSheetPushMatchSafe(p.div, p.matchId, true);
   popVal = ["", ""];
   popTouched = [false, false];
   popActive = 0;
@@ -6257,6 +6259,15 @@ function popClearScore() {
   renderAll();
 }
 
+// 🗓️ 점수 팝업(입력·수정·초기화)에서 바뀐 점수를 구글 시트 직통으로도 보낸다.
+//    전광판 🏁 경기 종료와 같은 시트 전송 경로(sheetPush)를 쓰며, 시트 주소·함수가 없으면 조용히 넘어간다.
+function tmSheetPushMatchSafe(div, matchId, isClear) {
+  try {
+    if (typeof window.tmSheetPushMatch === "function") return window.tmSheetPushMatch(div, matchId, isClear);
+  } catch (e) {}
+  return null;
+}
+
 function commitPopup() {
   if (!popIt) return;
   const p = popIt;
@@ -6264,7 +6275,10 @@ function commitPopup() {
   const ok = applyMatchScore(p.div, p.matchId, s1, s2);
   closeScoreModal();
   renderAll();
-  if (ok) toast(`${shortName(p.p1n)} ${s1} : ${s2} ${shortName(p.p2n)} · ✓완료`);
+  if (ok) {
+    toast(`${shortName(p.p1n)} ${s1} : ${s2} ${shortName(p.p2n)} · ✓완료`);
+    tmSheetPushMatchSafe(p.div, p.matchId, false);   // 구글 시트에도 바로 반영(수정 포함)
+  }
 }
 
 function closeScoreModal() {
@@ -8700,7 +8714,9 @@ function tmCopyAll() {
   var sbMirror = false;      // 🪞 거울 — 이 기기만 좌우를 뒤집는다(코트 맞은편 선수 확인용 · 모든 모드)
   try { sbMirror = localStorage.getItem(sbMirrorKey) === "1"; } catch (e) { sbMirror = false; }
   var sbCourtKey = "tm_sb_court_" + DAY;   // 새로고침해도 같은 코트로 돌아온다
-  var sbSheetBusy = false;
+  var sbSheetBusy = false;          // 지금 시트로 보내는 중인가(큐에서 한 건씩)
+  var sbSheetQueue = [];            // 보낼 차례를 기다리는 시트 전송들 — 연속 입력·수정도 "busy"로 버리지 않고 차례로 보낸다
+  var SHEET_TIMEOUT_MS = 12000;     // 시트 응답을 12초까지 기다렸다가 없으면 그 전송은 실패로 끝내고 잠금을 푼다
   var sbRaf = 0;
   var sbLastPts = null;      // 15점 도달 안내를 한 번만
   var sbSigPend = null;      // ✍️ 서명 대기 중인 경기 {mid, s1, s2}
@@ -10194,51 +10210,109 @@ function tmCopyAll() {
   function postWebhook(payload) {
     var url = webhookUrl();
     if (!url) return Promise.resolve({ ok: false, code: "no_url" });
-    var body = JSON.stringify(payload);
-    return fetch(url, {
+    var body = "";
+    try { body = JSON.stringify(payload); }
+    catch (e) { return Promise.resolve({ ok: false, code: "payload", msg: String((e && e.message) || e) }); }
+    // ⏱️ AbortController 타임아웃 — fetch가 응답 없이 멈춰도 SHEET_TIMEOUT_MS 뒤에 반드시 끝난다(영구 busy 잠금 방지)
+    var ctl = null;
+    try { if (typeof AbortController !== "undefined") ctl = new AbortController(); } catch (e) { ctl = null; }
+    var timedOut = false, timer = null;
+    var timeoutMsg = (SHEET_TIMEOUT_MS / 1000) + "초 안에 시트 응답이 없어요";
+    var timeoutP = new Promise(function (resolve) {
+      timer = setTimeout(function () {
+        timedOut = true;
+        try { if (ctl) ctl.abort(); } catch (e) {}
+        resolve({ ok: false, code: "timeout", msg: timeoutMsg });
+      }, SHEET_TIMEOUT_MS);
+    });
+    function stopTimer() { if (timer) { clearTimeout(timer); timer = null; } }
+    function withSignal(o) { if (ctl) { try { o.signal = ctl.signal; } catch (e) {} } return o; }
+    var work = fetch(url, withSignal({
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: body,
       redirect: "follow"
-    }).then(function (r) {
+    })).then(function (r) {
+      if (timedOut) return { ok: false, code: "timeout", msg: timeoutMsg };
       return r.text().then(function (t) {
+        if (timedOut) return { ok: false, code: "timeout", msg: timeoutMsg };
         var j = null;
         try { j = JSON.parse(t); } catch (e) {}
         if (j && j.ok === false) return { ok: false, code: j.code || "gs", msg: j.message || "", changed: j.changed };
         return { ok: true, changed: j ? j.changed : null, opaque: false, raw: t };
       });
     }).catch(function () {
+      if (timedOut) return { ok: false, code: "timeout", msg: timeoutMsg };
       // CORS·네트워크로 응답을 못 읽어도 전송은 되는 경우가 많다(결과만 확인 불가)
-      return fetch(url, {
+      return fetch(url, withSignal({
         method: "POST",
         mode: "no-cors",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: body
-      }).then(function () { return { ok: true, opaque: true }; })
-        .catch(function (e2) { return { ok: false, code: "net", msg: String(e2 && e2.message || e2) }; });
+      })).then(function () {
+        if (timedOut) return { ok: false, code: "timeout", msg: timeoutMsg };
+        return { ok: true, opaque: true };
+      }).catch(function (e2) {
+        if (timedOut) return { ok: false, code: "timeout", msg: timeoutMsg };
+        return { ok: false, code: (e2 && e2.name === "AbortError") ? "timeout" : "net", msg: String((e2 && e2.message) || e2) };
+      });
+    });
+    return Promise.race([work, timeoutP]).then(function (r) {
+      stopTimer();
+      return r;
+    }, function (e) {
+      stopTimer();
+      return { ok: false, code: "net", msg: String((e && e.message) || e) };
     });
   }
 
+  // 🧺 시트 전송 큐 — 한 번에 한 건씩 차례로 보낸다.
+  //    · 빠른 연속 입력·수정이 와도 "busy"로 버리지 않고, 앞 전송이 끝나면 이어서 보낸다
+  //    · 페이로드는 보내는 순간의 state로 만들기 때문에, 대기 중에 다시 고친 점수도 최신값으로 나간다
   function sheetPush(idxs, mode, clear) {
     if (!webhookUrl()) return Promise.resolve({ ok: false, code: "no_url" });
-    if (sbSheetBusy) return Promise.resolve({ ok: false, code: "busy" });
-    sbSheetBusy = true;
-    // 🖥️ 전광판에는 시트 반영 상태 문구를 그리지 않는다(하단을 깔끔하게) — 결과는 조용히 버린다
-    return postWebhook(sheetPayload(idxs, mode, clear)).then(function (r) {
-      sbSheetBusy = false;
-      return r;
+    return new Promise(function (resolve) {
+      sbSheetQueue.push({ idxs: (idxs || []).slice(), mode: mode || "one", clear: !!clear, resolve: resolve });
+      sheetPushPump();
     });
+  }
+
+  function sheetPushPump() {
+    if (sbSheetBusy) return;
+    var job = sbSheetQueue.shift();
+    if (!job) return;
+    sbSheetBusy = true;
+    sheetPushRun(job).catch(function () {});   // 안에서 모두 처리하지만, 혹시 새는 오류로 콘솔이 시끄럽지 않게
+  }
+
+  // 한 건을 보내고, 성공·실패·예외와 관계없이 finally에서 반드시 잠금을 풀고 다음 전송을 이어 보낸다
+  async function sheetPushRun(job) {
+    try {
+      var r;
+      try {
+        r = await postWebhook(sheetPayload(job.idxs, job.mode, job.clear));
+      } catch (e) {
+        r = { ok: false, code: "error", msg: String((e && e.message) || e) };
+      }
+      try { job.resolve(r); } catch (e2) {}
+    } finally {
+      sbSheetBusy = false;
+      sheetPushPump();
+    }
   }
 
   // quiet=true 는 전광판 안에서 부를 때 — 알림 없이 조용히 보낸다(설정 안내만 토스트)
   function pushAll(opts) {
     var quiet = !!(opts && opts.quiet);
     if (!webhookUrl()) { toastSafe("먼저 ⚙️ 시트 직통 설정에서 웹앱 주소를 넣어 주세요"); openCfg(); return; }
+    // state.timetable 기준으로 경기가 있는 모든 칸을 보낸다 — 완료·수정된 점수는 clear=false 로 덮어쓴다.
+    // 지운 점수는 popClearScore 가 그 경기 칸만 clear=true 로 따로 지운다.
     var all = [];
     (state.timetable || []).forEach(function (it, i) { if (it && it.matchId) all.push(i); });
     sheetPush(all, "full", false).then(function (r) {
       if (quiet) return;   // 🖥️ 전광판 안: 하단 문구·토스트 없이 조용히
       if (r.ok) toastSafe(r.opaque ? "시트로 보냈어요 (결과 확인 불가)" : ("시트에 반영했어요 · " + (r.changed == null ? "" : r.changed + "칸")));
+      else if (r.code === "timeout") toastSafe("시트 반영 시간 초과 — 잠시 뒤 📤 점수 보내기로 다시 보내 주세요");
       else if (r.code === "busy") toastSafe("지금 시트로 보내는 중이에요");
       else toastSafe("시트 반영 실패 · " + (r.msg || r.code || ""));
     });
@@ -10445,6 +10519,23 @@ function tmCopyAll() {
   window.sbSigBack = sigBack;
   window.sbSigClear = sigClear;
   window.sbSigDone = sigDone;
+  // 🗓️ 메인 점수 팝업(commitPopup·popClearScore)에서도 시트로 바로 보낼 수 있게 —
+  //    matchId(와 div)로 state.timetable의 모든 칸을 찾아 sheetPush(idxs, "one", !!isClear) 로 보낸다.
+  //    isClear=true 면 그 경기 칸의 시트 점수도 비운다(clear=true). 타임테이블에 없는 경기면 보낼 칸이 없어 조용히 넘어간다.
+  window.tmSheetPushMatch = function (div, matchId, isClear) {
+    var dv = String(div == null ? "" : div);
+    var mid = String(matchId == null ? "" : matchId);
+    if (!mid) return Promise.resolve({ ok: false, code: "no_match" });
+    var idxs = [];
+    (state.timetable || []).forEach(function (t, i) {
+      if (!t || t.matchId == null) return;
+      if (String(t.matchId) !== mid) return;
+      if (dv && String(t.div || "") !== dv) return;
+      idxs.push(i);
+    });
+    if (!idxs.length) return Promise.resolve({ ok: false, code: "no_slot" });
+    return sheetPush(idxs, "one", !!isClear);
+  };
   window.tmSheetPushAll = pushAll;          // 📤 점수 보내기 (타임테이블 상단 헤더 버튼 · 전체 편집 전용 — 알림 유지)
   window.sbPushAll = function () { pushAll({ quiet: true }); };   // 📤 점수 보내기 (전광판 안 · 조용히)
   window.sbCfgOpen = openCfg;
