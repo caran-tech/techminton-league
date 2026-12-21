@@ -1080,8 +1080,8 @@ main{max-width:1600px;margin:0 auto;padding:14px 18px 8px}
   /* ---------- 본선: 조별 1·2위(위) → 대진표(가로 100%) → 1~5등(아래) ---------- */
   .brboard{grid-template-columns:minmax(0,1fr);gap:12px}
   .brboard .bh{font-size:16px;margin-bottom:6px}
-  .brboard .sgwrap{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
-  .brboard .sgcard{padding:8px 11px 9px}
+  .brboard .sgwrap{display:flex;flex-wrap:wrap;gap:8px}
+  .brboard .sgcard{flex:0 0 auto;width:auto;max-width:100%;padding:8px 11px 9px}
   .brboard .sgcard .gk{font-size:15px}
   .brboard .sgr{font-size:19px}
   .brboard .sgr span{font-size:14px}
@@ -1090,11 +1090,16 @@ main{max-width:1600px;margin:0 auto;padding:14px 18px 8px}
   .brboard .pr-k{font-size:17px;min-width:30px}
   .brboard .pr-n{font-size:21px}
   .brboard .brwrap{overflow-x:auto;overflow-y:visible;padding:2px 4px 8px}
-  .brboard .br{width:100%;min-width:0;gap:14px}
-  .brboard .brcol{flex:1 1 0;min-width:0;width:auto}
-  .brboard .brcol.champ{flex:.55 1 0;min-width:96px;width:auto}
-  .brboard .br.many .brcol{min-width:110px}
-  .brboard .br.many .brcol.champ{min-width:88px}
+  /* 2026-12-21: 경기 카드는 내용(이름·핸디·점수)에 딱 맞는 폭, 남는 가로 폭은 라운드 사이 간격(연결선)으로 */
+  .brboard .br{width:100%;min-width:max-content;gap:0;justify-content:space-between}
+  .brboard .brcol{flex:0 0 auto;min-width:0;width:var(--brcolw,200px)}
+  .brboard .brcol.champ{flex:0 0 auto;min-width:0;width:var(--brchampw,120px)}
+  /* 내용 폭 측정용(JS 가 잠깐 붙였다 뗀다) */
+  .brboard .br.brmeas .brcol{width:max-content!important}
+  .brboard .br.brmeas .brcol.champ{min-width:0!important}
+  .brboard .br.brmeas .brcol h4{white-space:nowrap}
+  .brboard .br.brmeas .brm .s{width:auto}
+  .brboard .br.brmeas .brm .s .n{flex:none;overflow:visible;text-overflow:clip}
   .brboard .brcol h4{font-size:19px;margin-bottom:8px}
   .brboard .brbody>.brm{margin:5px 0}
   .brboard .brm{border-radius:12px}
@@ -1142,7 +1147,7 @@ main{max-width:1600px;margin:0 auto;padding:14px 18px 8px}
 
   /* 본선: 대진표 */
   .brboard .bh{font-size:18px;margin-bottom:8px}
-  .brboard .sgwrap{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+  .brboard .sgwrap{gap:10px}
   .brboard .sgcard{padding:9px 13px 10px}
   .brboard .sgcard .gk{font-size:17px}
   .brboard .sgr{font-size:22px}
@@ -1151,8 +1156,8 @@ main{max-width:1600px;margin:0 auto;padding:14px 18px 8px}
   .brboard .pr{padding:10px 12px;gap:6px}
   .brboard .pr-k{font-size:18px;min-width:32px}
   .brboard .pr-n{font-size:22px}
-  .brboard .br{gap:18px}
-  .brboard .brcol.champ{flex:.5 1 0;min-width:120px}
+  .brboard .br{gap:0}
+  .brboard .brcol.champ{flex:0 0 auto;width:var(--brchampw,140px)}
   .brboard .brcol h4{font-size:23px;margin-bottom:10px}
   .brboard .brbody>.brm{margin:6px 0}
   .brboard .brm .s{padding:12px 14px;gap:8px}
@@ -4707,12 +4712,43 @@ function renderBracketBoard(){
 /* ---------- 본선 대진표 연결선 (구글 시트 대진표처럼 직각 브래킷 선) ----------
    각 경기 카드의 오른쪽 중앙 → 가로선, 두 카드 사이 세로선, 그 중앙 → 다음 라운드 카드 왼쪽 중앙
    실제 카드 위치를 재서 SVG 로 그리므로 라운드 수·화면 폭·세로/가로 어디서든 짝에 정확히 붙는다. */
+/* 2026-12-21: 대진표 카드(칸) 폭을 실제 내용에 딱 맞추고, 남는 폭은 justify-content:space-between 이
+   라운드 사이 간격으로 보내 연결선이 길게 보이게 한다. 760px 미만(폰)에서는 기존 고정 폭 유지. */
+function fitBracketCols(br){
+  if (!br) return;
+  var isWide = window.matchMedia && window.matchMedia('(min-width:760px)').matches;
+  br.classList.remove('brmeas');
+  if (!isWide){
+    br.style.removeProperty('--brcolw');
+    br.style.removeProperty('--brchampw');
+    return;
+  }
+  var cols = Array.prototype.filter.call(br.children, function(c){ return c.classList && c.classList.contains('brcol'); });
+  if (!cols.length) return;
+  br.style.removeProperty('--brcolw'); br.style.removeProperty('--brchampw');
+  br.classList.add('brmeas');
+  var maxW = 0, champW = 0;
+  cols.forEach(function(c){
+    var w = c.getBoundingClientRect().width;
+    if (c.classList.contains('champ')) champW = Math.max(champW, w);
+    else maxW = Math.max(maxW, w);
+  });
+  br.classList.remove('brmeas');
+  var wide = window.innerWidth >= 1024;
+  var minW = wide ? 180 : 140, maxWCap = wide ? 300 : 250;
+  var chMin = wide ? 110 : 90, chMax = wide ? 190 : 150;
+  var colW = Math.max(minW, Math.min(maxWCap, Math.ceil(maxW)));
+  var chW = Math.max(chMin, Math.min(chMax, Math.ceil(champW || 0)));
+  br.style.setProperty('--brcolw', colW + 'px');
+  br.style.setProperty('--brchampw', chW + 'px');
+}
 function drawBracketLines(){
   var br = document.querySelector('#scr-board .brboard .br');
   if (!br) return;
   var old = br.querySelector(':scope > svg.brlines');
   if (old) old.parentNode.removeChild(old);
   if (typeof state === 'undefined' || !state || !state.bracket || !state.bracket.rounds) return;
+  fitBracketCols(br);
   var cols = [], champCol = null;
   Array.prototype.forEach.call(br.children, function(c){
     if (!c.classList || !c.classList.contains('brcol')) return;
