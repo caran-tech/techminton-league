@@ -1028,6 +1028,119 @@ main{max-width:1600px;margin:0 auto;padding:14px 18px 8px}
     .top-act{gap:4px}
     #btnSb{padding:0 5px}
   }
+
+/* =====================================================================
+   2026-12-21: 아이패드·태블릿 예선 리그표·본선 대진표 확대 및 여백 제거
+   - 760px 이상: 예선 교차표·순위표가 가로를 꽉 채우고 글씨·셀·행을 키운다
+   - 760~1023px(아이패드 세로): 본선 보드의 좌우 패널을 위·아래로 펼쳐 대진표가 전체 폭을 쓴다
+   - 1024px 이상(아이패드 가로): 좌우 패널은 컴팩트하게 두고 가운데 대진표가 100% 꽉 채운다
+   ===================================================================== */
+@media (min-width:760px){
+  /* ---------- 예선: 교차표 ---------- */
+  .boardrow{gap:14px;width:100%}
+  .boardrow .mxwrap{flex:1.3 1 0;min-width:0;overflow-x:auto;overflow-y:visible;padding-bottom:3px}
+  .boardrow .mx{width:100%;min-width:0;font-size:16px}
+  .boardrow .mx thead th{font-size:14.5px;padding:5px 2px;max-width:none}
+  .boardrow .mx thead th .v{max-height:78px}
+  .boardrow .mx tbody th{font-size:16.5px;padding:6px 8px;max-width:none}
+  .boardrow .mx tbody th .gb{font-size:13px;padding:1px 4px}
+  .boardrow .mx td{width:56px;height:50px;font-size:16px}
+  .boardrow .mx td.ser{width:70px;padding:3px 2px}
+  .boardrow .mx td.ser .sg{font-size:12.5px;margin:1.5px 2px;padding:2px 0}
+  .boardrow .mx td.ser .sg em{font-size:10.5px}
+  /* ---------- 예선: 순위표 (470px 제한 해제, 이름·승패득실·득점 비율 고정) ---------- */
+  .boardrow .rkbox{flex:1 1 0;min-width:0;max-width:none}
+  .boardrow.kdk .rkbox{flex:1 1 0}
+  .boardrow .rk-top{margin-bottom:6px}
+  .boardrow .rk-h{font-size:14.5px}
+  .boardrow .tgtbadge{font-size:13.5px;padding:2px 7px}
+  .boardrow .rkt{table-layout:fixed;width:100%;font-size:17px}
+  .boardrow .rkt th{font-size:13.5px;padding:0 2px 8px}
+  .boardrow .rkt th:first-child{font-size:12.5px;letter-spacing:0}
+  .boardrow .rkt td{padding:11px 2px}
+  .boardrow .rkt td.nm{font-size:17px;max-width:none}
+  .boardrow .rkt th.l,.boardrow .rkt td.nm{padding-left:8px}
+  .boardrow .rkt td.nm .gb{font-size:13.5px;padding:1px 5px}
+  .boardrow .rkt td.pos{width:auto;font-size:20px}
+  .boardrow .rkt th:nth-child(1){width:9%}
+  .boardrow .rkt th:nth-child(2){width:39%}
+  .boardrow .rkt th:nth-child(3),.boardrow .rkt th:nth-child(4){width:9%}
+  .boardrow .rkt th:nth-child(5){width:17%}
+  .boardrow .rkt th:nth-child(6){width:17%}
+  .boardrow .rkt .empty{font-size:16px;padding:16px 6px}
+
+  /* ---------- 본선: 대진표 ---------- */
+  .brboard .brwrap{overflow-x:auto;overflow-y:visible;padding:2px 4px 8px}
+  .brboard .br{width:100%;min-width:0;gap:10px}
+  .brboard .brcol{flex:1 1 0;min-width:0;width:auto}
+  .brboard .brcol.champ{flex:.72 1 0;min-width:96px;width:auto}
+  .brboard .br.many .brcol{min-width:124px}
+  .brboard .br.many .brcol.champ{min-width:90px}
+  .brboard .brcol h4{font-size:16px;margin-bottom:8px}
+  .brboard .brbody{gap:10px}
+  .brboard .brm{border-radius:12px}
+  .brboard .brm .s{padding:9px 11px;gap:7px}
+  .brboard .brm .s .n{font-size:17px}
+  .brboard .brm .s .p{min-width:28px;height:28px;font-size:16.5px;border-radius:6px;padding:0 5px}
+  .brboard .brm .s .hc{font-size:12.5px;padding:1px 5px}
+  .brboard .brm .s .ck{font-size:11.5px}
+  .brboard .champbox{min-height:76px;padding:12px 8px;font-size:18px;border-radius:12px}
+  .brboard .thirdbar{max-width:440px}
+  .brboard .brm.third .thirdhead{font-size:13.5px;padding:6px 10px 0}
+}
+/* 아이패드 세로(760~1023px): 본선 보드 좌우 패널을 위·아래로 펼쳐 대진표가 전체 폭을 쓴다 */
+@media (min-width:760px) and (max-width:1023px){
+  .brboard{grid-template-columns:minmax(0,1fr);gap:12px}
+  .brboard .sgwrap{grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:7px}
+  .brboard .places{grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}
+  .brboard .bh{font-size:14.5px;margin-bottom:8px}
+  .brboard .pr{padding:9px 11px}
+  .brboard .pr-k{font-size:15px}
+  .brboard .pr-n{font-size:16px}
+  .brboard .sgcard{padding:7px 10px 8px}
+  .brboard .sgcard .gk{font-size:13.5px}
+  .brboard .sgr{font-size:15px}
+}
+/* 아이패드 가로(>=1024px): 좌우 패널은 컴팩트, 가운데 대진표·리그표를 더 크게 */
+@media (min-width:1024px){
+  .brboard{grid-template-columns:148px minmax(0,1fr) 148px;align-items:start;gap:12px}
+  .brboard .br{width:100%;min-width:0;gap:12px}
+  .brboard .brcol{flex:1 1 0;min-width:0;width:auto}
+  .brboard .brcol.champ{flex:.72 1 0;min-width:104px;width:auto}
+  .brboard .br.many .brcol{min-width:132px}
+  .brboard .br.many .brcol.champ{min-width:96px}
+  .brboard .brcol h4{font-size:18px;margin-bottom:10px}
+  .brboard .brbody{gap:12px}
+  .brboard .brm .s{padding:11px 13px;gap:8px}
+  .brboard .brm .s .n{font-size:19px}
+  .brboard .brm .s .p{min-width:32px;height:32px;font-size:18px;padding:0 6px}
+  .brboard .brm .s .hc{font-size:13.5px;padding:1px 5px}
+  .brboard .brm .s .ck{font-size:12px}
+  .brboard .champbox{min-height:90px;padding:14px 8px;font-size:21px}
+
+  .boardrow .mx{font-size:17px}
+  .boardrow .mx thead th{font-size:15.5px}
+  .boardrow .mx thead th .v{max-height:86px}
+  .boardrow .mx tbody th{font-size:18px;padding:8px 10px}
+  .boardrow .mx tbody th .gb{font-size:14px}
+  .boardrow .mx td{width:64px;height:58px;font-size:17.5px}
+  .boardrow .mx td.ser{width:80px}
+  .boardrow .mx td.ser .sg{font-size:14px}
+  .boardrow .rk-h{font-size:15.5px}
+  .boardrow .rkt{font-size:18.5px}
+  .boardrow .rkt th{font-size:15px;padding:0 2px 9px}
+  .boardrow .rkt th:first-child{font-size:13.5px;letter-spacing:0}
+  .boardrow .rkt td{padding:13px 3px}
+  .boardrow .rkt td.nm{font-size:18.5px;padding-left:10px}
+  .boardrow .rkt th.l{padding-left:10px}
+  .boardrow .rkt td.nm .gb{font-size:15px}
+  .boardrow .rkt td.pos{font-size:22px}
+  .boardrow .rkt th:nth-child(1){width:8%}
+  .boardrow .rkt th:nth-child(2){width:33%}
+  .boardrow .rkt th:nth-child(3),.boardrow .rkt th:nth-child(4){width:12%}
+  .boardrow .rkt th:nth-child(5){width:18%}
+  .boardrow .rkt th:nth-child(6){width:17%}
+}
 </style>
 </head>
 <body>
@@ -4560,7 +4673,7 @@ function renderBracketBoard(){
   var champ = winnerOf(bracketFinal());
   var champCol = '<div class="brcol champ"><h4>우승</h4><div class="brbody">'+
     '<div class="champbox'+(champ?' won':'')+'">'+(champ?esc(entryName(champ)):'')+'</div></div></div>';
-  return '<div class="brwrap"><div class="br">'+cols+champCol+'</div></div>'+
+  return '<div class="brwrap"><div class="br'+(br.rounds.length>=4?' many':'')+'">'+cols+champCol+'</div></div>'+
     '<p class="brhint">↔ 옆으로 밀면 다음 라운드·우승이 보입니다</p>';
 }
 
