@@ -1048,8 +1048,8 @@ main{max-width:1600px;margin:0 auto;padding:14px 18px 8px}
    ===================================================================== */
 @media (min-width:760px){
   /* ---------- 예선: 교차표 (빈 공간 제거 + 가로 헤더 + 이름 확대) ---------- */
-  .boardrow{gap:12px;width:100%;align-items:stretch}
-  .boardrow .mxwrap{flex:1.15 1 0;min-width:0;overflow-x:auto;overflow-y:visible;padding-bottom:3px;display:flex}
+  .boardrow{gap:22px;width:100%;align-items:stretch}
+  .boardrow .mxwrap{flex:1 1 auto;min-width:0;overflow-x:auto;overflow-y:visible;padding-bottom:3px;display:flex}
   .boardrow .mx{width:100%;min-width:0;align-self:flex-start;font-size:20px}
   .boardrow .mx thead th{font-size:19px;font-weight:800;line-height:1.15;padding:5px 1px 6px;max-width:none;overflow:visible;color:var(--ink);letter-spacing:-.02em;vertical-align:middle}
   .boardrow .mx thead th:first-child{width:1%;padding:0}
@@ -1061,24 +1061,29 @@ main{max-width:1600px;margin:0 auto;padding:14px 18px 8px}
   .boardrow .mx td.ser .sg{font-size:15px;margin:2px 1px;padding:2px 0}
   .boardrow .mx td.ser .sg em{font-size:12px}
   /* ---------- 예선: 순위표 ---------- */
-  .boardrow .rkbox{flex:1 1 0;min-width:0;max-width:none}
+  /* 2026-12-21: 순위표는 내용 폭 고정(숫자 열이 늘어나지 않게), 남는 폭은 교차표가 갖고 두 표 사이 여백은 gap·padding으로 확보 */
+  .boardrow .rkbox{flex:0 0 auto;min-width:0;max-width:none}
   .boardrow.kdk .rkbox{flex:1 1 0}
-  /* 2026-12-21: 교차표와 순위표 사이 세로 경계선 */
-  .boardrow:not(.kdk) .rkbox{border-left:2px solid var(--rkdiv);padding-left:6px}
+  /* 2026-12-21: 교차표와 순위표 사이 세로 경계선 — 좌우로 시원하게 띄운다 */
+  .boardrow:not(.kdk) .rkbox{border-left:2px solid var(--rkdiv);padding-left:18px}
   .boardrow .rk-top{margin-bottom:6px}
   .boardrow .rk-h{font-size:15px}
   .boardrow .tgtbadge{font-size:14px;padding:2px 7px}
-  /* 2026-12-21: 선수명 열은 내용 폭에 맞추고, 남는 폭은 승·패·득실·득점에 균등 배분 (선수명 옆 빈 공간 제거) */
-  .boardrow .rkt{table-layout:auto;width:100%;font-size:20px}
+  /* 2026-12-21: 선수명 열은 내용 폭에 맞추고 순위표 전체는 내용 폭(남는 폭은 교차표에게) */
+  .boardrow .rkt{table-layout:auto;width:auto;font-size:20px}
   .boardrow .rkt th{font-size:14px;padding:0 1px 7px}
-  .boardrow .rkt th:first-child{font-size:12.5px;letter-spacing:0}
+  .boardrow .rkt th:first-child{font-size:12.5px;letter-spacing:0;padding-left:0;padding-right:0}
   .boardrow .rkt td{padding:8px 1px}
   .boardrow .rkt td.nm{font-size:22px;max-width:none;padding-left:4px;padding-right:3px;letter-spacing:-.02em;white-space:nowrap;overflow:visible;text-overflow:clip}
   .boardrow .rkt th.l,.boardrow .rkt td.nm{padding-left:4px}
   .boardrow .rkt td.nm .gb{font-size:14.5px;padding:1px 4px;margin-left:3px}
-  .boardrow .rkt td.pos{width:auto;font-size:23px}
+  .boardrow .rkt td.pos{width:auto;font-size:23px;padding-left:0;padding-right:0}
   .boardrow .rkt th:nth-child(1),.boardrow .rkt th:nth-child(2){width:1%;white-space:nowrap}
-  .boardrow .rkt th:nth-child(n+3){width:auto}
+  /* 2026-12-21: 승·패·득실·득점 4개 열은 모두 같은 고정 폭 — 숫자가 촘촘하고 가지런하게 */
+  .boardrow .rkt th:nth-child(n+3),.boardrow .rkt td:nth-child(n+3){width:42px;min-width:42px;padding-left:0;padding-right:0;text-align:center}
+  /* KDK(개인 순위만)는 기존처럼 순위표가 가로를 채운다 */
+  .boardrow.kdk .rkt{width:100%}
+  .boardrow.kdk .rkt th:nth-child(n+3),.boardrow.kdk .rkt td:nth-child(n+3){width:auto;min-width:0}
   .boardrow .rkt .empty{font-size:19px;padding:16px 6px}
   /* 조별 등수 카드 */
   .podium4{gap:8px;margin-top:10px}
@@ -1130,11 +1135,30 @@ main{max-width:1600px;margin:0 auto;padding:14px 18px 8px}
   .brboard .thirdbar{max-width:none}
   .brboard .brm.third .thirdhead{font-size:15px;padding:6px 10px 0}
 }
+/* 아이패드 세로 820~1023px: 경계선 좌우 여백을 한 단계 더 넓힌다 */
+@media (min-width:820px) and (max-width:1023px){
+  .boardrow{gap:30px}
+  .boardrow:not(.kdk) .rkbox{padding-left:24px}
+}
+/* 좁은 태블릿 세로 760~819px: 4명 조도 화면 안에 넉넉히 들어가도록 한 단계 작게 */
+@media (min-width:760px) and (max-width:819px){
+  #scr-board .sec.grp{padding-left:6px;padding-right:6px}
+  .boardrow{gap:26px}
+  .boardrow .mx{font-size:19px}
+  .boardrow .mx thead th{font-size:18px}
+  .boardrow .mx tbody th{font-size:21px;padding:7px 2px 7px 2px}
+  .boardrow .mx td{height:52px}
+  .boardrow .mx tbody th .gb{font-size:13.5px;padding:1px 2px;margin-left:2px}
+  .boardrow .rkt td.nm{font-size:21px;padding-left:2px;padding-right:2px}
+  .boardrow .rkt td.nm .gb{font-size:13.5px;padding:1px 2px;margin-left:2px}
+  .boardrow .rkt td.pos{font-size:22px}
+  .boardrow:not(.kdk) .rkbox{padding-left:18px}
+}
 /* 아이패드 가로(>=1024px): 이름 폰트를 더 크게(28~30px급), 여백은 컴팩트하게 */
 @media (min-width:1024px){
   /* 예선: 교차표 */
-  .boardrow{gap:16px}
-  .boardrow .mxwrap{flex:1.18 1 0}
+  .boardrow{gap:28px}
+  .boardrow .mxwrap{flex:1 1 auto}
   .boardrow .mx{font-size:26px}
   .boardrow .mx thead th{font-size:25px;padding:7px 2px 8px}
   .boardrow .mx th:first-child{width:1%}
@@ -1150,14 +1174,16 @@ main{max-width:1600px;margin:0 auto;padding:14px 18px 8px}
   .boardrow .rkt th{font-size:17px;padding:0 2px 8px}
   .boardrow .rkt th:first-child{font-size:15px;letter-spacing:0}
   .boardrow .rkt td{padding:11px 2px}
-  .boardrow:not(.kdk) .rkbox{padding-left:18px}
+  .boardrow:not(.kdk) .rkbox{padding-left:22px}
   .boardrow .rkt th{padding:0 3px 8px}
   .boardrow .rkt td{padding:11px 3px}
-  .boardrow .rkt td.nm{font-size:28px;padding-left:9px;padding-right:14px}
+  .boardrow .rkt td.nm{font-size:28px;padding-left:9px;padding-right:8px}
   .boardrow .rkt th.l{padding-left:9px}
   .boardrow .rkt td.nm .gb{font-size:17px;padding:1px 6px;margin-left:4px}
-  .boardrow .rkt td.pos{font-size:28px}
+  .boardrow .rkt td.pos{font-size:28px;padding-left:0;padding-right:0}
   .boardrow .rkt th:nth-child(1),.boardrow .rkt th:nth-child(2){width:1%}
+  .boardrow .rkt th:nth-child(n+3),.boardrow .rkt td:nth-child(n+3){width:52px;min-width:52px;padding-left:0;padding-right:0;text-align:center}
+  .boardrow.kdk .rkt th:nth-child(n+3),.boardrow.kdk .rkt td:nth-child(n+3){width:auto;min-width:0}
   .boardrow .rkt .empty{font-size:22px}
   .p4 .r{font-size:16px}
   .p4 .n{font-size:24px}
@@ -1183,6 +1209,11 @@ main{max-width:1600px;margin:0 auto;padding:14px 18px 8px}
   .brboard .brm .s .ck{font-size:16px}
   .brboard .champbox{min-height:110px;padding:16px 10px;font-size:34px}
   .brboard .brm.third .thirdhead{font-size:17px}
+}
+/* 아이패드 가로 넓은 화면(>=1160px): 교차표와 순위표 사이를 더 시원하게 */
+@media (min-width:1160px){
+  .boardrow{gap:42px}
+  .boardrow:not(.kdk) .rkbox{padding-left:30px}
 }
 /* 본선 대진표 연결선 (직각 브래킷) */
 .brlines{pointer-events:none}
