@@ -26,6 +26,8 @@
   --blue:#2a5aa8; --blue-soft:#e5ecf8;
   --shadow:0 1px 2px rgba(13,33,26,.05),0 10px 26px -18px rgba(13,33,26,.35);
   --dg:#13251d;
+  --rkdiv:color-mix(in srgb,var(--court) 45%,var(--line2));
+  --brmbd:color-mix(in srgb,var(--court) 42%,var(--line2));
   --r:15px; --r2:11px;
   --tabh:64px;
 }
@@ -40,7 +42,9 @@
     --red:#e2776a; --red-soft:#33201c;
     --blue:#8fb2ea; --blue-soft:#16233a;
     --dg:#050c08;
-    --shadow:0 1px 2px rgba(0,0,0,.35);
+    --rkdiv:color-mix(in srgb,var(--court) 45%,var(--line2));
+    --brmbd:color-mix(in srgb,var(--court) 42%,var(--line2));
+      --shadow:0 1px 2px rgba(0,0,0,.35);
   }
 }
 *,*::before,*::after{box-sizing:border-box}
@@ -1054,22 +1058,22 @@ main{max-width:1600px;margin:0 auto;padding:14px 18px 8px}
   /* ---------- 예선: 순위표 ---------- */
   .boardrow .rkbox{flex:1 1 0;min-width:0;max-width:none}
   .boardrow.kdk .rkbox{flex:1 1 0}
+  /* 2026-12-21: 교차표와 순위표 사이 세로 경계선 */
+  .boardrow:not(.kdk) .rkbox{border-left:2px solid var(--rkdiv);padding-left:6px}
   .boardrow .rk-top{margin-bottom:6px}
   .boardrow .rk-h{font-size:15px}
   .boardrow .tgtbadge{font-size:14px;padding:2px 7px}
-  .boardrow .rkt{table-layout:fixed;width:100%;font-size:20px}
+  /* 2026-12-21: 선수명 열은 내용 폭에 맞추고, 남는 폭은 승·패·득실·득점에 균등 배분 (선수명 옆 빈 공간 제거) */
+  .boardrow .rkt{table-layout:auto;width:100%;font-size:20px}
   .boardrow .rkt th{font-size:14px;padding:0 1px 7px}
   .boardrow .rkt th:first-child{font-size:12.5px;letter-spacing:0}
   .boardrow .rkt td{padding:8px 1px}
-  .boardrow .rkt td.nm{font-size:22px;max-width:none;padding-left:6px;letter-spacing:-.02em}
-  .boardrow .rkt th.l,.boardrow .rkt td.nm{padding-left:6px}
+  .boardrow .rkt td.nm{font-size:22px;max-width:none;padding-left:4px;padding-right:3px;letter-spacing:-.02em;white-space:nowrap;overflow:visible;text-overflow:clip}
+  .boardrow .rkt th.l,.boardrow .rkt td.nm{padding-left:4px}
   .boardrow .rkt td.nm .gb{font-size:14.5px;padding:1px 4px;margin-left:3px}
   .boardrow .rkt td.pos{width:auto;font-size:23px}
-  .boardrow .rkt th:nth-child(1){width:9%}
-  .boardrow .rkt th:nth-child(2){width:42%}
-  .boardrow .rkt th:nth-child(3),.boardrow .rkt th:nth-child(4){width:8%}
-  .boardrow .rkt th:nth-child(5){width:17%}
-  .boardrow .rkt th:nth-child(6){width:16%}
+  .boardrow .rkt th:nth-child(1),.boardrow .rkt th:nth-child(2){width:1%;white-space:nowrap}
+  .boardrow .rkt th:nth-child(n+3){width:auto}
   .boardrow .rkt .empty{font-size:19px;padding:16px 6px}
   /* 조별 등수 카드 */
   .podium4{gap:8px;margin-top:10px}
@@ -1091,19 +1095,28 @@ main{max-width:1600px;margin:0 auto;padding:14px 18px 8px}
   .brboard .pr-n{font-size:21px}
   .brboard .brwrap{overflow-x:auto;overflow-y:visible;padding:2px 4px 8px}
   /* 2026-12-21: 경기 카드는 내용(이름·핸디·점수)에 딱 맞는 폭, 남는 가로 폭은 라운드 사이 간격(연결선)으로 */
-  .brboard .br{width:100%;min-width:max-content;gap:0;justify-content:space-between}
+  /* 2026-12-21: 라운드 사이 간격은 JS 가 --brgap 으로 정한다(상한을 둬 4강처럼 칸이 적을 때 늘어나지 않고 왼쪽 정렬·오른쪽 비움) */
+  .brboard .br{position:relative;width:100%;min-width:max-content;gap:var(--brgap,16px);justify-content:flex-start;align-items:flex-start}
   .brboard .brcol{flex:0 0 auto;min-width:0;width:var(--brcolw,200px)}
   .brboard .brcol.champ{flex:0 0 auto;min-width:0;width:var(--brchampw,120px)}
   /* 내용 폭 측정용(JS 가 잠깐 붙였다 뗀다) */
   .brboard .br.brmeas .brcol{width:max-content!important}
   .brboard .br.brmeas .brcol.champ{min-width:0!important}
   .brboard .br.brmeas .brcol h4{white-space:nowrap}
-  .brboard .br.brmeas .brm .s{width:auto}
+  .brboard .br.brmeas .brbody{position:static!important;height:auto!important;display:block!important}
+  .brboard .br.brmeas .brbody>.brm{display:flex!important;flex-direction:column;gap:8px}
+  .brboard .br.brmeas .brbody>.brm>.s{position:static!important;width:max-content!important;height:auto!important}
   .brboard .br.brmeas .brm .s .n{flex:none;overflow:visible;text-overflow:clip}
   .brboard .brcol h4{font-size:19px;margin-bottom:8px}
-  .brboard .brbody>.brm{margin:5px 0}
-  .brboard .brm{border-radius:12px}
-  .brboard .brm .s{padding:9px 10px;gap:6px}
+  /* 2026-12-21: 구글 시트 대진표형 — 선수 한 명(.s)이 독립된 1칸 박스(위아래 간격을 띄움).
+     박스 세로 위치는 JS(layoutBracket)가 '다음 라운드 칸 = 먹여 준 두 선수 박스의 가운데'로 잡는다. */
+  .brboard .brbody{position:relative;height:var(--brH,auto);flex:0 0 auto;display:block}
+  .brboard .brcol.champ .brbody{display:flex;align-items:center;justify-content:center}
+  .brboard .brbody>.brm{display:contents}
+  .brboard .brbody>.brm>.s{position:absolute;left:0;width:100%;height:48px;background:var(--surface-2);border-radius:12px;box-shadow:inset 0 0 0 2px var(--brmbd);overflow:hidden}
+  .brboard .brbody>.brm>.s + .s{border-top:0}
+  .brboard .brbody>.brm>.s.win{background:var(--court-soft)}
+  .brboard .brbody>.brm>.s.sel{background:var(--gold-soft);box-shadow:inset 0 0 0 2px var(--gold)}
   .brboard .brm .s .n{font-size:24px}
   .brboard .brm .s .p{min-width:34px;height:34px;font-size:22px;border-radius:7px;padding:0 5px}
   .brboard .brm .s .hc{font-size:15px;padding:1px 5px}
@@ -1132,15 +1145,14 @@ main{max-width:1600px;margin:0 auto;padding:14px 18px 8px}
   .boardrow .rkt th{font-size:17px;padding:0 2px 8px}
   .boardrow .rkt th:first-child{font-size:15px;letter-spacing:0}
   .boardrow .rkt td{padding:11px 2px}
-  .boardrow .rkt td.nm{font-size:28px;padding-left:9px}
+  .boardrow:not(.kdk) .rkbox{padding-left:18px}
+  .boardrow .rkt th{padding:0 3px 8px}
+  .boardrow .rkt td{padding:11px 3px}
+  .boardrow .rkt td.nm{font-size:28px;padding-left:9px;padding-right:14px}
   .boardrow .rkt th.l{padding-left:9px}
   .boardrow .rkt td.nm .gb{font-size:17px;padding:1px 6px;margin-left:4px}
   .boardrow .rkt td.pos{font-size:28px}
-  .boardrow .rkt th:nth-child(1){width:9%}
-  .boardrow .rkt th:nth-child(2){width:38%}
-  .boardrow .rkt th:nth-child(3),.boardrow .rkt th:nth-child(4){width:9%}
-  .boardrow .rkt th:nth-child(5){width:17%}
-  .boardrow .rkt th:nth-child(6){width:16%}
+  .boardrow .rkt th:nth-child(1),.boardrow .rkt th:nth-child(2){width:1%}
   .boardrow .rkt .empty{font-size:22px}
   .p4 .r{font-size:16px}
   .p4 .n{font-size:24px}
@@ -1156,11 +1168,10 @@ main{max-width:1600px;margin:0 auto;padding:14px 18px 8px}
   .brboard .pr{padding:10px 12px;gap:6px}
   .brboard .pr-k{font-size:18px;min-width:32px}
   .brboard .pr-n{font-size:22px}
-  .brboard .br{gap:0}
+  .brboard .br{gap:var(--brgap,16px)}
   .brboard .brcol.champ{flex:0 0 auto;width:var(--brchampw,140px)}
   .brboard .brcol h4{font-size:23px;margin-bottom:10px}
-  .brboard .brbody>.brm{margin:6px 0}
-  .brboard .brm .s{padding:12px 14px;gap:8px}
+  .brboard .brbody>.brm>.s{height:58px;padding:8px 14px;gap:8px}
   .brboard .brm .s .n{font-size:29px}
   .brboard .brm .s .p{min-width:42px;height:42px;font-size:26px;padding:0 6px;border-radius:8px}
   .brboard .brm .s .hc{font-size:18px;padding:1px 6px}
@@ -4721,11 +4732,13 @@ function fitBracketCols(br){
   if (!isWide){
     br.style.removeProperty('--brcolw');
     br.style.removeProperty('--brchampw');
+    br.style.removeProperty('--brgap');
+    layoutBracket(br);
     return;
   }
   var cols = Array.prototype.filter.call(br.children, function(c){ return c.classList && c.classList.contains('brcol'); });
   if (!cols.length) return;
-  br.style.removeProperty('--brcolw'); br.style.removeProperty('--brchampw');
+  br.style.removeProperty('--brcolw'); br.style.removeProperty('--brchampw'); br.style.removeProperty('--brgap');
   br.classList.add('brmeas');
   var maxW = 0, champW = 0;
   cols.forEach(function(c){
@@ -4741,6 +4754,77 @@ function fitBracketCols(br){
   var chW = Math.max(chMin, Math.min(chMax, Math.ceil(champW || 0)));
   br.style.setProperty('--brcolw', colW + 'px');
   br.style.setProperty('--brchampw', chW + 'px');
+  /* 2026-12-21: 라운드 사이 커넥터 간격 — 남는 폭을 다 쓰지 않고 상한(가로 134px·세로 100px)을 둔다.
+     4강처럼 라운드가 적으면 왼쪽 정렬로 두고 오른쪽을 비워 둔다. */
+  var totalW = 0;
+  cols.forEach(function(c){ totalW += c.classList.contains('champ') ? chW : colW; });
+  var gaps = Math.max(1, cols.length - 1);
+  var avail = br.clientWidth;
+  var gapCap = wide ? 134 : 100;
+  var gap = Math.floor((avail - totalW) / gaps);
+  if (!isFinite(gap) || gap < 12) gap = 12;
+  if (gap > gapCap) gap = gapCap;
+  br.style.setProperty('--brgap', gap + 'px');
+}
+/* 2026-12-21: 구글 시트 대진표형 배치(>=760px).
+   - 1라운드: 선수 박스(.s)를 위아래 간격(gapIn)을 두고 한 쌍씩, 쌍과 쌍 사이(gapOut)는 더 넓게 배치
+   - 다음 라운드 칸: 그 칸을 먹여 준 이전 라운드 경기의 두 선수 박스 가운데 높이에 놓는다
+     (그래서 사다리 선이 ─┐ / ─┘ 대칭으로 만나 다음 선수 칸 가운데로 곧게 이어진다) */
+function layoutBracket(br){
+  if (!br) return;
+  var isWide = window.matchMedia && window.matchMedia('(min-width:760px)').matches;
+  var cols = Array.prototype.filter.call(br.children, function(c){ return c.classList && c.classList.contains('brcol'); });
+  if (!isWide || !cols.length || typeof state === 'undefined' || !state || !state.bracket || !state.bracket.rounds){
+    br.classList.remove('brlaid');
+    br.style.removeProperty('--brH');
+    Array.prototype.forEach.call(br.querySelectorAll('.brm .s'), function(s){ s.style.removeProperty('top'); });
+    return;
+  }
+  var rounds = state.bracket.rounds;
+  var playCols = cols.filter(function(c){ return !c.classList.contains('champ'); });
+  if (!playCols.length) return;
+  var wide = window.innerWidth >= 1024;
+  var gapIn = wide ? 24 : 18, gapOut = wide ? 44 : 34;
+  var firstS = playCols[0].querySelector('.brm .s');
+  var slotH = firstS ? Math.round(firstS.getBoundingClientRect().height) : 0;
+  if (!slotH || slotH < 20) slotH = wide ? 58 : 48;
+  var stride = 2 * slotH + gapIn + gapOut;
+  var m0 = (rounds[0] && rounds[0].matches) ? rounds[0].matches.length : 0;
+  if (!m0) return;
+  var H = (m0 - 1) * stride + 2 * slotH + gapIn;
+  var centers = [];
+  for (var ri = 0; ri < rounds.length; ri++){
+    var ms = (rounds[ri] && rounds[ri].matches) || [];
+    var arr = [];
+    var col = playCols[ri];
+    var cards = col ? col.querySelectorAll('.brbody > .brm') : [];
+    for (var mi = 0; mi < ms.length; mi++){
+      var m = ms[mi];
+      var ys = [null, null];
+      for (var si = 0; si < 2; si++){
+        if (ri === 0){
+          ys[si] = mi * stride + slotH / 2 + si * (slotH + gapIn);
+        } else {
+          var src = si === 0 ? m.srcA : m.srcB;
+          if (Array.isArray(src) && src[0] === ri - 1 && centers[ri - 1] && centers[ri - 1][src[1]] != null) ys[si] = centers[ri - 1][src[1]];
+        }
+      }
+      if (ys[0] == null && ys[1] == null){ ys[0] = H / 2; ys[1] = H / 2; }
+      else if (ys[0] == null) ys[0] = ys[1] - (slotH + gapIn);
+      else if (ys[1] == null) ys[1] = ys[0] + (slotH + gapIn);
+      arr.push((ys[0] + ys[1]) / 2);
+      var card = cards[mi];
+      if (card){
+        var rows = card.querySelectorAll('.s');
+        for (var k = 0; k < rows.length && k < 2; k++){
+          rows[k].style.top = (Math.round((ys[k] - slotH / 2) * 10) / 10) + 'px';
+        }
+      }
+    }
+    centers.push(arr);
+  }
+  br.style.setProperty('--brH', H + 'px');
+  br.classList.add('brlaid');
 }
 function drawBracketLines(){
   var br = document.querySelector('#scr-board .brboard .br');
@@ -4749,6 +4833,10 @@ function drawBracketLines(){
   if (old) old.parentNode.removeChild(old);
   if (typeof state === 'undefined' || !state || !state.bracket || !state.bracket.rounds) return;
   fitBracketCols(br);
+  layoutBracket(br);
+  /* 대진표 높이가 바뀐 뒤 pager 높이를 다시 맞춘다(안 하면 .pager overflow:hidden 에 아래쪽이 잘림) */
+  if (typeof fitPager === 'function') fitPager();
+  var isWideLines = window.matchMedia && window.matchMedia('(min-width:760px)').matches;
   var cols = [], champCol = null;
   Array.prototype.forEach.call(br.children, function(c){
     if (!c.classList || !c.classList.contains('brcol')) return;
@@ -4770,48 +4858,113 @@ function drawBracketLines(){
   };
   var d = [];
   var f1 = function(n){ return (Math.round(n * 10) / 10).toString(); };
-  for (var ri = 1; ri < rounds.length; ri++){
-    var rd = rounds[ri] || {}, pms = rd.matches || [];
-    var childCards = cardsOf(ri - 1), parCards = cardsOf(ri);
-    var cc = cols[ri - 1], pc = cols[ri];
-    if (!cc || !pc) continue;
-    var crR = cc.getBoundingClientRect(), prR = pc.getBoundingClientRect();
-    var x1 = crR.right - brR.left, x2 = prR.left - brR.left, xm = (x1 + x2) / 2;
-    if (x2 - x1 < 6) continue;
-    for (var pi = 0; pi < pms.length; pi++){
-      var m = pms[pi], pEl = parCards[pi];
-      if (!m || !pEl) continue;
-      var prc = rectOf(pEl);
-      var kids = [];
-      [m.srcA, m.srcB].forEach(function(src){
-        if (Array.isArray(src) && src[0] === ri - 1 && childCards[src[1]]) kids.push(rectOf(childCards[src[1]]));
-      });
-      if (!kids.length) continue;
-      if (kids.length === 2){
-        var ya = kids[0].cy, yb = kids[1].cy;
-        if (ya > yb){ var t0 = ya; ya = yb; yb = t0; }
-        d.push('M' + f1(x1) + ',' + f1(ya) + 'H' + f1(xm));
-        d.push('M' + f1(x1) + ',' + f1(yb) + 'H' + f1(xm));
-        d.push('M' + f1(xm) + ',' + f1(ya) + 'V' + f1(yb));
-        d.push('M' + f1(xm) + ',' + f1(prc.cy) + 'H' + f1(x2));
-      } else {
-        var yk = kids[0].cy;
-        d.push('M' + f1(x1) + ',' + f1(yk) + 'H' + f1(xm) + 'V' + f1(prc.cy) + 'H' + f1(x2));
+  var rowsOf = function(card){ return card ? Array.prototype.slice.call(card.querySelectorAll('.s')) : []; };
+  if (isWideLines){
+    /* 2026-12-21: 구글 시트 대진표형 사다리 선.
+       이전 라운드 경기의 위 선수 박스 오른쪽 ─┐, 아래 선수 박스 오른쪽 ─┘ 가 세로선으로 만나고,
+       그 세로선 가운데(다음 라운드 선수 박스 높이)에서 가로선이 그 박스 왼쪽으로 이어진다. */
+    for (var ri = 1; ri < rounds.length; ri++){
+      var rd = rounds[ri] || {}, pms = rd.matches || [];
+      var childCards = cardsOf(ri - 1), parCards = cardsOf(ri);
+      var cc = cols[ri - 1], pc = cols[ri];
+      if (!cc || !pc) continue;
+      var crR = cc.getBoundingClientRect(), prR = pc.getBoundingClientRect();
+      var x1 = crR.right - brR.left;
+      if (prR.left - brR.left - x1 < 6) continue;
+      for (var pi = 0; pi < pms.length; pi++){
+        var m = pms[pi], pEl = parCards[pi];
+        if (!m || !pEl) continue;
+        var pRows = rowsOf(pEl);
+        [m.srcA, m.srcB].forEach(function(src, si){
+          if (!Array.isArray(src) || src[0] !== ri - 1) return;
+          var cEl = childCards[src[1]];
+          if (!cEl) return;
+          var cRows = rowsOf(cEl);
+          var pRowEl = pRows[si] || pRows[pRows.length - 1] || pEl;
+          var pRow = rectOf(pRowEl);
+          var x2 = pRow.l, gap = x2 - x1;
+          if (gap < 6) return;
+          var xm = x1 + gap / 2;
+          if (cRows.length >= 2){
+            var c1 = rectOf(cRows[0]), c2 = rectOf(cRows[cRows.length - 1]);
+            var ylo = Math.min(c1.cy, c2.cy, pRow.cy), yhi = Math.max(c1.cy, c2.cy, pRow.cy);
+            d.push('M' + f1(x1) + ',' + f1(c1.cy) + 'H' + f1(xm));
+            d.push('M' + f1(x1) + ',' + f1(c2.cy) + 'H' + f1(xm));
+            d.push('M' + f1(xm) + ',' + f1(ylo) + 'V' + f1(yhi));
+            d.push('M' + f1(xm) + ',' + f1(pRow.cy) + 'H' + f1(x2));
+          } else if (cRows.length === 1){
+            var c0 = rectOf(cRows[0]);
+            d.push('M' + f1(x1) + ',' + f1(c0.cy) + 'H' + f1(xm) + 'V' + f1(pRow.cy) + 'H' + f1(x2));
+          }
+        });
       }
     }
-  }
-  /* 결승 카드 → 우승 박스 */
-  if (champCol){
-    var finCards = cardsOf(rounds.length - 1);
-    var finEl = finCards[0], chEl = champCol.querySelector('.champbox');
-    if (finEl && chEl){
-      var fr = rectOf(finEl), chr = rectOf(chEl);
-      var x1 = fr.r, x2 = chr.l, xm = (x1 + x2) / 2;
-      if (x2 - x1 >= 6){
-        if (Math.abs(fr.cy - chr.cy) < 1){
-          d.push('M' + f1(x1) + ',' + f1(fr.cy) + 'H' + f1(x2));
+    /* 결승의 두 선수 박스 ─┐/─┘ → 우승 박스 */
+    if (champCol){
+      var finCards = cardsOf(rounds.length - 1);
+      var finEl = finCards[0], chEl = champCol.querySelector('.champbox');
+      if (finEl && chEl){
+        var fRows = rowsOf(finEl);
+        var fr = rectOf(finEl), chr = rectOf(chEl);
+        /* .brm 은 display:contents 라 경계 사각형이 없다 → 마지막 라운드 칸(.s)의 오른쪽 끝을 쓴다 */
+        var fx1 = fRows.length ? Math.max.apply(null, fRows.map(function(el){ return rectOf(el).r; })) : fr.r;
+        var fx2 = chr.l, fxm = (fx1 + fx2) / 2;
+        if (fx2 - fx1 >= 6){
+          if (fRows.length >= 2){
+            var f1r = rectOf(fRows[0]), f2r = rectOf(fRows[fRows.length - 1]);
+            var flo = Math.min(f1r.cy, f2r.cy, chr.cy), fhi = Math.max(f1r.cy, f2r.cy, chr.cy);
+            d.push('M' + f1(fx1) + ',' + f1(f1r.cy) + 'H' + f1(fxm));
+            d.push('M' + f1(fx1) + ',' + f1(f2r.cy) + 'H' + f1(fxm));
+            d.push('M' + f1(fxm) + ',' + f1(flo) + 'V' + f1(fhi));
+            d.push('M' + f1(fxm) + ',' + f1(chr.cy) + 'H' + f1(fx2));
+          } else if (Math.abs(fr.cy - chr.cy) < 1){
+            d.push('M' + f1(fx1) + ',' + f1(fr.cy) + 'H' + f1(fx2));
+          } else {
+            d.push('M' + f1(fx1) + ',' + f1(fr.cy) + 'H' + f1(fxm) + 'V' + f1(chr.cy) + 'H' + f1(fx2));
+          }
+        }
+      }
+    }
+  } else {
+    /* 760px 미만(폰): 기존처럼 카드 오른쪽 중앙에서 선이 나간다 */
+    for (var ri2 = 1; ri2 < rounds.length; ri2++){
+      var rd2 = rounds[ri2] || {}, pms2 = rd2.matches || [];
+      var childCards2 = cardsOf(ri2 - 1), parCards2 = cardsOf(ri2);
+      var cc2 = cols[ri2 - 1], pc2 = cols[ri2];
+      if (!cc2 || !pc2) continue;
+      var crR2 = cc2.getBoundingClientRect(), prR2 = pc2.getBoundingClientRect();
+      var x1b = crR2.right - brR.left, x2b = prR2.left - brR.left, xmb = (x1b + x2b) / 2;
+      if (x2b - x1b < 6) continue;
+      for (var pi2 = 0; pi2 < pms2.length; pi2++){
+        var m2 = pms2[pi2], pEl2 = parCards2[pi2];
+        if (!m2 || !pEl2) continue;
+        var prc2 = rectOf(pEl2);
+        var kids2 = [];
+        [m2.srcA, m2.srcB].forEach(function(src){
+          if (Array.isArray(src) && src[0] === ri2 - 1 && childCards2[src[1]]) kids2.push(rectOf(childCards2[src[1]]));
+        });
+        if (!kids2.length) continue;
+        if (kids2.length === 2){
+          var ya = kids2[0].cy, yb = kids2[1].cy;
+          if (ya > yb){ var t0 = ya; ya = yb; yb = t0; }
+          d.push('M' + f1(x1b) + ',' + f1(ya) + 'H' + f1(xmb));
+          d.push('M' + f1(x1b) + ',' + f1(yb) + 'H' + f1(xmb));
+          d.push('M' + f1(xmb) + ',' + f1(ya) + 'V' + f1(yb));
+          d.push('M' + f1(xmb) + ',' + f1(prc2.cy) + 'H' + f1(x2b));
         } else {
-          d.push('M' + f1(x1) + ',' + f1(fr.cy) + 'H' + f1(xm) + 'V' + f1(chr.cy) + 'H' + f1(x2));
+          d.push('M' + f1(x1b) + ',' + f1(kids2[0].cy) + 'H' + f1(xmb) + 'V' + f1(prc2.cy) + 'H' + f1(x2b));
+        }
+      }
+    }
+    if (champCol){
+      var finCards2 = cardsOf(rounds.length - 1);
+      var finEl2 = finCards2[0], chEl2 = champCol.querySelector('.champbox');
+      if (finEl2 && chEl2){
+        var fr2 = rectOf(finEl2), chr2 = rectOf(chEl2);
+        var fx1b = fr2.r, fx2b = chr2.l, fxmb = (fx1b + fx2b) / 2;
+        if (fx2b - fx1b >= 6){
+          if (Math.abs(fr2.cy - chr2.cy) < 1) d.push('M' + f1(fx1b) + ',' + f1(fr2.cy) + 'H' + f1(fx2b));
+          else d.push('M' + f1(fx1b) + ',' + f1(fr2.cy) + 'H' + f1(fxmb) + 'V' + f1(chr2.cy) + 'H' + f1(fx2b));
         }
       }
     }
