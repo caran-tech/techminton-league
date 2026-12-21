@@ -735,6 +735,11 @@ main{max-width:1600px;margin:0 auto;padding:14px 18px 8px}
 .swrounds{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:1px 0 3px;margin:0 0 8px;min-width:0;scrollbar-width:none}
 .swrounds::-webkit-scrollbar{display:none}
 .swrounds .chip{flex:none}
+.chip.swadd{color:var(--court-ink);background:var(--court-soft);box-shadow:inset 0 0 0 1.5px var(--court);font-weight:800}
+.swmaxhint{margin:-2px 0 9px;font-size:14px}
+.swaddrow{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+.swrfilter.many{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:6px}
+.swrfilter.many .chip{padding:0 4px;font-size:14px}
 .swbye{display:flex;align-items:center;gap:8px;padding:8px 11px;border-radius:11px;
   background:var(--blue-soft);box-shadow:inset 0 0 0 1px rgba(42,90,168,.26);color:var(--ink)}
 .swbye .lbl{flex:none;font-family:"Barlow Condensed",Pretendard,sans-serif;font-size:12.5px;font-weight:800;letter-spacing:.06em;color:var(--blue)}
@@ -1795,7 +1800,7 @@ function loadDraft(){
   if (typeof draft.autoSig !== 'string') draft.autoSig = '';
   if (!draft.groupCountManual) draft.autoSig = '';   /* 다음 그리기에서 인원에 맞춰 다시 나눈다 */
   if (draft.mode!=='swiss') draft.mode = 'cup';
-  draft.swRounds = SW_ROUNDS.indexOf(parseInt(draft.swRounds,10))>=0 ? parseInt(draft.swRounds,10) : 4;
+  swClampDraftRounds();
   if (draft.swPair!=='random') draft.swPair = 'grade';
   if (draft.swBye!=='rate') draft.swBye = 'win';
   var dser = parseInt(draft.doublesSeries,10);
@@ -1803,6 +1808,7 @@ function loadDraft(){
 }
 function saveDraft(){
   draft.v = 2;   /* v2: 3·4위 기본값 = 결승기준 자동 */
+  swClampDraftRounds();
   ssSet(K.draft, draft);   /* 기기마다 따로 — 다른 폰의 준비 화면에 영향을 주지 않도록 */
 }
 
@@ -2133,7 +2139,30 @@ function cmpRows(x,y){
    1라운드는 급수(또는 랜덤), 2라운드부터는 같은 성적끼리 짝짓되
    이미 붙었던 상대와는 다시 만나지 않게 짠다.
    ============================================================ */
-var SW_ROUNDS = [3,4,5,6];
+var SW_MIN_ROUNDS = 3;
+/* 인원수별 스위스 최대 라운드 — 짝수 cnt는 cnt-1(풀리그), 홀수 cnt는 부전승 포함 cnt라운드 */
+function swMaxRounds(cnt){
+  cnt = parseInt(cnt,10) || 0;
+  if (cnt < 2) return 1;
+  return (cnt % 2) ? cnt : cnt - 1;
+}
+function swCountFor(n, format){ return format==='doubles' ? Math.floor((parseInt(n,10)||0)/2) : (parseInt(n,10)||0); }
+function swDraftCount(){ return swCountFor(draft.selected.length, draft.format); }
+function swDraftMaxRounds(){
+  var cnt = swDraftCount();
+  if (cnt >= 3) return Math.min(swMaxRounds(cnt), 19);   /* 스위스 최대 20명 → 최대 19라운드 */
+  return 6;                                               /* 인원이 아직 3 미만이면 기본 3~6라운드 */
+}
+/* 고른 인원수보다 라운드가 많아지면(인원을 줄였을 때) 자동으로 최대 라운드 이하로 맞춘다 */
+function swClampDraftRounds(){
+  var maxR = swDraftMaxRounds();
+  var minR = Math.min(SW_MIN_ROUNDS, maxR);
+  var r = parseInt(draft.swRounds,10);
+  if (!(r > 0)) r = Math.min(4, maxR);
+  r = Math.max(minR, Math.min(maxR, r));
+  draft.swRounds = r;
+  return r;
+}
 function swOn(){ return !!(state && state.swiss); }
 function swEids(){ return (state && state.groups && state.groups[0]) ? state.groups[0].eids.slice() : []; }
 function swTotalRounds(){ return swOn() ? state.swiss.rounds : 0; }
@@ -2194,48 +2223,89 @@ function swPlayedPairs(){
   });
   return set;
 }
-/* 남은 라운드까지 재대결 없이 짜고 끝낼 수 있는지 — 앞 라운드 선택이 뒤를 막지 않게 미리 본다 */
-function swPeelOnce(ids, taken, budget){
-  var res = null, cur = [], nodes = 0;
+/* ---------- 스위스 짝짓기 탐색: 재대결 없이 남은 라운드까지 끝낼 수 있는지 ---------- */
+function swUnplayedAdj(ids, played){
+  var adj = {};
+  ids.forEach(function(a){ adj[a] = {}; });
+  for (var i=0;i<ids.length;i++){
+    for (var j=i+1;j<ids.length;j++){
+      var a = ids[i], b = ids[j];
+      if (!played[swPairKey(a,b)]){ adj[a][b] = 1; adj[b][a] = 1; }
+    }
+  }
+  return adj;
+}
+/* 남은 상대가 가장 적은 선수부터 붙여 보는 완전매칭 탐색 */
+function swPerfectMatch(active, adj, budget, deadline){
+  if (active.length % 2) return null;
+  var nodes = 0, res = null, cur = [];
   function rec(rem){
+    if (res) return true;
     if (++nodes > budget) return false;
-    if (rem.length <= 1){ res = cur.slice(); return true; }
-    var a = rem[0];
-    for (var i=1;i<rem.length;i++){
-      var b = rem[i];
-      if (taken[swPairKey(a,b)]) continue;
+    if (deadline && (nodes & 255) === 0 && Date.now() > deadline) return false;
+    if (!rem.length){ res = cur.slice(); return true; }
+    var bi = 0, bestDeg = 1e9;
+    for (var i=0;i<rem.length;i++){
+      var v = rem[i], deg = 0, rk = adj[v] || {};
+      for (var j=0;j<rem.length;j++){
+        if (j !== i && rk[rem[j]]) deg++;
+      }
+      if (deg < bestDeg){ bestDeg = deg; bi = i; if (deg <= 1) break; }
+    }
+    if (bestDeg === 0) return false;
+    var a = rem[bi];
+    var rest = rem.slice(0,bi).concat(rem.slice(bi+1));
+    var cands = rest.filter(function(b){ return adj[a][b]; });
+    for (var k=0;k<cands.length;k++){
+      var b = cands[k];
+      var rest2 = rest.filter(function(x){ return x !== b; });
       cur.push([a,b]);
-      var rest = rem.slice(1);
-      rest.splice(i-1, 1);
-      if (rec(rest)) return true;
+      if (rec(rest2)) return true;
       cur.pop();
       if (nodes > budget) return false;
+      if (deadline && Date.now() > deadline) return false;
     }
     return false;
   }
-  return rec(shuffleArr(ids)) ? res : null;
+  rec(active.slice());
+  return res;
 }
-function swCanFinish(ids, taken, k, budget){
-  for (var t=0;t<3;t++){
-    var tk = {}, list = shuffleArr(ids);
-    Object.keys(taken).forEach(function(key){ tk[key] = 1; });
-    var ok = true;
-    for (var r=0;r<k;r++){
-      var m = swPeelOnce(list, tk, budget);
-      if (!m){ ok = false; break; }
-      m.forEach(function(pr){ tk[swPairKey(pr[0],pr[1])] = 1; });
-      list = shuffleArr(list);
+/* 남은 left라운드를 부전승·재대결 없이 전부 짜 본다. 성공하면 [{pairs, bye}, …] */
+function swPlanRemaining(ids, played, left, byed, tries, budget, deadline){
+  if (left <= 0) return [];
+  var odd = ids.length % 2 === 1;
+  for (var t=0;t<tries;t++){
+    if (deadline && Date.now() > deadline) return null;
+    var adj = swUnplayedAdj(ids, played);
+    var unbyed = [];
+    if (odd){
+      ids.forEach(function(id){ if (!byed || !byed[id]) unbyed.push(id); });
+      unbyed = shuffleArr(unbyed);
     }
-    if (ok) return true;
+    var out = [], ok = true;
+    for (var step=0; step<left; step++){
+      var active = ids, bye = null;
+      if (odd){
+        if (!unbyed.length){ ok = false; break; }     /* 부전승은 아직 쉬지 않은 선수만 */
+        bye = unbyed.shift();
+        active = ids.filter(function(id){ return id !== bye; });
+      }
+      var pm = swPerfectMatch(active, adj, budget, deadline);
+      if (!pm){ ok = false; break; }
+      pm.forEach(function(pr){ delete adj[pr[0]][pr[1]]; delete adj[pr[1]][pr[0]]; });
+      out.push({pairs:pm, bye:bye});
+    }
+    if (ok) return out;
   }
-  return false;
+  return null;
 }
 /* 같은 성적끼리(순서대로) 짝짓기 — 이미 붙은 상대는 뒤로 미루고, 정 안 되면 최소 중복만 허용 */
-function swMatchSet(order, played, allowRepeat, budget, check){
+function swMatchSet(order, played, allowRepeat, budget, check, deadline){
   var best = null, bestCost = 1e9, nodes = 0, cur = [];
   function rec(rem, cost){
     if (best !== null && cost >= bestCost) return;
     if (++nodes > budget) return;
+    if (deadline && (nodes & 255) === 0 && Date.now() > deadline) return;
     if (!rem.length){
       if (check && !check(cur)) return;    /* 남은 라운드까지 재대결 없이 끝낼 수 있는지 보고 고른다 */
       best = cur.slice(); bestCost = cost; return;
@@ -2256,6 +2326,7 @@ function swMatchSet(order, played, allowRepeat, budget, check){
       rec(rest, cost + add);
       cur.pop();
       if (nodes > budget) return;
+      if (deadline && Date.now() > deadline) return;
     }
   }
   rec(order.slice(), 0);
@@ -2275,32 +2346,68 @@ function swPairOrder(round){
 function swBuildRound(round){
   var T = state;
   if (!T.swiss.bye) T.swiss.bye = {};
+  var eids = swEids();
   var order = swPairOrder(round), bye = null;
-  if (order.length % 2){
-    var byed = swByedIds();
-    var cand = order.slice().reverse().filter(function(id){ return !byed[id]; });
-    bye = cand.length ? cand[0] : order[order.length-1];
-    order = order.filter(function(id){ return id !== bye; });
-  }
+  var byedBefore = {};
+  Object.keys(T.swiss.bye).forEach(function(k){
+    if (parseInt(k,10) < round && T.swiss.bye[k]) byedBefore[T.swiss.bye[k]] = 1;
+  });
+  var odd = order.length % 2 === 1;
   var pairs = null;
   if (round <= 1){
+    if (odd){
+      var cand0 = order.slice().reverse().filter(function(id){ return !byedBefore[id]; });
+      bye = cand0.length ? cand0[0] : order[order.length-1];
+      order = order.filter(function(id){ return id !== bye; });
+    }
     pairs = [];
     for (var i=0;i+1<order.length;i+=2) pairs.push([order[i], order[i+1]]);
   } else {
     var played = swPlayedPairs();
-    var left = Math.max(0, swTotalRounds() - round), checks = 0;
-    var feasible = (left > 0) ? function(ps){
-      if (checks++ > 24) return true;          /* 확인이 너무 많아지면 그 선택을 그대로 쓴다 */
-      var tk = {};
-      Object.keys(played).forEach(function(k){ tk[k] = 1; });
-      ps.forEach(function(pr){ tk[swPairKey(pr[0],pr[1])] = 1; });
-      return swCanFinish(swEids(), tk, left, 1200);
-    } : null;
-    pairs = swMatchSet(order, played, false, 20000, feasible);
-    if (!pairs) pairs = swMatchSet(order, played, true, 40000, feasible);
+    var left = Math.max(0, swTotalRounds() - round);
+    /* 홀수면 아직 부전승을 받지 않은 선수 중 하위 순위부터 한 명씩 쉬게 해 보고
+       그 부전승으로 남은 라운드까지 끝낼 수 있는지 확인한다 */
+    var byeCands = [null];
+    if (odd){
+      byeCands = order.slice().reverse().filter(function(id){ return !byedBefore[id]; });
+      if (!byeCands.length) byeCands = [order[order.length-1]];
+    }
+    var totalDeadline = Date.now() + 420;
+    for (var bi=0; bi<byeCands.length && !pairs; bi++){
+      var b0 = byeCands[bi];
+      var ord = b0 ? order.filter(function(id){ return id !== b0; }) : order;
+      var byedAfter = {};
+      Object.keys(byedBefore).forEach(function(k){ byedAfter[k] = 1; });
+      if (b0) byedAfter[b0] = 1;
+      var slice = Math.min(totalDeadline, Date.now() + 130);
+      /* 이 짝짓기로 남은 라운드까지 재대결 없이 끝낼 수 있는지 확인 — 확인이 오래 걸리면 다음 후보로 */
+      var feasible = (left > 0) ? function(ps){
+        if (Date.now() > slice) return false;
+        var tk = {};
+        Object.keys(played).forEach(function(k){ tk[k] = 1; });
+        ps.forEach(function(pr){ tk[swPairKey(pr[0],pr[1])] = 1; });
+        return !!swPlanRemaining(eids, tk, left, byedAfter, 2, 2000, slice);
+      } : null;
+      var got = swMatchSet(ord, played, false, 12000, feasible, slice);
+      if (got){ pairs = got; bye = b0; }
+      if (Date.now() > totalDeadline) break;
+    }
+    if (!pairs){
+      /* 성적순 탐색이 한도를 넘으면 남은 라운드를 통째로 짜서 지금 라운드를 가져온다 */
+      var plan = swPlanRemaining(eids, played, left + 1, byedBefore, 12, 5000, Date.now() + 500);
+      if (plan && plan.length){
+        pairs = plan[0].pairs;
+        bye = plan[0].bye || null;
+      }
+    }
+    if (!pairs){
+      var ordR = bye ? order.filter(function(id){ return id !== bye; }) : order;
+      pairs = swMatchSet(ordR, played, true, 40000, null, Date.now() + 300);
+    }
     if (!pairs){
       pairs = [];
-      for (var j=0;j+1<order.length;j+=2) pairs.push([order[j], order[j+1]]);
+      var ord2 = bye ? order.filter(function(id){ return id !== bye; }) : order;
+      for (var j=0;j+1<ord2.length;j+=2) pairs.push([ord2[j], ord2[j+1]]);
     }
   }
   var used = {};
@@ -2321,6 +2428,25 @@ function swBuildRound(round){
   if (bye) T.swiss.bye[String(round)] = bye; else delete T.swiss.bye[String(round)];
   T.swiss.cur = Math.max(T.swiss.cur||1, round);
   return {bye:bye, count:pairs.length};
+}
+/* 진행 중인 스위스 대회의 라운드 수 늘리기 — 최대 인원수 라운드까지, 줄이지는 않는다 */
+function swAddRounds(toR){
+  if (!swOn() || state.bracket) return;
+  var maxR = swMaxRounds(swEids().length);
+  var R = swTotalRounds();
+  var want = parseInt(toR,10) || (R + 1);
+  var next = Math.max(R, Math.min(maxR, want));
+  if (next <= R){
+    toast(R >= maxR ? ('이미 최대 '+maxR+'라운드입니다') : ('지금 '+R+'라운드입니다'));
+    return;
+  }
+  if (state.finished || state.saved) dropHistory(state.id);   /* 다시 마치면 새 결과로 기록 */
+  state.swiss.rounds = next;
+  state.finished = false; state.saved = false; state.result = null;
+  saveActive();
+  ui.swRound = Math.min(ui.swRound || swCurRound(), next);
+  render();
+  toast('스위스 '+next+'라운드로 늘렸습니다' + (swNextReady() ? ' · 다음 라운드 대진을 만들 수 있습니다' : ''));
 }
 function swMakeNext(){
   if (!swOn() || state.bracket){ toast('스위스 리그가 아닙니다'); return; }
@@ -2475,7 +2601,7 @@ function startTournament(){
     gamesPer:(draft.format==='kdk' ? (draft.gamesPer||'auto') : null),
     poolFinal:swiss ? false : (draft.format==='kdk' || groups.length===1),
     doublesSeries:(draft.format==='doubles' && !swiss && sel.length===4 && [3,5,7].indexOf(parseInt(draft.doublesSeries,10))>=0) ? parseInt(draft.doublesSeries,10) : 1,
-    swiss:swiss ? {rounds:(SW_ROUNDS.indexOf(parseInt(draft.swRounds,10))>=0?parseInt(draft.swRounds,10):4),
+    swiss:swiss ? {rounds:swClampDraftRounds(),
       cur:1, pairMode:(draft.swPair==='random'?'random':'grade'), byeRule:(draft.swBye==='rate'?'rate':'win'), bye:{}} : null,
     affil:draft.affil||'체육관',
     schoolClass:draft.schoolClass||'전체',
@@ -2520,6 +2646,10 @@ function startTournament(){
     return g;
   });
 
+  if (swiss && T.swiss){
+    var realMax = swMaxRounds(T.groups[0].eids.length);
+    T.swiss.rounds = Math.max(Math.min(SW_MIN_ROUNDS, realMax), Math.min(realMax, T.swiss.rounds));
+  }
   T.matches = [];
   if (swiss){ swBuildRound(1); return T; }
   T.groups.forEach(function(g){
@@ -3435,10 +3565,18 @@ function modeHint(){
 }
 function swissSettings(){
   var t = function(on){ return 'chip sm'+(on?' on':''); };
+  var cnt = swDraftCount(), maxR = swDraftMaxRounds(), minR = Math.min(SW_MIN_ROUNDS, maxR);
+  var R = swClampDraftRounds();
+  var unit = draft.format==='doubles' ? '팀' : '명';
+  var info = cnt >= 3
+    ? (cnt+unit+' · '+(cnt%2 ? '부전승 포함 최대 '+maxR+'라운드' : '최대 '+maxR+'라운드'))
+    : ('참가자 3'+unit+' 이상 고르면 최대 라운드가 정해집니다');
+  var opts = [];
+  for (var n=minR; n<=maxR; n++) opts.push(n);
   return '<div class="swset">'+
-    '<div class="edh">라운드 수</div>'+
-    '<div class="pfilter">'+SW_ROUNDS.map(function(n){
-      return '<button class="'+t(draft.swRounds===n)+'" data-act="swrounds" data-v="'+n+'">'+n+'라운드</button>';
+    '<div class="edh">라운드 수 <span>'+info+'</span></div>'+
+    '<div class="pfilter swrfilter'+(opts.length>6?' many':'')+'">'+opts.map(function(n){
+      return '<button class="'+t(R===n)+'" data-act="swrounds" data-v="'+n+'">'+n+'라운드</button>';
     }).join('')+'</div>'+
     '<div class="edh">1라운드 대진 <span>2라운드부터는 성적순</span></div>'+
     '<div class="pfilter">'+
@@ -3459,9 +3597,11 @@ function swissPreview(){
   var n = draft.selected.length;
   if (!n) return '<p class="hint">참가자를 고르면 라운드별 경기 수를 계산해 줍니다.</p>';
   var cnt = (draft.format==='doubles') ? Math.floor(n/2) : n;
-  var per = Math.floor(cnt/2), R = draft.swRounds||4;
+  var per = Math.floor(cnt/2), R = swClampDraftRounds();
+  var maxR = cnt >= 3 ? Math.min(swMaxRounds(cnt), 19) : 0;
   var byes = (cnt%2) ? ' · 라운드마다 1'+(draft.format==='doubles'?'팀':'명')+' 휴식' : '';
-  return '<div class="swnote">'+(draft.format==='doubles'?'팀':'참가자')+' <b>'+cnt+'</b> · <b>'+R+'라운드</b> · 라운드당 <b>'+per+'경기</b> · 전체 <b>'+(per*R)+'경기</b>'+byes+'</div>'+
+  var tag = cnt >= 3 ? (' · 최대 '+maxR+'라운드'+(R>=maxR?' 풀리그':'')) : '';
+  return '<div class="swnote">'+(draft.format==='doubles'?'팀':'참가자')+' <b>'+cnt+'</b> · <b>'+R+'라운드</b>'+tag+' · 라운드당 <b>'+per+'경기</b> · 전체 <b>'+(per*R)+'경기</b>'+byes+'</div>'+
     '<p class="hint" style="margin-top:9px">라운드가 끝나면 순위를 매기고, 비슷한 성적끼리 다시 짝지어 다음 라운드를 만듭니다. 이미 붙었던 상대는 다시 만나지 않게 짭니다. 조는 나누지 않고 한 조로 진행합니다.</p>';
 }
 
@@ -3578,12 +3718,12 @@ function renderPrep(){
           '<p class="hint" style="margin-top:7px">1인당 경기 수 — 인원수에 맞춰 대진을 짭니다(최대 20명).</p>':'')+
       '</div>'+
       '<div class="sec sec-mode">'+
-        '<div class="sec-h"><h2>진행 방식</h2>'+(draft.mode==='swiss'?'<span class="sec-note">스위스 '+draft.swRounds+'라운드</span>':'')+'</div>'+
+        '<div class="sec-h"><h2>진행 방식</h2>'+(draft.mode==='swiss'?'<span class="sec-note" id="swRoundsNote">스위스 '+swClampDraftRounds()+'라운드</span>':'')+'</div>'+
         (draft.format==='kdk'
           ? '<p class="hint">파트너 바꾸는 복식(KDK)은 <b>예선+본선</b>으로 진행합니다.</p>'
           : '<div class="pfilter" id="modeRow">'+modeChips()+'</div>'+
             '<p class="hint" style="margin-top:7px">'+modeHint()+'</p>'+
-            (draft.mode==='swiss' ? swissSettings() : '')+
+            (draft.mode==='swiss' ? '<div id="swSetBox">'+swissSettings()+'</div>' : '')+
             (draft.mode!=='swiss' ? doublesSeriesChips() : ''))+
       '</div>'+
       '<div class="sec sec-tgt">'+
@@ -3764,6 +3904,10 @@ function refreshGroups(){
   var el = $('#grpArea'); if (el) el.innerHTML = groupsArea();
   var sp = $('#swPrev');
   if (sp){ sp.innerHTML = swissPreview(); }
+  var sbx = $('#swSetBox');
+  if (sbx){ sbx.innerHTML = swissSettings(); }
+  var srn = $('#swRoundsNote');
+  if (srn){ srn.textContent = '스위스 '+swClampDraftRounds()+'라운드'; }
   var c = $('#grpCount'); if (c) c.textContent = draft.selected.length ? (draft.groupCount? draft.groupCount+'개 조' : '—') : '참가자를 먼저';
   startBar();
 }
@@ -5100,10 +5244,16 @@ function swRoundChips(){
   return out;
 }
 function swissPaneHtml(){
+  var eids = swEids(), maxR = swMaxRounds(eids.length);
   var R = swTotalRounds(), cur = swCurRound();
   var sel = ui.swRound || cur;
   if (sel < 1 || sel > R) sel = cur;
   ui.swRound = sel;
+  var canExtend = !state.bracket && R < maxR;
+  var extBtns = canExtend
+    ? '<button class="chip sm swadd" data-act="swaddround" data-v="'+(R+1)+'">+1라운드</button>'+
+      ((R+1 < maxR) ? '<button class="chip sm swadd" data-act="swaddround" data-v="'+maxR+'">최대 '+maxR+'R</button>' : '')
+    : '';
   var ms = swOfRound(sel), bye = swByeOf(sel);
   var done = ms.filter(function(m){ return m.done; }).length;
   var all = swAllDone(), prog = matchProgress(), readyNext = swNextReady();
@@ -5125,6 +5275,8 @@ function swissPaneHtml(){
     '</section>';
   var roundSec = '<section class="sec swr">'+
       '<div class="swrounds">'+swRoundChips()+'</div>'+
+      (extBtns ? '<div class="swaddrow">'+extBtns+'</div>' : '')+
+      (canExtend ? '<p class="hint swmaxhint">최대 '+maxR+'라운드까지 늘릴 수 있습니다 · '+(eids.length)+(state.format==='doubles'?'팀':'명')+(eids.length%2?' (부전승 포함)':' 풀리그')+'</p>' : '')+
       '<div class="gh"><span class="gk">'+sel+'라운드</span><span class="gm">'+ms.length+'경기'+(bye?' · 휴식 1':'')+'</span>'+
         (ms.length && done===ms.length ? '<span class="pill c">완료</span>' : (done?'<span class="pill">'+done+'/'+ms.length+'</span>':''))+
       '</div>'+
@@ -5132,7 +5284,7 @@ function swissPaneHtml(){
       (bye ? '<div style="height:7px"></div><div class="swbye"><span class="lbl">휴식 · 부전승</span><span class="nm">'+esc(swName(bye))+'</span><span class="bb">'+(state.swiss.byeRule==='rate'?'경기 수 제외':'1승')+'</span></div>' : '')+
       (readyNext && sel===cur ? '<div class="hrow" style="margin-top:11px"><button class="btn pri wide" data-act="swnext">'+(cur+1)+'라운드 대진 만들기</button></div>' : '')+
       (sel===cur && cur>=R && ms.length && done===ms.length && !state.bracket
-        ? '<p class="hint" style="margin-top:10px">마지막 라운드까지 끝났습니다. 아래 순위로 최종 결과가 정해집니다.'+(swEids().length>=4?' 원하면 상위 4명 4강 본선을 더할 수 있습니다.':'')+'</p>'
+        ? '<p class="hint" style="margin-top:10px">마지막 라운드까지 끝났습니다. 아래 순위로 최종 결과가 정해집니다.'+(swEids().length>=4?' 원하면 상위 4명 4강 본선을 더할 수 있습니다.':'')+(canExtend?' 라운드를 더 늘리려면 위 +1라운드를 누르세요.':'')+'</p>'
         : '')+
     '</section>';
   var rows = swStandings();
@@ -5712,11 +5864,12 @@ function onAct(act, el){
   if (act==='pane'){ goPane(el.getAttribute('data-v')); return; }
   if (act==='fmt'){ draft.format = v; if (v==='kdk') draft.mode = 'cup'; if (v!=='doubles') draft.doublesSeries = 1; saveDraft(); syncGroups(); render(); return; }
   if (act==='mode'){ draft.mode = (v==='swiss') ? 'swiss' : 'cup'; if (draft.format==='kdk') draft.mode = 'cup'; if (draft.mode==='swiss') draft.doublesSeries = 1; saveDraft(); syncGroups(); render(); return; }
-  if (act==='swrounds'){ var swrN = parseInt(v,10); draft.swRounds = SW_ROUNDS.indexOf(swrN)>=0 ? swrN : 4; saveDraft(); render(); return; }
+  if (act==='swrounds'){ draft.swRounds = parseInt(v,10) || 4; swClampDraftRounds(); saveDraft(); render(); return; }
   if (act==='swpair'){ draft.swPair = (v==='random') ? 'random' : 'grade'; saveDraft(); render(); return; }
   if (act==='swbye'){ draft.swBye = (v==='rate') ? 'rate' : 'win'; saveDraft(); render(); return; }
   if (act==='swround'){ ui.swRound = parseInt(v,10) || 1; render(); return; }
   if (act==='swnext'){ swMakeNext(); return; }
+  if (act==='swaddround'){ swAddRounds(parseInt(v,10)); return; }
   if (act==='swsemi'){ swStartSemi(); return; }
   if (act==='target'){ draft.target = parseInt(v,10); saveDraft(); render(); return; }
   if (act==='affil'){
