@@ -1477,19 +1477,19 @@ function fbSheetBusy(){
   return false;
 }
 function fbRemoteUpdate(changed){
+  /* 저장 중이거나 시트 편집 중이면 메모리의 state·캐시를 건드리지 않고 연기만 한다 */
+  if (fbWriting()){ fbPendingRender = true; return; }   /* 내 저장이 끝난 뒤에 그린다 */
+  if (fbSheetBusy()){ fbPendingRender = true; return; }
   _adjCache = null; _h2hCache = null;
   loadRosterTables();
   comps = compsIndex();
   if (curId){
     var st = compState(curId);
     if (st) state = normalizeState(st);
-    else if (!fbWriting()){ state = null; curId = null; }
-    /* 아직 이 기기의 저장이 서버에 닿기 전(원격 사본이 한 박자 늦음)이면 방금 만든 대회를 지우지 않는다 */
-  } else if (!fbWriting()){
+    else { state = null; curId = null; }
+  } else {
     state = null;
   }
-  if (fbWriting()){ fbPendingRender = true; return; }   /* 내 저장이 끝난 뒤에 그린다 */
-  if (fbSheetBusy()){ fbPendingRender = true; return; }
   render();
 }
 
@@ -6150,13 +6150,13 @@ function onAct(act, el){
       h2hSet(h2hKeyOf(m.a, m.b), {a:(m.adjA||0), b:(m.adjB||0)});
       memMsg = ' · 이 둘의 맞대결 핸디로 기억';
     }
-    closeSheet(); afterScoreChange(); toast('저장했습니다' + memMsg);
+    afterScoreChange(); closeSheet(); toast('저장했습니다' + memMsg);
     return;
   }
   if (act==='clear'){
     var m2 = scoreMatch(); if (!m2) return;
     m2.done = false; m2.sa = null; m2.sb = null;
-    closeSheet(); afterScoreChange(); toast('기록을 지웠습니다');
+    afterScoreChange(); closeSheet(); toast('기록을 지웠습니다');
     return;
   }
 
