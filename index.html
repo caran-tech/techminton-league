@@ -137,6 +137,16 @@ svg{display:block}
 /* ---------- layout ---------- */
 main{max-width:1600px;margin:0 auto;padding:14px 18px 8px}
 #scr-prep{padding-bottom:168px}
+/* QR 점수 전용 모드(?qr=1·운영진 전): 준비 탭·명단 버튼 숨김 + 대회 없을 때 빈 상태 안내 */
+body.qrscore [data-act="nav"][data-k="prep"]{display:none !important}
+body.qrscore #btnRoster{display:none !important}
+body.qrscore #scr-prep{padding-bottom:110px}
+.qr-empty{max-width:460px;margin:min(12vh,90px) auto 0;padding:34px 24px;text-align:center;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.qr-empty .ic{width:62px;height:62px;margin:0 auto 16px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:var(--court-soft);color:var(--court-ink);font-size:30px}
+.qr-empty h2{margin:0 0 10px;font-size:21px;font-weight:800;letter-spacing:-.01em;color:var(--ink)}
+.qr-empty p{margin:0;font-size:15.5px;line-height:1.6;color:var(--ink2)}
 .screen{display:none}
 .screen.on{display:block;animation:fade .18s ease-out}
 @keyframes fade{from{opacity:.35}to{opacity:1}}
@@ -3650,6 +3660,7 @@ function renderTabbar(){
     {k:'final', label:'본선', ic:'final', on:!!state},
     {k:'result', label:'결과', ic:'result', on:!!state}
   ];
+  if (qrScoreOnly()) items = items.filter(function(it){ return it.k !== 'prep'; });
   $('#tabbar').innerHTML = items.map(function(it){
     return '<button class="tab'+(view===it.k?' on':'')+'" data-act="nav" data-k="'+it.k+'"'+(it.on?'':' disabled aria-disabled="true"')+'>'+
       icon(it.ic)+'<span>'+it.label+'</span></button>';
@@ -3670,7 +3681,9 @@ function renderCompBar(){
     return '<button class="cp'+(on?' on':'')+'" data-act="cswitch" data-id="'+o.id+'" title="'+esc(o.name)+'">'+
       '<span class="cn">🏆 '+esc(o.name)+'</span><span class="cs">'+compStatText(o)+'</span>'+(on?'<span class="cv">▾</span>':'')+'</button>';
   }).join('');
-  var addBtn = '<button class="cp add'+(view==='prep'?' on':'')+'" data-act="cnew">+ 새 대회</button>';
+  var addBtn = qrScoreOnly() ? '' : '<button class="cp add'+(view==='prep'?' on':'')+'" data-act="cnew">+ 새 대회</button>';
+  if (!chips && !addBtn){ el.innerHTML = ''; el.style.display = 'none'; return; }
+  el.style.display = '';
   el.innerHTML = '<div class="cpsrow"><div class="cpscroll">'+chips+'</div>'+addBtn+'</div>';
   var sc = el.querySelector('.cpscroll'), cur = el.querySelector('.cp.on');
   if (sc) sc.classList.toggle('more', sc.scrollWidth > sc.clientWidth + 2);
@@ -3681,9 +3694,35 @@ function renderCompBar(){
 }
 
 /* ---------- main render ---------- */
+/* QR 점수 전용 모드 — 준비 화면 대신 진행 중 대회(예선/본선/결과)로만 보낸다.
+   view가 'prep'이거나 아직 대회가 안 잡혀 있으면 목록에서 대회를 골라 그 대회의 진행 화면으로 간다. */
+function qrEnsureView(){
+  if (!qrScoreOnly()) return;
+  if (state && view !== 'prep') return;
+  var ix = compsIndex(), ids = ix.order.map(function(o){ return o.id; });
+  if (!state || ids.indexOf(curId) < 0){
+    state = null; curId = null;
+    if (!ids.length) return;
+    var pick = (ix.active && ids.indexOf(ix.active)>=0) ? ix.active : ids[0];
+    var st = compState(pick);
+    if (!st) return;
+    curId = pick; state = normalizeState(st);
+    rememberCompBase();
+    ui.tab = compTab(state);
+  }
+  var cv = compView(state);
+  if (cv !== 'prep') view = cv;
+}
+function renderQrEmpty(){
+  var el = $('#scr-prep');
+  el.innerHTML = '<section class="qr-empty"><div class="ic" aria-hidden="true">🏸</div>'+
+    '<h2>진행 중인 대회가 없습니다</h2>'+
+    '<p>운영진이 대회를 시작하면 이 화면에 예선·본선 경기가 나타나고, 여기서 바로 점수를 입력할 수 있습니다.</p></section>';
+}
 function render(){
   if (view!=='prep' && !state) view = 'prep';
   if (view!=='prep' && state && (!state.groups || !state.groups.length)) view = 'prep';
+  if (qrScoreOnly()) qrEnsureView();
   if (view==='group' && state && state.groups.length){
     if (!ui.tab || !groupOf(ui.tab)) ui.tab = state.groups[0].key;
   }
@@ -3692,7 +3731,7 @@ function render(){
   $('#scr-prep').classList.toggle('on', view==='prep');
   $('#scr-board').classList.toggle('on', boardOn);
   $('#scr-result').classList.toggle('on', view==='result');
-  if (view==='prep') renderPrep();
+  if (view==='prep'){ if (qrScoreOnly()) renderQrEmpty(); else renderPrep(); }
   else if (boardOn) renderBoard();
   else if (view==='result') renderResult();
   renderTabbar();
@@ -6197,6 +6236,7 @@ function onAct(act, el){
 
   if (act==='nav'){
     var k = el.getAttribute('data-k');
+    if (k==='prep' && qrScoreOnly()) return;   /* QR 점수 전용 모드에서는 준비 화면 없음 */
     if (k!=='prep' && !state) return;
     if ((k==='group' || k==='final') && (view==='group' || view==='final') && $('#pager')){ goPane(k); return; }
     view = k;
