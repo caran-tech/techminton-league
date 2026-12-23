@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f7050">
+<title>테크민턴 리그·대회</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    min-height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    padding: calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
+    background: #f1efe8;
+    color: #1f2a26;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Noto Sans CJK KR", sans-serif;
+    -webkit-text-size-adjust: 100%;
+    word-break: keep-all;
+  }
+  .card {
+    width: 100%; max-width: 420px;
+    background: #ffffff;
+    border: 1px solid #e2ded2;
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(15, 60, 45, 0.08);
+    padding: 36px 26px 34px;
+    text-align: center;
+  }
+  .icon {
+    width: 64px; height: 64px; margin: 0 auto 20px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: #fdf0e8;
+    color: #d9601f;
+  }
+  .icon svg { width: 34px; height: 34px; display: block; }
+  h1 {
+    margin: 0 0 14px;
+    font-size: clamp(21px, 5.6vw, 24px);
+    line-height: 1.35;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #1a2822;
+  }
+  p {
+    margin: 0;
+    font-size: clamp(15px, 4.1vw, 16px);
+    line-height: 1.65;
+    color: #3c4a44;
+  }
+  p.sub {
+    margin-top: 14px;
+    font-size: clamp(13.5px, 3.7vw, 14.5px);
+    color: #77837d;
+  }
+  .expired { display: block; }
+  .moving { display: none; }
+  html.go .expired { display: none; }
+  html.go .moving { display: block; }
+  .moving .icon { background: #e6f3ee; color: #0f7050; animation: spin 1s linear infinite; }
+  .moving a { color: #0f7050; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .moving .icon { animation: none; } }
+</style>
+<script>
+(function () {
+  var EXPIRY = '2026-12-23T21:30:00+09:00';
+  if (Date.now() <= Date.parse(EXPIRY)) {
+    document.documentElement.className = 'go';
+    window.location.replace('./');
+  }
+})();
+</script>
+</head>
+<body>
+<main class="card">
+  <section class="expired" aria-labelledby="expired-title">
+    <div class="icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+    </div>
+    <h1 id="expired-title">만료된 QR 코드입니다</h1>
+    <p>이 QR 코드는 2026년 12월 23일(수) 오후 9시 30분까지만 이용할 수 있습니다.</p>
+    <p class="sub">필요한 경우 관리자에게 새 QR 코드를 요청해 주세요.</p>
+  </section>
+  <section class="moving" aria-label="이동 중">
+    <div class="icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9"/></svg>
+    </div>
+    <p>리그·대회 화면으로 이동 중입니다.<br><a href="./">자동으로 이동하지 않으면 여기를 눌러 주세요.</a></p>
+  </section>
+</main>
+</body>
+</html>
