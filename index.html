@@ -1311,17 +1311,41 @@ var ADMIN_PIN = '2214';
 var ADMIN_KEY = 'techminton_admin_v1';
 var isAdmin = false;
 try{ isAdmin = (localStorage.getItem(ADMIN_KEY) === '1'); }catch(e){}
+/* QR 점수 입력 모드 — QR(?qr=1)로 들어오면 이 탭에 기억한다(sessionStorage, 새로고침 유지).
+   운영진 PIN을 넣으면 전체 운영진 모드가 되고, 일반 ./ 로 들어온 관람객은 기존 관람 모드 그대로다. */
+var QR_KEY = 'techminton_qr_score_v1';
+var qrMode = false;
+try{
+  if (/(?:^|[?&])qr=1(?:[?&]|$)/.test(String(location.search || ''))){
+    qrMode = true;
+    try{ sessionStorage.setItem(QR_KEY, '1'); }catch(e){}
+  } else if (sessionStorage.getItem(QR_KEY) === '1') qrMode = true;
+}catch(e){}
+function qrScoreOnly(){ return qrMode && !isAdmin; }
 function canEdit(){ return isAdmin && !fbOff; }
-function lockToast(){ toast('🔒 관람 모드입니다 · 위쪽 [🔒 운영진]을 눌러 PIN을 넣으면 입력할 수 있습니다'); }
+function canScore(){ return !fbOff && (isAdmin || qrMode); }   /* 점수 입력 권한 — 운영진 또는 QR 점수 모드 */
+function lockToast(){
+  toast(qrScoreOnly()
+    ? '📱 QR 점수 입력 모드입니다 · 점수 입력과 점수판만 쓸 수 있어요'
+    : '🔒 관람 모드입니다 · 위쪽 [🔒 운영진]을 눌러 PIN을 넣으면 입력할 수 있습니다');
+}
 function renderAdminBtn(){
   var b = document.getElementById('btnAdmin');
   if (b){
-    b.innerHTML = (isAdmin ? '🔓' : '🔒') + ' <span class="abt">' + (isAdmin ? '운영진 ON' : '운영진') + '</span>';
-    b.classList.toggle('on', isAdmin);
-    b.setAttribute('aria-pressed', isAdmin ? 'true' : 'false');
-    b.setAttribute('aria-label', isAdmin ? '운영진 모드 켜짐 · 눌러서 잠금' : '운영진 모드 켜기 (PIN)');
+    if (qrScoreOnly()){
+      b.innerHTML = '📱 <span class="abt">점수 입력</span>';
+      b.classList.add('on');
+      b.setAttribute('aria-pressed', 'false');
+      b.setAttribute('aria-label', 'QR 점수 입력 모드 · 점수 입력과 점수판만 가능 · 눌러서 운영진 PIN 입력');
+    } else {
+      b.innerHTML = (isAdmin ? '🔓' : '🔒') + ' <span class="abt">' + (isAdmin ? '운영진 ON' : '운영진') + '</span>';
+      b.classList.toggle('on', isAdmin);
+      b.setAttribute('aria-pressed', isAdmin ? 'true' : 'false');
+      b.setAttribute('aria-label', isAdmin ? '운영진 모드 켜짐 · 눌러서 잠금' : '운영진 모드 켜기 (PIN)');
+    }
   }
   document.body.classList.toggle('viewer', !isAdmin);
+  document.body.classList.toggle('qrscore', qrScoreOnly());
 }
 function setAdmin(on){
   isAdmin = !!on;
@@ -1330,7 +1354,8 @@ function setAdmin(on){
   if (md && md.children.length) closeSheet();
   renderAdminBtn();
   if (fbReady) render();
-  toast(isAdmin ? '🔓 운영진 모드 · 이제 조작하고 저장할 수 있습니다' : '🔒 관람 모드로 잠겠습니다');
+  toast(isAdmin ? '🔓 운영진 모드 · 이제 조작하고 저장할 수 있습니다'
+    : (qrMode ? '📱 QR 점수 입력 모드 · 점수 입력과 점수판만 쓸 수 있습니다' : '🔒 관람 모드로 잠겠습니다'));
 }
 function openAdminPin(){
   if (isAdmin){ setAdmin(false); return; }
@@ -1355,6 +1380,14 @@ function checkPin(){
 /* 관람 모드에서도 눌러도 되는 것 — 화면 이동과 보기만 */
 var VIEWER_ACTS = {nav:1,pane:1,gtab:1,cswitch:1,help:1,rule:1,roster:1,raffil:1,rclass:1,open:1,bslot:1,
   grade:1,bgrade:1,gtarget:1,rtgt:1,close:1,settab:1,qclear:1};
+/* QR 점수 입력 모드에서만 허용하는 것 — 점수 입력·저장·점수 지우기와 경기 연동 점수판뿐.
+   명단·급수·맞대결 기억·핸디 조정·대회 생성/삭제/이름 변경·조 편성·대진/목표 변경은 잠긴다. */
+var QR_ACTS = {open:1,inc:1,set:1,save:1,clear:1,'sb-linked':1};
+function actAllowed(act){
+  if (VIEWER_ACTS[act]) return true;
+  if (canEdit()) return true;
+  return !!(qrMode && !fbOff && QR_ACTS[act]);
+}
 
 /* ============================================================
    저장 — Firebase Realtime Database (league_state) 실시간 공유
@@ -1397,9 +1430,16 @@ function lsGet(k,d){
   if (hasOwn(FBDATA,k)){ var v = FBDATA[k]; return (v === null || v === undefined) ? d : v; }
   return d;
 }
+function qrKeyAllowed(k){
+  if (!qrScoreOnly()) return true;
+  k = String(k);
+  /* QR 점수 모드에서는 오늘 대회(점수·완료 수)만 — 명단·급수·맞대결·설정·기록·삭제는 절대 쓰지 않는다 */
+  return k === K.comps || k.indexOf(K.comp) === 0;
+}
 function lsSet(k,v){
   if (k === K.sheet) return;
-  if (!canEdit()) return;          /* 관람 모드에서는 아무것도 저장하지 않는다 */
+  if (!canScore()) return;          /* 관람 모드에서는 아무것도 저장하지 않는다 */
+  if (!qrKeyAllowed(k)) return;
   FBDATA[k] = v;
   fbWrite(k,v);
 }
@@ -1494,6 +1534,7 @@ function fbRemoteUpdate(changed){
   } else {
     state = null;
   }
+  rememberCompBase();
   render();
 }
 
@@ -1875,7 +1916,37 @@ function compsIndex(){
   ix.order = ix.order.filter(function(o){ return o && o.id; });
   return ix;
 }
-function saveIndex(ix){ ix.v = 1; lsSet(K.comps, ix); comps = ix; }
+/* 대회 목록(techminton_league_comps)도 전체 덮어쓰기 대신 최신 서버 목록에 트랜잭션으로 얹는다 */
+function ixNormalize(ix){
+  if (!ix || typeof ix !== 'object' || !Array.isArray(ix.order)) ix = {v:1, order:[], active:null};
+  ix.v = 1;
+  ix.order = ix.order.filter(function(o){ return o && o.id; });
+  return ix;
+}
+function saveIndexLocal(ix){ ix.v = 1; FBDATA[K.comps] = ix; comps = ix; }
+function ixMutate(mutator){
+  if (!canScore()) return;
+  var ref = fbDb && fbDb.child(K.comps);
+  if (ref && typeof ref.transaction === 'function'){
+    try{
+      ref.transaction(function(cur){
+        var ix = ixNormalize(fbDeepClone(cur) || {v:1, order:[], active:null});
+        mutator(ix);
+        return ix;
+      }, function(err, committed, snap){
+        if (err || !committed) return;
+        var v = (snap && typeof snap.val === 'function') ? snap.val() : committed;
+        if (v && typeof v === 'object') saveIndexLocal(ixNormalize(v));
+      });
+      return;
+    }catch(e){}
+  }
+  var ix = ixNormalize(fbDeepClone(FBDATA[K.comps] || {v:1, order:[], active:null}));
+  mutator(ix);
+  saveIndexLocal(ix);
+  fbWrite(K.comps, ix);
+}
+function saveIndex(ix){ ix = ixNormalize(ix); saveIndexLocal(ix); ixMutate(function(cur){ cur.active = ix.active; }); }
 function compState(id){ var s = lsGet(K.comp+id,null); return s ? normalizeState(s) : null; }
 function normalizeState(s){
   if (!s) return s;
@@ -1893,11 +1964,125 @@ function normalizeState(s){
   }
   return s;
 }
+/* ---------- 동시 저장 안전장치 ----------
+   여러 폰이 같은 대회를 열어 둔 채 각자 점수를 넣어도 서로의 점수가 날아가지 않도록,
+   대회 전체를 .set()으로 덮어쓰지 않고 '이 기기가 마지막으로 받은 서버 상태(_compBase)'와 비교해
+   바뀐 부분만 트랜잭션으로 서버의 최신 값에 얹는다. */
+var _compBase = {};   /* compId → 이 기기의 state 가 기준으로 삼은 서버 스냅숏 */
+var _compRev = {};    /* compId → 이 기기의 저장 횟수 */
+function fbDeepClone(o){ try{ return (o===undefined) ? undefined : JSON.parse(JSON.stringify(o)); }catch(e){ return o; } }
+function rememberCompBase(){
+  if (!state || !state.id) return;
+  var raw = FBDATA[K.comp + state.id];
+  if (raw && typeof raw === 'object') _compBase[state.id] = fbDeepClone(raw);
+  else delete _compBase[state.id];
+}
+function clearCompBase(id){ delete _compBase[id]; }
+function compPlainObj(v){ return !!v && typeof v === 'object' && !Array.isArray(v); }
+function compDiff(base, cur, prefix, out){
+  out = out || [];
+  var isArrB = Array.isArray(base), isArrC = Array.isArray(cur);
+  if (isArrB && isArrC && base.length === cur.length){
+    for (var i=0;i<cur.length;i++){
+      var p = prefix + '/' + i, bv = base[i], cv = cur[i];
+      if ((compPlainObj(bv) && compPlainObj(cv)) || (Array.isArray(bv) && Array.isArray(cv))) compDiff(bv, cv, p, out);
+      else if (!fbSame(bv, cv)) out.push([p, cv === undefined ? null : cv]);
+    }
+    return out;
+  }
+  if (compPlainObj(base) && compPlainObj(cur)){
+    var keys = {};
+    Object.keys(base).forEach(function(x){ keys[x]=1; });
+    Object.keys(cur).forEach(function(x){ keys[x]=1; });
+    Object.keys(keys).forEach(function(x){
+      var p = prefix + '/' + x, bv = base[x], cv = cur[x];
+      if ((compPlainObj(bv) && compPlainObj(cv)) || (Array.isArray(bv) && Array.isArray(cv))){ compDiff(bv, cv, p, out); return; }
+      if (cv === undefined){ if (bv !== undefined) out.push([p, null]); return; }
+      if (!fbSame(bv, cv)) out.push([p, cv]);
+    });
+    return out;
+  }
+  if (!fbSame(base, cur)) out.push([prefix, cur === undefined ? null : cur]);
+  return out;
+}
+function applyPath(obj, path, val){
+  var ps = String(path).split('/').filter(function(x){ return x.length; });
+  if (!ps.length) return;
+  var cur = obj;
+  for (var i=0;i<ps.length-1;i++){
+    var k = ps[i];
+    if (cur[k] == null || typeof cur[k] !== 'object') cur[k] = {};
+    cur = cur[k];
+  }
+  var last = ps[ps.length-1];
+  if (val === null || val === undefined){
+    if (Array.isArray(cur)) cur[last] = null; else delete cur[last];
+  } else cur[last] = val;
+}
+/* QR 점수 입력 모드에서 대회에 반영해도 되는 항목 — 경기 점수와 그 결과로 파생되는 값뿐 */
+function qrCompOpAllowed(path){
+  var p = String(path).replace(/^\//, '');
+  if (p === 'finished' || p === 'saved' || p === 'updatedAt' || p === 'day') return true;
+  if (p === 'result' || p.indexOf('result/') === 0) return true;
+  if (/^matches\/\d+\/(sa|sb|done|hA|hB)$/.test(p)) return true;
+  if (/^bracket\/third\/(sa|sb|done|hA|hB|a|b|rankA|rankB)$/.test(p)) return true;
+  if (/^bracket\/rounds\/\d+\/matches\/\d+\/(sa|sb|done|hA|hB|a|b|rankA|rankB|tgt)$/.test(p)) return true;
+  return false;
+}
 function saveCompState(s){
   if (!s || !s.id) return;
+  if (!canScore()) return;
   s.updatedAt = new Date().toISOString();
   s.day = todayKST();   /* 이 대회를 마지막으로 저장한 날(KST, YYYY-MM-DD) — 앱을 다음 날 열면 지난 대회는 자동 정리된다 */
-  lsSet(K.comp+s.id, s);
+  var id = s.id, key = K.comp + id;
+  var base = _compBase[id];
+  var creating = !compPlainObj(base);
+  var snapNow = fbDeepClone(s);
+  var ops = creating ? [] : compDiff(base, snapNow, '', []);
+  if (qrScoreOnly()) ops = ops.filter(function(op){ return qrCompOpAllowed(op[0]); });
+  if (!creating && !ops.length && !qrScoreOnly()) return;
+  if (qrScoreOnly() && !ops.length) return;
+  var rev = (_compRev[id] = (_compRev[id] || 0) + 1);
+  FBDATA[key] = s;
+  var applyOps = function(cur){
+    var next = fbDeepClone(cur);
+    if (!next || typeof next !== 'object') next = {};
+    ops.forEach(function(op){ applyPath(next, op[0], fbDeepClone(op[1])); });
+    return next;
+  };
+  var afterCommit = function(val){
+    if (!val || typeof val !== 'object') return;
+    FBDATA[key] = val;
+    /* 그 사이 이 기기에서 더 고친 게 없으면 서버의 최신(다른 폰 점수 포함)을 그대로 받아들인다 */
+    if ((_compRev[id] || 0) === rev && curId === id && state && state.id === id){
+      state = normalizeState(fbDeepClone(val));
+      _compBase[id] = fbDeepClone(val);
+      if (!fbSheetBusy()) render();
+    }
+    upsertCompEntry(compEntry(val));
+  };
+  var ref = fbDb && fbDb.child(key);
+  if (ref && typeof ref.transaction === 'function'){
+    try{
+      ref.transaction(function(cur){
+        if (creating){
+          if (cur && typeof cur === 'object' && Object.keys(cur).length) return undefined;   /* 이미 생긴 대회는 덮지 않는다 */
+          return fbDeepClone(s);
+        }
+        if (cur == null || typeof cur !== 'object') return undefined;   /* 지워진 대회는 되살리지 않는다 */
+        return applyOps(cur);
+      }, function(err, committed, snap){
+        if (err || !committed) return;
+        var val = (snap && typeof snap.val === 'function') ? snap.val() : committed;
+        afterCommit(val);
+      });
+      return;
+    }catch(e){}
+  }
+  /* 트랜잭션을 지원하지 않는 환경 폴백: 최신 스냅숏에 변경분을 얹어 저장 */
+  var next0 = creating ? fbDeepClone(s) : applyOps(FBDATA[key] && !creating ? _compBase[id] : base);
+  fbWrite(key, next0);
+  upsertCompEntry(compEntry(next0));
 }
 function compEntry(s){
   if (!s || !s.id) return null;
@@ -1911,21 +2096,27 @@ function compEntry(s){
     groups:(s.groups||[]).length, done:done, total:total, finished:!!s.finished, swiss:!!s.swiss,
     stage:(br ? (s.finished?'result':'final') : (s.swiss ? 'swiss' : 'group'))};
 }
+function upsertCompEntry(e){
+  if (!e || !e.id) return;
+  ixMutate(function(ix){
+    var hit = null;
+    ix.order.forEach(function(o){ if (o.id===e.id) hit = o; });
+    if (hit){ Object.keys(e).forEach(function(k){ hit[k] = e[k]; }); }
+    else ix.order.push(fbDeepClone(e));
+    ix.active = e.id;
+  });
+}
 function upsertComp(s){
   if (!s || !s.id) return;
-  var ix = compsIndex(), e = compEntry(s), hit = null;
-  ix.order.forEach(function(o){ if (o.id===e.id) hit = o; });
-  if (hit){ Object.keys(e).forEach(function(k){ hit[k] = e[k]; }); }
-  else ix.order.push(e);
-  ix.active = e.id;
-  saveIndex(ix);
+  upsertCompEntry(compEntry(s));
 }
 function removeCompId(id){
-  var ix = compsIndex();
-  ix.order = ix.order.filter(function(o){ return o.id!==id; });
-  if (ix.active===id) ix.active = ix.order.length ? ix.order[0].id : null;
-  saveIndex(ix);
+  ixMutate(function(ix){
+    ix.order = ix.order.filter(function(o){ return o.id!==id; });
+    if (ix.active===id) ix.active = ix.order.length ? ix.order[0].id : null;
+  });
   lsDel(K.comp+id);
+  clearCompBase(id);
 }
 function migrateLegacy(){
   var ix = compsIndex();
@@ -1937,9 +2128,7 @@ function migrateLegacy(){
       old.name = old.name || '이전 대회';
       normalizeState(old);
       saveCompState(old);
-      ix.order.push(compEntry(old));
-      if (!ix.active) ix.active = old.id;
-      saveIndex(ix);
+      upsertCompEntry(compEntry(old));
     }
     lsDel(K.active);
   }
@@ -1948,7 +2137,7 @@ function migrateLegacy(){
 
 /* ---------- state (현재 대회) ---------- */
 var state = null;
-function saveActive(){ if (!state) return; saveCompState(state); upsertComp(state); }
+function saveActive(){ if (!state) return; saveCompState(state); }   /* 목록 완료 수(upsertCompEntry)는 saveCompState 커밋 뒤 최신 대회 값으로 갱신된다 */
 function defaultCompName(){
   if (draft.affil && draft.affil!=='체육관') return draft.affil + (draft.schoolClass && draft.schoolClass!=='전체' ? ' '+draft.schoolClass : '');
   if (draft.sexFilter==='남자') return '남자부';
@@ -3251,9 +3440,11 @@ function fullRanking(){
 function historyAll(){ var h = lsGet(K.history,[]); return Array.isArray(h)?h:[]; }
 function pushHistory(rec){
   if (rec && !rec.day) rec.day = todayKST();   /* 지난 대회 기록이 만들어진 날(KST) — 다음 날 자동 정리 기준 */
+  if (!canScore() || !qrKeyAllowed(K.history)) return false;   /* QR 점수 모드에서는 지난 대회 기록을 쓰지 않는다 */
   var h = historyAll(); h.unshift(rec);
   if (h.length>24) h = h.slice(0,24);
   lsSet(K.history,h);
+  return true;
 }
 
 /* ---------- 전날(오늘 KST 이전) 대회·경기 기록 자동 정리 ----------
@@ -3330,7 +3521,10 @@ function cleanupOldLeagueData(){
       if (!ix.active || stale[ix.active] || !kept.some(function(o){ return o.id === ix.active; })){
         ix.active = kept.length ? kept[0].id : null;
       }
-      if (edit) saveIndex(ix);
+      if (edit) ixMutate(function(cur){
+        cur.order = cur.order.filter(function(o){ return o && o.id && !stale[o.id]; });
+        if (!cur.active || stale[cur.active] || !cur.order.some(function(o){ return o.id === cur.active; })) cur.active = cur.order.length ? cur.order[0].id : null;
+      });
       else { ix.v = 1; FBDATA[K.comps] = ix; comps = ix; }
     }
   }
@@ -5794,7 +5988,7 @@ function renderScoreSheet(){
     '<h3>'+esc(nmA)+' <span style="color:var(--ink3);font-weight:600">vs</span> '+esc(nmB)+'</h3></div>'+
     '<button class="sh-x" data-act="close">'+icon('close')+'</button></div>'+
     '<div class="sh-body">'+
-    (!canEdit()?'<p class="lockhint" style="margin:0 0 10px">🔒 관람 모드 · 점수는 운영진만 입력할 수 있습니다</p>':'')+
+    (!canScore()?'<p class="lockhint" style="margin:0 0 10px">🔒 관람 모드 · 점수는 운영진만 입력할 수 있습니다</p>':'')+
     '<div class="score">'+
       '<div class="sd '+(lead==='a'?'lead':'')+(isTeam?' dbl':'')+'">'+
         '<div class="sdhead">'+
@@ -5915,8 +6109,7 @@ function maybeFinish(){
             id:state.id, date:state.at, dateText:fmtDate(state.at), format:state.format, name:state.name,
             champion:entryName(swr[0].id), second:(swr[1]?entryName(swr[1].id):''),
             third:swr.slice(2,4).map(function(r){ return entryName(r.id); }), players:state.participants.length
-          });
-          state.saved = true;
+          }) && (state.saved = true);
         }
       }
     } else {
@@ -5937,8 +6130,7 @@ function maybeFinish(){
           id:state.id, date:state.at, dateText:fmtDate(state.at), format:state.format, name:state.name,
           champion:entryName(rows[0].id), second:(rows[1]?entryName(rows[1].id):''),
           third:rows.slice(2,4).map(function(r){ return entryName(r.id); }), players:state.participants.length
-        });
-        state.saved = true;
+        }) && (state.saved = true);
       }
     } else {
       state.finished = false;
@@ -5958,8 +6150,7 @@ function maybeFinish(){
         id:state.id, date:state.at, dateText:fmtDate(state.at), format:state.format, name:state.name,
         champion:entryName(res.first), second:entryName(res.second),
         third:res.third.map(entryName), players:state.participants.length
-      });
-      state.saved = true;
+      }) && (state.saved = true);
     }
   } else {
     state.finished = false;
@@ -6002,7 +6193,7 @@ function onAct(act, el){
   /* 운영진 모드 */
   if (act === 'admin'){ openAdminPin(); return; }
   if (act === 'pin-ok'){ checkPin(); return; }
-  if (!canEdit() && !VIEWER_ACTS[act]){ lockToast(); return; }
+  if (!actAllowed(act)){ lockToast(); return; }
 
   if (act==='nav'){
     var k = el.getAttribute('data-k');
@@ -6400,6 +6591,7 @@ function doStart(){
   var T = startTournament();
   if (!T) return;
   curId = T.id; state = T;
+  clearCompBase(T.id);   /* 새 대회 — 서버에 없으면 전체를 새로 만든다 */
   view = 'group'; ui.tab = T.groups[0] ? T.groups[0].key : 'A';
   ui.swRound = 1;
   saveActive();
@@ -6438,6 +6630,7 @@ function switchComp(id){
   }
   closeSheet();
   curId = id; state = normalizeState(st);
+  rememberCompBase();
   var ix = compsIndex(); ix.active = id; saveIndex(ix);
   ui.tab = compTab(state);
   ui.swap = false; ui.swapSel = null;
@@ -6458,6 +6651,7 @@ function afterRemoveComp(){
   } else {
     curId = null; state = null; view = 'prep';
   }
+  rememberCompBase();
   render();
 }
 
@@ -6626,7 +6820,11 @@ function pruneIndex(){
   ix.order = ix.order.filter(function(o){ return lsGet(K.comp+o.id,null) != null; });
   if (ix.order.length !== before){
     if (!ix.order.some(function(o){ return o.id===ix.active; })) ix.active = ix.order.length ? ix.order[0].id : null;
-    saveIndex(ix);
+    if (canEdit()) ixMutate(function(cur){
+      cur.order = cur.order.filter(function(o){ return o && o.id && lsGet(K.comp+o.id,null) != null; });
+      if (!cur.active || !cur.order.some(function(o){ return o.id===cur.active; })) cur.active = cur.order.length ? cur.order[0].id : null;
+    });
+    else saveIndexLocal(ix);
   }
   return compsIndex();
 }
@@ -6651,6 +6849,7 @@ function boot(){
   curId = pick;
   state = curId ? normalizeState(compState(curId)) : null;
   if (!state) curId = null;
+  rememberCompBase();
   ui.tab = compTab(state);
   view = (!state || sess.view==='prep') ? 'prep' : compView(state);
   bindOnce();

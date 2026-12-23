@@ -73,7 +73,7 @@
   var EXPIRY = '2026-12-23T21:30:00+09:00';
   if (Date.now() <= Date.parse(EXPIRY)) {
     document.documentElement.className = 'go';
-    window.location.replace('./');
+    window.location.replace('./?qr=1');
   }
 })();
 </script>
@@ -92,7 +92,7 @@
     <div class="icon" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9"/></svg>
     </div>
-    <p>리그·대회 화면으로 이동 중입니다.<br><a href="./">자동으로 이동하지 않으면 여기를 눌러 주세요.</a></p>
+    <p>리그·대회 화면으로 이동 중입니다.<br><a href="./?qr=1">자동으로 이동하지 않으면 여기를 눌러 주세요.</a></p>
   </section>
 </main>
 </body>
