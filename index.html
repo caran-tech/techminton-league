@@ -5758,7 +5758,7 @@ function memRow(m){
 
 function renderScoreSheet(){
   var m = scoreMatch(); if (!m) return;
-  var t = m.tgt;
+  var t = (m.tgt != null ? m.tgt : state.target);
   var nmA = entryName(m.a), nmB = entryName(m.b);
   var grA = state.format==='doubles'? '' : (state.format==='kdk'? '' : (gradeOfId(m.a) || gradeOfPid(m.a)));
   var lead = (scoreCtx.a!==scoreCtx.startA || scoreCtx.b!==scoreCtx.startB) && scoreCtx.a!==scoreCtx.b ? (scoreCtx.a>scoreCtx.b?'a':'b') : '';
@@ -6279,6 +6279,8 @@ function onAct(act, el){
     var gt = parseInt(v,10);
     state.target = gt;
     state.matches.forEach(function(m){ if (!m.done) m.tgt = gt; });
+    /* 3·4위전은 따로 목표 점수 버튼이 없어 예선 목표(=기본 목표)를 따르므로, 아직 안 끝난 경기만 함께 맞춘다 */
+    if (state.bracket && state.bracket.third && !state.bracket.third.done) state.bracket.third.tgt = gt;
     saveActive(); closeSheet(); render();
     toast('예선 목표 '+gt+'점 · 남은 경기 핸디 재계산');
     return;
@@ -6853,7 +6855,10 @@ function fsbOpenLinked(){
   var m = scoreMatch(); if (!m) return;
   var nmA = entryName(m.a) || 'A팀', nmB = entryName(m.b) || 'B팀';
   var wasRot = !!FSB.rot;
-  FSB_LINK = { mid: scoreCtx.id, target: (m.tgt != null ? m.tgt : state.target), startA: scoreCtx.startA, startB: scoreCtx.startB };
+  /* 라운드 목표 점수가 바뀌었으면 그 값(m.tgt)이 곧 이 경기의 목표 점수다 — 없을 때만 대회 기본 목표로 */
+  var tgt = parseInt((m.tgt != null ? m.tgt : state.target), 10);
+  if (isNaN(tgt)) tgt = null;
+  FSB_LINK = { mid: scoreCtx.id, target: tgt, startA: scoreCtx.startA, startB: scoreCtx.startB };
   FSB = { names: [nmA, nmB], s: [scoreCtx.a, scoreCtx.b], flip: false, games: [], rot: wasRot };
   try { FSB.rot = (sessionStorage.getItem(FSB_ROT_KEY) === '1'); } catch(e) { FSB.rot = false; }
   fsbShow();
@@ -6891,6 +6896,28 @@ function fsbPoint(team, d){
   FSB.s[team] = v;
   fsbSave();
   fsbRender();
+  /* 경기 연동 모드: 목표 점수에 처음 닿는 순간(동점 제외) 경기 종료 확인창을 띄운다.
+     듀스로 목표 점수를 넘긴 뒤(v > target)에는 묻지 않고, −1 뒤 다시 목표 점수에 닿으면 또 묻는다. */
+  if (FSB_LINK && FSB_LINK.target > 0 && d > 0 && v === FSB_LINK.target && FSB.s[0] !== FSB.s[1]) fsbTargetAsk();
+}
+/* 목표 점수 도달 확인창 — [계속하기]는 저장 없이 점수판에 남고,
+   [경기 종료 · 반영]은 기존 saveScoreNow() 저장 흐름(afterScoreChange → closeSheet → fsbClose)으로 바로 반영한다. */
+function fsbTargetAsk(){
+  if (!FSB_LINK) return;
+  var t = FSB_LINK.target;
+  fsbSheet(
+    '<div class="fsb-sh-t">🏁 경기 종료 확인<span class="fsb-sh-n">목표 ' + esc(t) + '점 도달</span></div>' +
+    fsbSheetScore() +
+    '<div class="fsb-sh-r">목표 점수(' + esc(t) + '점)에 도달했어요. 이 점수로 경기를 종료하고 저장할까요?</div>' +
+    '<div class="fsb-sh-btns">' +
+      '<button class="fsb-cta" onclick="fsbSheetHide()">계속하기</button>' +
+      '<button class="fsb-cta fin" onclick="fsbTargetFinish()">경기 종료 · 반영</button>' +
+    '</div>'
+  );
+}
+function fsbTargetFinish(){
+  fsbSheetHide();
+  fsbApplyLinked();
 }
 function fsbTap(ev, team){
   if (Date.now() - fsbSwipeAt < 600) return;   // 스와이프 뒤 따라오는 click 중복 방지
