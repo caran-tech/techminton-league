@@ -946,6 +946,7 @@ main{max-width:1600px;margin:0 auto;padding:14px 18px 8px}
     .fsb-cta.fin{color:#04170f}
     .fsb-ico.on{color:#04170f}
     .fsb-cta.rot.on{color:#04170f}
+    .fsb-count.link{color:#04170f}
   }
   /* ---------- 팝업(이름 바꾸기 · 기록 보기) ---------- */
   .fsb-sheet{
@@ -1019,6 +1020,8 @@ main{max-width:1600px;margin:0 auto;padding:14px 18px 8px}
   /* 상단 📺 점수판 진입 버튼 — 준비·진행·결과 어디서든 한 번에 */
   #btnSb{background:rgba(255,255,255,.93); color:#0b5640; font-weight:800; padding:0 11px}
   #btnSb:active{background:#fff; transform:scale(.98)}
+  /* 📺 점수판 경기 연동 모드 배지 */
+  .fsb-count.link{background:var(--fsb-tri); color:#fff; box-shadow:none}
   @media (max-width:470px){
     /* 폰 폭: 상단 바에 📺 점수판까지 다 들어가게 — 부제(태전테크민턴)는 숨기고 제목·버튼을 조금 줄인다 */
     .eyebrow{display:none}
@@ -1482,6 +1485,7 @@ function fbRemoteUpdate(changed){
   if (fbSheetBusy()){ fbPendingRender = true; return; }
   _adjCache = null; _h2hCache = null;
   loadRosterTables();
+  cleanupOldLeagueData();   /* 어제 이전 대회·기록은 원격 동기화 직후에도 정리 */
   comps = compsIndex();
   if (curId){
     var st = compState(curId);
@@ -1892,6 +1896,7 @@ function normalizeState(s){
 function saveCompState(s){
   if (!s || !s.id) return;
   s.updatedAt = new Date().toISOString();
+  s.day = todayKST();   /* 이 대회를 마지막으로 저장한 날(KST, YYYY-MM-DD) — 앱을 다음 날 열면 지난 대회는 자동 정리된다 */
   lsSet(K.comp+s.id, s);
 }
 function compEntry(s){
@@ -1902,7 +1907,7 @@ function compEntry(s){
     br.rounds.forEach(function(rd){ total += rd.matches.length; done += rd.matches.filter(function(m){ return m.done; }).length; });
     if (br.third){ total += 1; if (br.third.done) done += 1; }
   }
-  return {id:s.id, name:s.name, at:s.at, format:s.format, players:(s.participants||[]).length,
+  return {id:s.id, name:s.name, at:s.at, day:s.day||'', format:s.format, players:(s.participants||[]).length,
     groups:(s.groups||[]).length, done:done, total:total, finished:!!s.finished, swiss:!!s.swiss,
     stage:(br ? (s.finished?'result':'final') : (s.swiss ? 'swiss' : 'group'))};
 }
@@ -2624,6 +2629,7 @@ function startTournament(){
     v:1,
     id:'L'+Date.now(),
     at:new Date().toISOString(),
+    day:todayKST(),
     name:uniqName((draft.name||'').trim() || defaultCompName()),
     format:draft.format,
     target:draft.target,
@@ -3244,9 +3250,104 @@ function fullRanking(){
 /* ---------- history ---------- */
 function historyAll(){ var h = lsGet(K.history,[]); return Array.isArray(h)?h:[]; }
 function pushHistory(rec){
+  if (rec && !rec.day) rec.day = todayKST();   /* 지난 대회 기록이 만들어진 날(KST) — 다음 날 자동 정리 기준 */
   var h = historyAll(); h.unshift(rec);
   if (h.length>24) h = h.slice(0,24);
   lsSet(K.history,h);
+}
+
+/* ---------- 전날(오늘 KST 이전) 대회·경기 기록 자동 정리 ----------
+   앱을 열 때(boot)와 원격 동기화 직후(fbRemoteUpdate)에 돈다.
+   지우는 것은 대상 대회 키(techminton_league_comp:*), 대회 목록(techminton_league_comps),
+   지난 대회 기록(techminton_league_history) 뿐이다. 명단·급수·성별·맞대결 핸디·학교 명단·오늘 출석은 건드리지 않는다. */
+function kstDayFromMs(ms){
+  var n = Number(ms);
+  if (!isFinite(n) || n <= 0) return '';
+  return new Date(n + 9*3600*1000).toISOString().slice(0,10);
+}
+function kstDayOfValue(v){
+  if (v == null) return '';
+  if (typeof v === 'number') return kstDayFromMs(v);
+  var s = String(v).trim();
+  if (!s) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  if (/^\d{10,}$/.test(s)) return kstDayFromMs(Number(s));
+  var t = Date.parse(s);
+  if (isFinite(t)) return kstDayFromMs(t);
+  return '';
+}
+/* 대회의 날짜(생성/최종 경기 날짜, KST YYYY-MM-DD). 새 필드 day → updatedAt/at/createdAt → ID L<timestamp> 순으로 판별 */
+function compDayOf(s, o){
+  var d = '';
+  if (s && typeof s === 'object') d = kstDayOfValue(s.day || s.date);
+  if (!d && o && typeof o === 'object') d = kstDayOfValue(o.day || o.date);
+  if (!d && s && typeof s === 'object') d = kstDayOfValue(s.updatedAt || s.at || s.createdAt);
+  if (!d && o && typeof o === 'object') d = kstDayOfValue(o.updatedAt || o.at || o.createdAt);
+  if (!d){
+    var id = (s && s.id) || (o && o.id) || '';
+    var m = /^L(\d{10,})$/.exec(String(id));
+    if (m) d = kstDayFromMs(Number(m[1]));
+  }
+  return d || '';
+}
+function histDayOf(r){
+  if (!r || typeof r !== 'object') return '';
+  var d = kstDayOfValue(r.day || r.date);
+  if (!d){
+    var m = /^L(\d{10,})$/.exec(String(r.id || ''));
+    if (m) d = kstDayFromMs(Number(m[1]));
+  }
+  return d || '';
+}
+function cleanupOldLeagueData(){
+  var today = todayKST();
+  var edit = canEdit();
+  var ixRaw = lsGet(K.comps, null);
+  var ix = (ixRaw && typeof ixRaw === 'object' && Array.isArray(ixRaw.order)) ? ixRaw : null;
+  var stale = {};
+  if (ix){
+    ix.order.forEach(function(o){
+      if (!o || !o.id) return;
+      var st = lsGet(K.comp + o.id, null);
+      var d = compDayOf(st, o);
+      if (d && d < today) stale[o.id] = 1;   /* 날짜 판별 불가('')는 안전하게 보존 */
+    });
+  }
+  /* 대회 목록에 없는 대회 키도 함께 본다 */
+  Object.keys(FBDATA || {}).forEach(function(k){
+    if (k.indexOf(K.comp) !== 0) return;
+    var id = k.slice(K.comp.length);
+    if (!id || stale[id]) return;
+    var d = compDayOf(FBDATA[k], null);
+    if (d && d < today) stale[id] = 1;
+  });
+  var ids = Object.keys(stale);
+  var removedH = 0;
+  if (ix && ids.length){
+    var kept = ix.order.filter(function(o){ return o && o.id && !stale[o.id]; });
+    if (kept.length !== ix.order.length){
+      ix.order = kept;
+      if (!ix.active || stale[ix.active] || !kept.some(function(o){ return o.id === ix.active; })){
+        ix.active = kept.length ? kept[0].id : null;
+      }
+      if (edit) saveIndex(ix);
+      else { ix.v = 1; FBDATA[K.comps] = ix; comps = ix; }
+    }
+  }
+  ids.forEach(function(id){
+    if (edit) lsDel(K.comp + id);
+    else delete FBDATA[K.comp + id];
+  });
+  var h = lsGet(K.history, null);
+  if (Array.isArray(h)){
+    var keepH = h.filter(function(r){ var d = histDayOf(r); return !d || d >= today; });
+    removedH = h.length - keepH.length;
+    if (removedH > 0){
+      if (edit) lsSet(K.history, keepH);
+      else FBDATA[K.history] = keepH;
+    }
+  }
+  return ids.length + removedH;
 }
 
 /* ---------- settings ---------- */
@@ -5626,6 +5727,23 @@ function openScore(id){
 }
 function scoreMatch(){ var f = findMatch(scoreCtx.id); return f?f.m:null; }
 
+/* 점수 시트의 [저장]과 점수판 연동의 [점수 반영]이 함께 쓰는 저장 흐름.
+   afterScoreChange() 다음에 closeSheet() 순서를 반드시 지킨다(2026-12-22 5f56ee3: 저장 직후 원격 에코가 열린 시트를 다시 그리지 않도록). */
+function saveScoreNow(){
+  var m = scoreMatch(); if (!m || !scoreCtx) return false;
+  if (scoreCtx.a === scoreCtx.b){ toast('동점은 저장할 수 없습니다'); return false; }
+  if (scoreCtx.a < scoreCtx.startA || scoreCtx.b < scoreCtx.startB){ toast('시작 점수보다 낮출 수 없습니다'); return false; }
+  m.sa = scoreCtx.a; m.sb = scoreCtx.b; m.done = true;
+  m.hA = scoreCtx.startA; m.hB = scoreCtx.startB;
+  var memMsg = '';
+  if (scoreCtx.remember && m.adjTouched && m.a && m.b){
+    h2hSet(h2hKeyOf(m.a, m.b), {a:(m.adjA||0), b:(m.adjB||0)});
+    memMsg = ' · 이 둘의 맞대결 핸디로 기억';
+  }
+  afterScoreChange(); closeSheet(); toast('저장했습니다' + memMsg);
+  return true;
+}
+
 /* 점수 창의 `이 둘 다음에도 기억` 토글 */
 function memRow(m){
   var rec = (m.a && m.b) ? h2hGet(m.a, m.b) : null;
@@ -5642,7 +5760,7 @@ function renderScoreSheet(){
   var m = scoreMatch(); if (!m) return;
   var t = m.tgt;
   var nmA = entryName(m.a), nmB = entryName(m.b);
-  var grA = state.format==='doubles'? '' : (state.format==='kdk'? '' : gradeOfPid(m.a));
+  var grA = state.format==='doubles'? '' : (state.format==='kdk'? '' : (gradeOfId(m.a) || gradeOfPid(m.a)));
   var lead = (scoreCtx.a!==scoreCtx.startA || scoreCtx.b!==scoreCtx.startB) && scoreCtx.a!==scoreCtx.b ? (scoreCtx.a>scoreCtx.b?'a':'b') : '';
   var subA = m.lineA && m.lineA.length && state.entries[m.a] && state.entries[m.a].members.length>2 ? '<span class="line2">'+esc(membersOf(m.a).map(nameOf).join('·'))+'</span>' : '';
   var subB = m.lineB && m.lineB.length && state.entries[m.b] && state.entries[m.b].members.length>2 ? '<span class="line2">'+esc(membersOf(m.b).map(nameOf).join('·'))+'</span>' : '';
@@ -5660,7 +5778,7 @@ function renderScoreSheet(){
     var names = isTeam ? sideNames(mm, side) : [entryName(mm[side])];
     return '<div class="nmcol">'+names.map(function(n){ return '<div class="nm">'+esc(n)+'</div>'; }).join('')+'</div>';
   };
-  var gHead = function(eid){ return state.format==='singles' ? gbadge(gradeOfPid(eid)) : ''; };
+  var gHead = function(eid){ return state.format==='singles' ? gbadge(gradeOfId(eid) || gradeOfPid(eid)) : ''; };
 
   var adjRow = function(side, label, val, adj){
     return '<div class="hcprow"><span class="who">'+esc(label)+'</span>'+
@@ -5704,6 +5822,8 @@ function renderScoreSheet(){
         ? '<p class="note">끝난 경기는 핸디를 바꿀 수 없습니다. 점수만 고칠 수 있어요.</p>'
         : adjRow('a', shortLabel(nmA,m.a,'A'), hcpA, m.adjA||0) + adjRow('b', shortLabel(nmB,m.b,'B'), hcpB, m.adjB||0) + memRow(m))+
     '</div>'+
+    '<button class="btn wide" data-act="sb-linked" style="margin-top:10px">📺 점수판으로 기록</button>'+
+    '<p class="note" style="margin:5px 2px 0">점수판에서 점수를 누른 뒤 <b>점수 반영</b>을 누르면 이 경기에 바로 저장됩니다.</p>'+
     '</div>'+
     '<div class="sh-act">'+
       (scoreCtx.done?'<button class="btn danger" data-act="clear">기록 지우기</button>':'<button class="btn" data-act="close">닫기</button>')+
@@ -5864,9 +5984,11 @@ function bindOnce(){
     if (act === 'rgrade'){
       var id = el.getAttribute('data-id');
       setGrade(id, el.value);
+      /* 진행 중인 대회가 있으면 참가자·팀·남은 경기 핸디를 바로 다시 계산한다 */
+      if (state){ resyncRanks(); saveActive(); }
       var p = rosterAll().filter(function(x){return x.id===id;})[0];
-      toast((p?p.name:'')+' 급수를 '+el.value+'로 저장했습니다');
-      if (view==='prep') render();
+      toast((p?p.name:'')+' 급수를 '+el.value+'로 저장했습니다' + (state ? ' · 남은 경기 핸디 반영' : ''));
+      render();
       return;
     }
     if (el.id === 'cname' && view === 'prep'){ draft.name = el.value; saveDraft(); render(); }
@@ -6139,20 +6261,8 @@ function onAct(act, el){
     return;
   }
   if (act==='adj'){ adjustHcp(el.getAttribute('data-s'), parseInt(v,10)); return; }
-  if (act==='save'){
-    var m = scoreMatch(); if (!m || !scoreCtx) return;
-    if (scoreCtx.a === scoreCtx.b){ toast('동점은 저장할 수 없습니다'); return; }
-    if (scoreCtx.a < scoreCtx.startA || scoreCtx.b < scoreCtx.startB){ toast('시작 점수보다 낮출 수 없습니다'); return; }
-    m.sa = scoreCtx.a; m.sb = scoreCtx.b; m.done = true;
-    m.hA = scoreCtx.startA; m.hB = scoreCtx.startB;
-    var memMsg = '';
-    if (scoreCtx.remember && m.adjTouched && m.a && m.b){
-      h2hSet(h2hKeyOf(m.a, m.b), {a:(m.adjA||0), b:(m.adjB||0)});
-      memMsg = ' · 이 둘의 맞대결 핸디로 기억';
-    }
-    afterScoreChange(); closeSheet(); toast('저장했습니다' + memMsg);
-    return;
-  }
+  if (act==='sb-linked'){ fsbOpenLinked(); return; }
+  if (act==='save'){ saveScoreNow(); return; }
   if (act==='clear'){
     var m2 = scoreMatch(); if (!m2) return;
     m2.done = false; m2.sa = null; m2.sb = null;
@@ -6530,6 +6640,7 @@ function boot(){
   pruneGhostSelection();          /* 어제 임시로 추가했던 학생이 정리되면 선택에서도 뺀다 */
   comps = pruneIndex();
   migrateLegacy();
+  cleanupOldLeagueData();   /* 앱을 열 때 오늘(KST) 이전 대회·경기 기록 자동 정리 */
   comps = compsIndex();
   var sess = sessionState(), ids = comps.order.map(function(o){ return o.id; });
   /* 이 기기가 마지막에 보던 대회 → 없으면 목록의 active → 첫 대회 */
@@ -6561,6 +6672,7 @@ var FSB_KEY = 'techminton_free_scoreboard_v1';
 var FSB_ROT_KEY = 'techminton_fsb_rot_v1';   /* 🔒 가로 고정 — 이 기기(탭)에서만 기억한다 */
 var FSB_DEF = { names:['A팀','B팀'], s:[0,0], flip:false, games:[] };
 var FSB = { names:['A팀','B팀'], s:[0,0], flip:false, games:[], rot:false };
+var FSB_LINK = null;   /* 경기 연동 모드 — 점수 입력 팝업의 한 경기와만 이어진다. 자유 점수판(localStorage)과 완전히 분리 */
 var fsbOpenFlag = false, fsbScrollY = 0, fsbSwipe = null, fsbSwipeAt = 0, fsbRaf = 0, fsbOrientLocked = false;
 var FSB_IS_ANDROID = false;
 try { FSB_IS_ANDROID = /Android/i.test(navigator.userAgent || ''); } catch(e) { FSB_IS_ANDROID = false; }
@@ -6586,6 +6698,7 @@ function fsbLoad(){
   }
 }
 function fsbSave(){
+  if (FSB_LINK) return;   /* 📺 경기 연동 모드에서는 자유 점수판 localStorage 기록을 절대 덮어쓰지 않는다 */
   try { localStorage.setItem(FSB_KEY, JSON.stringify({ v:1, names:FSB.names, s:FSB.s, flip:FSB.flip, games:FSB.games })); } catch(e) {}
 }
 function fsbTime(ts){
@@ -6713,12 +6826,11 @@ function fsbRotToggle(){
 }
 
 /* ---------- 열기 / 닫기 ---------- */
-function fsbOpen(){
+function fsbShow(){
   var w = document.getElementById('fsbWrap');
   if (!w) return;
-  fsbLoad();
-  try { FSB.rot = (sessionStorage.getItem(FSB_ROT_KEY) === '1'); } catch(e) { FSB.rot = false; }
   w.classList.add('on');
+  w.classList.toggle('fsb-linked', !!FSB_LINK);
   w.setAttribute('aria-hidden','false');
   document.body.classList.add('fsb-on');
   fsbLockScroll();
@@ -6728,6 +6840,24 @@ function fsbOpen(){
   fsbRender();
   fsbSettle();     /* 첫 진입: 레이아웃·주소창·웹 글꼴이 자리 잡는 순간마다 다시 맞춘다 */
 }
+function fsbOpen(){
+  FSB_LINK = null;
+  fsbLoad();
+  try { FSB.rot = (sessionStorage.getItem(FSB_ROT_KEY) === '1'); } catch(e) { FSB.rot = false; }
+  fsbShow();
+}
+/* 점수 입력 팝업의 [📺 점수판으로 기록] — 그 경기의 두 대상 이름·현재/핸디 시작 점수·목표 점수로 연동 모드를 연다.
+   FSB 객체만 잠시 연동용으로 바꿔 쓰고 localStorage(FSB_KEY)에는 아무것도 쓰지 않는다. 닫으면 fsbLoad()로 자유 점수판이 돌아온다. */
+function fsbOpenLinked(){
+  if (!state || !scoreCtx) return;
+  var m = scoreMatch(); if (!m) return;
+  var nmA = entryName(m.a) || 'A팀', nmB = entryName(m.b) || 'B팀';
+  var wasRot = !!FSB.rot;
+  FSB_LINK = { mid: scoreCtx.id, target: (m.tgt != null ? m.tgt : state.target), startA: scoreCtx.startA, startB: scoreCtx.startB };
+  FSB = { names: [nmA, nmB], s: [scoreCtx.a, scoreCtx.b], flip: false, games: [], rot: wasRot };
+  try { FSB.rot = (sessionStorage.getItem(FSB_ROT_KEY) === '1'); } catch(e) { FSB.rot = false; }
+  fsbShow();
+}
 function fsbClose(){
   var w = document.getElementById('fsbWrap');
   if (!w) return;
@@ -6735,11 +6865,14 @@ function fsbClose(){
   if (fsbFsActive()) fsbExitFullscreen();
   fsbUnlockOrientation();
   w.classList.remove('on');
+  w.classList.remove('fsb-linked');
   w.setAttribute('aria-hidden','true');
   document.body.classList.remove('fsb-on');
   fsbUnlockScroll();
   fsbOpenFlag = false;
-  fsbSave();
+  if (!FSB_LINK) fsbSave();   /* 연동 모드는 자유 점수판 저장값을 건드리지 않는다 */
+  var rotKeep = FSB.rot;
+  if (FSB_LINK){ FSB_LINK = null; fsbLoad(); FSB.rot = rotKeep; }   /* 자유 점수판 메모리 상태 복원 */
   /* 회전은 점수판이 열려 있는 동안만 — 닫으면 흔적을 남기지 않는다 */
   try { document.documentElement.classList.remove('fsb-rot'); } catch(e) {}
   try {
@@ -6778,24 +6911,40 @@ function fsbSheetScore(){
     '<span class="fsb-sh-nm">' + esc(FSB.names[R]) + '</span>' +
   '</div>';
 }
-/* 0:0 — 누르면 바로 지우지 않고 한 번 더 묻는다(경기 중 손이 스칠 때를 막는다) */
+/* 0:0(연동 모드는 그 경기의 시작 점수) — 누르면 바로 지우지 않고 한 번 더 묻는다(경기 중 손이 스칠 때를 막는다) */
+function fsbZeroTargets(){ return FSB_LINK ? [FSB_LINK.startA||0, FSB_LINK.startB||0] : [0,0]; }
+function fsbZeroLabel(){ var z = fsbZeroTargets(); return z[0] + ':' + z[1]; }
 function fsbZero(){
-  if (!FSB.s[0] && !FSB.s[1]){ toast('이미 0:0이에요'); return; }
+  var z = fsbZeroTargets();
+  if (FSB.s[0] === z[0] && FSB.s[1] === z[1]){ toast(FSB_LINK ? '이미 시작 점수예요' : '이미 0:0이에요'); return; }
+  var lbl = fsbZeroLabel();
   fsbSheet(
-    '<div class="fsb-sh-t">↺ 0:0으로 초기화<span class="fsb-sh-n">지금 점수를 지웁니다</span></div>' +
+    '<div class="fsb-sh-t">↺ ' + esc(lbl) + '으로 초기화<span class="fsb-sh-n">' + (FSB_LINK ? '시작 점수로' : '지금 점수를 지웁니다') + '</span></div>' +
     fsbSheetScore() +
-    '<div class="fsb-sh-r">저장해 둔 경기 기록은 그대로 남고, <b>지금 화면의 점수만</b> 0:0으로 돌립니다.</div>' +
+    '<div class="fsb-sh-r">' + (FSB_LINK ? '아직 저장하지 않은 점수만 ' : '저장해 둔 경기 기록은 그대로 남고, <b>지금 화면의 점수만</b> ') + esc(lbl) + '으로 돌립니다.</div>' +
     '<div class="fsb-sh-btns">' +
       '<button class="fsb-cta" onclick="fsbSheetHide()">취소</button>' +
-      '<button class="fsb-cta zero" onclick="fsbZeroDo()">0:0 초기화</button>' +
+      '<button class="fsb-cta zero" onclick="fsbZeroDo()">' + esc(lbl) + ' 초기화</button>' +
     '</div>'
   );
 }
 function fsbZeroDo(){
   fsbSheetHide();
-  FSB.s = [0,0];
+  var z = fsbZeroTargets();
+  FSB.s = [z[0], z[1]];
   fsbSave(); fsbRender();
-  toast('↺ 현재 점수를 0:0으로 초기화했어요');
+  toast('↺ 현재 점수를 ' + fsbZeroLabel() + '으로 초기화했어요');
+}
+/* 연동 모드의 [점수 반영] — 점수판 점수를 scoreCtx에 옮겨 기존 저장 흐름(saveScoreNow)으로 경기에 바로 저장한다.
+   저장·갱신(afterScoreChange → closeSheet) 뒤 점수판을 닫아 자유 점수판 상태를 되돌린다. */
+function fsbApplyLinked(){
+  if (!FSB_LINK || !scoreCtx) return;
+  var m = scoreMatch();
+  if (!m){ fsbClose(); return; }
+  scoreCtx.a = FSB.s[0]; scoreCtx.b = FSB.s[1];
+  var ok = saveScoreNow();
+  if (!ok) return;   /* 동점·시작 점수 미만 → 점수판에 남아 다시 고칠 수 있다 */
+  fsbClose();
 }
 function fsbFlipNow(){
   FSB.flip = !FSB.flip;
@@ -6803,6 +6952,7 @@ function fsbFlipNow(){
 }
 /* 🏁 경기 종료 — 저장 전에 몇 경기로 어떤 점수가 들어가는지 보여 주고 한 번 더 묻는다 */
 function fsbFinish(){
+  if (FSB_LINK) return;   /* 경기 연동 모드에는 경기 종료·기록 보기가 없다(점수 반영으로 저장) */
   if (!FSB.s[0] && !FSB.s[1]){ toast('0:0은 기록하지 않아요 — 점수를 넣고 눌러 주세요'); return; }
   var n = FSB.games.length + 1;
   fsbSheet(
@@ -6828,6 +6978,7 @@ function fsbFinishDo(){
 /* ---------- 팀 이름 바꾸기 ---------- */
 function fsbNameEdit(ev, team){
   if (ev){ ev.stopPropagation(); if (ev.preventDefault) ev.preventDefault(); }
+  if (FSB_LINK) return;   /* 경기 연동 모드의 이름은 그 경기의 두 대상으로 고정된다 */
   fsbSheet(
     '<div class="fsb-sh-t">팀 이름 바꾸기<span class="fsb-sh-n">' + (team === 0 ? '왼쪽 카드' : '오른쪽 카드') + '</span></div>' +
     '<div class="fsb-sh-r">' + (team === 0 ? '🔴 A팀 자리' : '🔵 B팀 자리') + ' · 비우면 ' + (team === 0 ? 'A팀' : 'B팀') + '으로 돌아갑니다 · 최대 ' + FSB_NAME_MAX + '자</div>' +
@@ -6849,6 +7000,7 @@ function fsbNameSave(team){
 
 /* ---------- 기록 보기 ---------- */
 function fsbHistory(){
+  if (FSB_LINK) return;
   var n = FSB.games.length;
   var h = '<div class="fsb-sh-t">📋 경기 기록<span class="fsb-sh-n">' + n + '경기</span></div>';
   if (!n){
@@ -6912,9 +7064,12 @@ function fsbSheetHide(){
 /* ---------- 그리기 ---------- */
 function fsbCardHtml(team, pos){
   var hint = '터치·↑ +1 · ↓ -1';
+  var nameAttrs = FSB_LINK
+    ? ' aria-label="' + esc(FSB.names[team]) + '" title="경기 연동 중에는 이름을 바꿀 수 없습니다"'
+    : ' onclick="fsbNameEdit(event,' + team + ')" aria-label="' + esc(FSB.names[team]) + ' 팀 이름 바꾸기" title="눌러서 팀 이름 바꾸기"';
   return '<div class="fsb-side ' + pos + ' ' + (team === 0 ? 'red' : 'blue') + '" data-team="' + team + '" onclick="fsbTap(event,' + team + ')">' +
     '<div class="fsb-main">' +
-      '<button class="fsb-namebox" onclick="fsbNameEdit(event,' + team + ')" aria-label="' + esc(FSB.names[team]) + ' 팀 이름 바꾸기" title="눌러서 팀 이름 바꾸기">' +
+      '<button class="fsb-namebox"' + nameAttrs + '>' +
         '<span class="fsb-nmt">' + esc(FSB.names[team]) + '</span>' +
       '</button>' +
       '<div class="fsb-score">' + FSB.s[team] + '</div>' +
@@ -6934,12 +7089,32 @@ function fsbRender(){
         '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
       '</button>'
     : '';
+  var linked = !!FSB_LINK;
+  var titleBadge = linked
+    ? '<span class="fsb-count link">경기 연동' + (FSB_LINK.target != null ? ' · 목표 ' + esc(FSB_LINK.target) + '점' : '') + '</span>'
+    : (FSB.games.length ? '<span class="fsb-count">' + FSB.games.length + '경기 기록</span>' : '');
+  var rotBtn = '<button class="fsb-cta rot' + (FSB.rot ? ' on' : '') + '" onclick="fsbRotToggle()" aria-pressed="' + (FSB.rot ? 'true' : 'false') + '" title="가로 고정 — 세로로 잡힌 화면을 90도 돌려 가로 전광판으로 봅니다" aria-label="가로 고정 ' + (FSB.rot ? '켜짐' : '꺼짐') + '">' + (FSB.rot ? '🔒 가로' : '↔ 가로') + '</button>';
+  var actions = linked
+    ? '<div class="fsb-actions">' +
+        '<button class="fsb-cta zero" onclick="fsbClose()" aria-label="저장하지 않고 점수판 닫기">취소</button>' +
+        '<div class="fsb-actions-mid">' + rotBtn +
+          '<button class="fsb-cta" onclick="fsbZero()" aria-label="이 경기의 시작 점수로 되돌리기">↺ 시작점</button>' +
+        '</div>' +
+        '<button class="fsb-cta fin" onclick="fsbApplyLinked()" aria-label="이 점수를 경기에 반영">점수 반영</button>' +
+      '</div>'
+    : '<div class="fsb-actions">' +
+        '<button class="fsb-cta zero" onclick="fsbZero()" aria-label="현재 점수를 0:0으로 초기화">0:0</button>' +
+        '<div class="fsb-actions-mid">' + rotBtn +
+          '<button class="fsb-cta" onclick="fsbHistory()" aria-label="경기 기록 보기">기록 보기</button>' +
+        '</div>' +
+        '<button class="fsb-cta fin" onclick="fsbFinish()">🏁 경기 종료</button>' +
+      '</div>';
   box.innerHTML =
     '<div class="fsb-bar">' +
-      '<div class="fsb-title">📺 점수판' + (FSB.games.length ? '<span class="fsb-count">' + FSB.games.length + '경기 기록</span>' : '') + '</div>' +
+      '<div class="fsb-title">📺 점수판' + titleBadge + '</div>' +
       '<span class="fsb-sp"></span>' +
       fsBtn +
-      '<button class="fsb-ico" onclick="fsbClose()" aria-label="점수판 닫기" title="닫기">✕</button>' +
+      '<button class="fsb-ico" onclick="fsbClose()" aria-label="점수판 닫기" title="' + (linked ? '닫기 (저장 안 함)' : '닫기') + '">✕</button>' +
     '</div>' +
     '<div class="fsb-board">' +
       fsbCardHtml(L, 'left') +
@@ -6954,14 +7129,7 @@ function fsbRender(){
       '</div>' +
       fsbCardHtml(R, 'right') +
     '</div>' +
-    '<div class="fsb-actions">' +
-      '<button class="fsb-cta zero" onclick="fsbZero()" aria-label="현재 점수를 0:0으로 초기화">0:0</button>' +
-      '<div class="fsb-actions-mid">' +
-        '<button class="fsb-cta rot' + (FSB.rot ? ' on' : '') + '" onclick="fsbRotToggle()" aria-pressed="' + (FSB.rot ? 'true' : 'false') + '" title="가로 고정 — 세로로 잡힌 화면을 90도 돌려 가로 전광판으로 봅니다" aria-label="가로 고정 ' + (FSB.rot ? '켜짐' : '꺼짐') + '">' + (FSB.rot ? '🔒 가로' : '↔ 가로') + '</button>' +
-        '<button class="fsb-cta" onclick="fsbHistory()" aria-label="경기 기록 보기">기록 보기</button>' +
-      '</div>' +
-      '<button class="fsb-cta fin" onclick="fsbFinish()">🏁 경기 종료</button>' +
-    '</div>';
+    actions;
   fsbWatch();
   fsbFitTwice();
   /* 웹 글꼴(Fredoka)이 늦게 도착하면 글꼴 지표가 바뀌어 잉크 위치가 달라진다 — 도착한 뒤 한 번 더 맞춘다 */
