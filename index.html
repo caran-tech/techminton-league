@@ -961,6 +961,7 @@ body.qrscore #scr-prep{padding-bottom:110px}
   }
   .fsb-wait-ico{font-size:clamp(34px,7vh,64px); line-height:1}
   .fsb-wait-t{font-size:clamp(19px,3.2vh,30px); font-weight:900; letter-spacing:-.02em}
+  .fsb-wait-m{font-size:clamp(15px,2.4vh,23px); font-weight:900; letter-spacing:-.02em; color:var(--ink); max-width:28em; line-height:1.3; word-break:keep-all; overflow-wrap:anywhere}
   .fsb-wait-s{font-size:clamp(12px,1.8vh,16px); font-weight:700; color:var(--fsb-sub); max-width:28em; line-height:1.45}
   .fsb-ended{
     flex:0 0 auto; text-align:center; font-weight:900; letter-spacing:-.01em;
@@ -1347,6 +1348,7 @@ var qrMode = false;
 try{
   if (/(?:^|[?&])qr=1(?:[?&]|$)/.test(String(location.search || ''))){
     qrMode = true;
+    isAdmin = false;   /* ?qr=1이면 예전에 PIN으로 켜 둔 운영진 모드(localStorage)가 있어도 이 화면은 QR 점수 입력 모드로 강제 시작 */
     try{ sessionStorage.setItem(QR_KEY, '1'); }catch(e){}
   } else if (sessionStorage.getItem(QR_KEY) === '1') qrMode = true;
 }catch(e){}
@@ -1512,6 +1514,14 @@ function fbConnect(){
       if (fbOff){ fbOff = false; renderAdminBtn(); var nb = document.getElementById('netbar'); if (nb && fbEverOn) nb.hidden = true; }
       if (!settled){ settled = true; clearTimeout(timer); }
       fbHideLoading();
+      /* 🪞 거울 점수판이 열려 있으면, 경기 전용 구독(child.on)이 늦거나 누락돼도 이 본 스트림에서 즉시 반영 */
+      try{
+        if (fsbOpenFlag && FSB_LINK && FSB_LINK.mirror && fsbMirrorKey){
+          var mv = hasOwn(next, fsbMirrorKey) ? next[fsbMirrorKey] : null;
+          if (mv && typeof mv === 'object') fsbMirrorApply(mv);
+          else if (FSB_LINK.ready){ FSB_LINK.ready = false; if (fsbOpenFlag) fsbRender(); }
+        }
+      }catch(e){}
       if (first){ boot(); return; }
       if (changed.length) fbRemoteUpdate(changed);
     }, function(err){
@@ -7203,18 +7213,26 @@ function fsbOpenMirror(){
   FSB = { names: [nmA, nmB], s: [0, 0], flip: false, games: [], rot: false };
   try { FSB.rot = (sessionStorage.getItem(FSB_ROT_KEY) === '1'); } catch(e) { FSB.rot = false; }
   var key = fsbLiveKey(state.id, scoreCtx.id);
-  if (fbDb && key){
+  if (key){
     fsbMirrorKey = key;
-    fsbMirrorCb = function(snap){
-      if (!FSB_LINK || !FSB_LINK.mirror) return;   /* 이미 닫힘 */
-      var d = (snap && snap.val) ? snap.val() : null;
-      if (!d || typeof d !== 'object'){
-        if (FSB_LINK.ready || fsbOpenFlag) { FSB_LINK.ready = false; if (fsbOpenFlag) fsbRender(); }
-        return;
-      }
-      fsbMirrorApply(d);
-    };
-    try { fbDb.child(key).on('value', fsbMirrorCb); } catch(e) {}
+    /* 이 기기가 이미 받아 둔 전체 스트림(FBDATA)에 이 경기 데이터가 있으면 — fbDb가 없거나 늦어도 첫 화면에 바로 표시 */
+    try{
+      var cached = hasOwn(FBDATA, key) ? FBDATA[key] : null;
+      if (cached && typeof cached === 'object') fsbMirrorApply(cached);
+    }catch(e){}
+    /* 이 경기 키만 따로 구독 — 이후 심판 점수 변경을 즉시 반영 */
+    if (fbDb){
+      fsbMirrorCb = function(snap){
+        if (!FSB_LINK || !FSB_LINK.mirror) return;   /* 이미 닫힘 */
+        var d = (snap && snap.val) ? snap.val() : null;
+        if (!d || typeof d !== 'object'){
+          if (FSB_LINK.ready || fsbOpenFlag) { FSB_LINK.ready = false; if (fsbOpenFlag) fsbRender(); }
+          return;
+        }
+        fsbMirrorApply(d);
+      };
+      try { fbDb.child(key).on('value', fsbMirrorCb, function(err){ try { console.warn('[거울 점수판] 실시간 구독 오류', err && (err.code || err.message) || err); } catch(e) {} }); } catch(e) {}
+    }
   }
   fsbShow();
 }
@@ -7536,6 +7554,7 @@ function fsbRender(){
     boardHtml = '<div class="fsb-wait" id="fsbWait">' +
         '<div class="fsb-wait-ico" aria-hidden="true">🪞</div>' +
         '<div class="fsb-wait-t">심판 점수판 대기 중...</div>' +
+        '<div class="fsb-wait-m">' + esc(FSB.names[0]) + ' vs ' + esc(FSB.names[1]) + '</div>' +
         '<div class="fsb-wait-s">심판이 이 경기의 점수판을 열고 점수를 넣으면 여기에 실시간으로 나타납니다.</div>' +
       '</div>';
   } else {
