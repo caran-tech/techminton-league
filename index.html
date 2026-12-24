@@ -8,13 +8,17 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="리그·대회">
+<script>
+/* ?qr=1 점수 입력 모드: 즐겨찾기·홈 화면 추가로 다시 열어도 ?qr=1 이 유지되도록 head 의 매니페스트·제목을 나눠 쓴다(localStorage 저장 없음). */
+window.__QR_HEAD = /(?:^|[?&])qr=1(?:[?&]|$)/.test(String(location.search || ''));
+document.write('<meta name="apple-mobile-web-app-title" content="' + (window.__QR_HEAD ? '점수 입력' : '리그·대회') + '">');
+</script>
 <meta name="description" content="태전테크민턴 리그·대회 운영 — 예선 조 편성, 본선 대진표, 점수 기록">
-<link rel="manifest" href="manifest.webmanifest?v=20261218">
+<script>document.write('<link rel="manifest" href="' + (window.__QR_HEAD ? 'manifest-qr.webmanifest?v=20261224' : 'manifest.webmanifest?v=20261218') + '">');</script>
 <link rel="icon" href="favicon.svg?v=20261218" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png?v=20261218" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261218">
-<title>테크민턴 리그·대회</title>
+<script>document.write('<title>' + (window.__QR_HEAD ? '테크민턴 점수 입력' : '테크민턴 리그·대회') + '</title>');</script>
 <style>
 :root{
   --bg:#f1efe8; --surface:#fffefb; --surface-2:#f7f5ee; --surface-3:#efeee5;

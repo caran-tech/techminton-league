@@ -2,7 +2,7 @@
    - 화면은 항상 네트워크에서 새로 받는다(대회 자료·Firebase는 실시간).
    - 인터넷이 끊겼을 때만 마지막으로 받아 둔 화면을 보여 준다. */
 const CACHE = 'techminton-league-v1';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const SHELL = ['./', './index.html', './manifest.webmanifest', './manifest-qr.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()).catch(() => {}));
