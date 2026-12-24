@@ -952,6 +952,24 @@ body.qrscore #scr-prep{padding-bottom:110px}
   .fsb-cta.rot.on:active{background:var(--fsb-tri)}
   .fsb-cta.danger{color:var(--red); border-color:var(--red); background:var(--red-soft)}
   .fsb-cta.danger.armed{background:var(--red); color:#fff}
+  /* ---------- 🪞 거울 점수판 (보기 전용) ---------- */
+  .fsb-ro{cursor:default; opacity:.9; font-family:inherit}
+  .fsb-wait{
+    flex:1 1 auto; min-height:0; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px;
+    border-radius:clamp(12px,2.2vw,22px); background:var(--fsb-card); box-shadow:inset 0 0 0 2px var(--fsb-line);
+    color:var(--ink); text-align:center; padding:18px;
+  }
+  .fsb-wait-ico{font-size:clamp(34px,7vh,64px); line-height:1}
+  .fsb-wait-t{font-size:clamp(19px,3.2vh,30px); font-weight:900; letter-spacing:-.02em}
+  .fsb-wait-s{font-size:clamp(12px,1.8vh,16px); font-weight:700; color:var(--fsb-sub); max-width:28em; line-height:1.45}
+  .fsb-ended{
+    flex:0 0 auto; text-align:center; font-weight:900; letter-spacing:-.01em;
+    font-size:clamp(13px,1.9vh,18px); padding:clamp(5px,1vh,10px) 10px; border-radius:12px;
+    background:var(--fsb-tri); color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  @media (prefers-color-scheme:dark){
+    .fsb-ended{color:#04170f}
+  }
   @media (prefers-color-scheme:dark){
     .fsb-cta.fin{color:#04170f}
     .fsb-ico.on{color:#04170f}
@@ -1300,6 +1318,7 @@ var K = {
   school:'techminton_league_schools',
   sheet:'techminton_league_sheet',
   comp:'techminton_league_comp:',
+  live:'techminton_league_live:',   /* 경기 연동 점수판 임시 실시간 경로 — techminton_league_live:{compId}:{matchId} · 최종 기록과 분리 */
   active:'techminton_league_active',
   grades:'techminton_league_grades',
   gender:'techminton_league_gender:',
@@ -1389,10 +1408,10 @@ function checkPin(){
 }
 /* 관람 모드에서도 눌러도 되는 것 — 화면 이동과 보기만 */
 var VIEWER_ACTS = {nav:1,pane:1,gtab:1,cswitch:1,help:1,rule:1,roster:1,raffil:1,rclass:1,open:1,bslot:1,
-  grade:1,bgrade:1,gtarget:1,rtgt:1,close:1,settab:1,qclear:1};
+  grade:1,bgrade:1,gtarget:1,rtgt:1,close:1,settab:1,qclear:1,'sb-mirror':1};
 /* QR 점수 입력 모드에서만 허용하는 것 — 점수 입력·저장·점수 지우기와 경기 연동 점수판뿐.
    명단·급수·맞대결 기억·핸디 조정·대회 생성/삭제/이름 변경·조 편성·대진/목표 변경은 잠긴다. */
-var QR_ACTS = {open:1,inc:1,set:1,save:1,clear:1,'sb-linked':1};
+var QR_ACTS = {open:1,inc:1,set:1,save:1,clear:1,'sb-linked':1,'sb-mirror':1};
 function actAllowed(act){
   if (VIEWER_ACTS[act]) return true;
   if (canEdit()) return true;
@@ -1444,7 +1463,7 @@ function qrKeyAllowed(k){
   if (!qrScoreOnly()) return true;
   k = String(k);
   /* QR 점수 모드에서는 오늘 대회(점수·완료 수)만 — 명단·급수·맞대결·설정·기록·삭제는 절대 쓰지 않는다 */
-  return k === K.comps || k.indexOf(K.comp) === 0;
+  return k === K.comps || k.indexOf(K.comp) === 0 || k.indexOf(K.live) === 0;
 }
 function lsSet(k,v){
   if (k === K.sheet) return;
@@ -1486,7 +1505,8 @@ function fbConnect(){
     fbDb.on('value', function(snap){
       var first = !fbReady;
       var next = snap.val() || {};
-      var changed = fbChangedKeys(next);
+      /* 경기 연동 점수판의 임시 실시간 키(techminton_league_live:*)는 대회 화면 상태와 무관 — 본 화면 갱신을 부르지 않는다 */
+      var changed = fbChangedKeys(next).filter(function(k){ return k.indexOf(K.live) !== 0; });
       FBDATA = next;
       fbReady = true;
       if (fbOff){ fbOff = false; renderAdminBtn(); var nb = document.getElementById('netbar'); if (nb && fbEverOn) nb.hidden = true; }
@@ -2127,6 +2147,7 @@ function removeCompId(id){
   });
   lsDel(K.comp+id);
   clearCompBase(id);
+  removeLiveOfComp(id);   /* 이 대회의 경기 연동 점수판 임시 키(techminton_league_live:{id}:*)도 함께 정리 */
 }
 function migrateLegacy(){
   var ix = compsIndex();
@@ -3541,6 +3562,7 @@ function cleanupOldLeagueData(){
   ids.forEach(function(id){
     if (edit) lsDel(K.comp + id);
     else delete FBDATA[K.comp + id];
+    removeLiveOfComp(id);
   });
   var h = lsGet(K.history, null);
   if (Array.isArray(h)){
@@ -6057,6 +6079,8 @@ function renderScoreSheet(){
     '</div>'+
     '<button class="btn wide" data-act="sb-linked" style="margin-top:10px">📺 점수판으로 기록</button>'+
     '<p class="note" style="margin:5px 2px 0">점수판에서 점수를 누른 뒤 <b>점수 반영</b>을 누르면 이 경기에 바로 저장됩니다.</p>'+
+    '<button class="btn wide" data-act="sb-mirror" style="margin-top:8px">🪞 거울 점수판으로 보기</button>'+
+    '<p class="note" style="margin:5px 2px 0">거울 점수판은 <b>보기 전용</b> — 다른 기기의 심판 점수판에 찍히는 점수가 실시간으로 보입니다.</p>'+
     '</div>'+
     '<div class="sh-act">'+
       (scoreCtx.done?'<button class="btn danger" data-act="clear">기록 지우기</button>':'<button class="btn" data-act="close">닫기</button>')+
@@ -6493,6 +6517,7 @@ function onAct(act, el){
   }
   if (act==='adj'){ adjustHcp(el.getAttribute('data-s'), parseInt(v,10)); return; }
   if (act==='sb-linked'){ fsbOpenLinked(); return; }
+  if (act==='sb-mirror'){ fsbOpenMirror(); return; }
   if (act==='save'){ saveScoreNow(); return; }
   if (act==='clear'){
     var m2 = scoreMatch(); if (!m2) return;
@@ -7072,6 +7097,7 @@ function fsbShow(){
   if (!w) return;
   w.classList.add('on');
   w.classList.toggle('fsb-linked', !!FSB_LINK);
+  w.classList.toggle('fsb-mirror', !!(FSB_LINK && FSB_LINK.mirror));
   w.setAttribute('aria-hidden','false');
   document.body.classList.add('fsb-on');
   fsbLockScroll();
@@ -7082,6 +7108,7 @@ function fsbShow(){
   fsbSettle();     /* 첫 진입: 레이아웃·주소창·웹 글꼴이 자리 잡는 순간마다 다시 맞춘다 */
 }
 function fsbOpen(){
+  fsbMirrorOff();
   FSB_LINK = null;
   fsbLoad();
   try { FSB.rot = (sessionStorage.getItem(FSB_ROT_KEY) === '1'); } catch(e) { FSB.rot = false; }
@@ -7092,24 +7119,115 @@ function fsbOpen(){
 function fsbOpenLinked(){
   if (!state || !scoreCtx) return;
   var m = scoreMatch(); if (!m) return;
+  fsbMirrorOff();
   var nmA = entryName(m.a) || 'A팀', nmB = entryName(m.b) || 'B팀';
   var wasRot = !!FSB.rot;
   /* 라운드 목표 점수가 바뀌었으면 그 값(m.tgt)이 곧 이 경기의 목표 점수다 — 없을 때만 대회 기본 목표로 */
   var tgt = parseInt((m.tgt != null ? m.tgt : state.target), 10);
   if (isNaN(tgt)) tgt = null;
-  FSB_LINK = { mid: scoreCtx.id, target: tgt, startA: scoreCtx.startA, startB: scoreCtx.startB };
+  FSB_LINK = { mid: scoreCtx.id, target: tgt, startA: scoreCtx.startA, startB: scoreCtx.startB, mirror: false };
   FSB = { names: [nmA, nmB], s: [scoreCtx.a, scoreCtx.b], flip: false, games: [], rot: wasRot };
   try { FSB.rot = (sessionStorage.getItem(FSB_ROT_KEY) === '1'); } catch(e) { FSB.rot = false; }
+  fsbShow();
+  fsbLivePush('live');   /* 심판이 점수판을 열 때 초기 상태를 임시 실시간 경로로 보낸다 — 거울 화면이 바로 반영 */
+}
+/* ---------- 🪞 심판 ↔ 거울 실시간 연동 (대회 연동 점수판 전용) ----------
+   · 경로: league_state/techminton_league_live:{compId}:{matchId} — 최종 경기 기록(techminton_league_comp:*)과 분리
+   · 심판(기록)만 쓴다. 거울(보기 전용)은 구독만 하고 Firebase에 절대 쓰지 않는다.
+   · 점수 반영/경기 종료 반영 전에는 예선·본선 기록에 아무것도 섞이지 않는다. */
+function fsbLiveKey(compId, mid){
+  if (!compId || !mid) return '';
+  return K.live + compId + ':' + mid;
+}
+function fsbLivePayload(status){
+  if (!FSB_LINK) return null;
+  return {
+    v: 1,
+    names: [String(FSB.names[0] == null ? 'A팀' : FSB.names[0]).slice(0, FSB_NAME_MAX), String(FSB.names[1] == null ? 'B팀' : FSB.names[1]).slice(0, FSB_NAME_MAX)],
+    s: [Math.max(0, parseInt(FSB.s[0], 10) || 0), Math.max(0, parseInt(FSB.s[1], 10) || 0)],
+    flip: !!FSB.flip,
+    target: (FSB_LINK && FSB_LINK.target != null) ? FSB_LINK.target : null,
+    status: status || 'live',
+    at: Date.now()
+  };
+}
+function fsbLivePush(status){
+  if (!FSB_LINK || FSB_LINK.mirror) return;   /* 거울 모드는 절대 쓰지 않는다 */
+  if (!fbDb || !state || !state.id) return;
+  if (!canScore()) return;                     /* 관람 모드에서는 송출하지 않는다 */
+  var key = fsbLiveKey(state.id, FSB_LINK.mid);
+  if (!key) return;
+  try { fbDb.child(key).set(fsbLivePayload(status)); } catch(e) {}
+}
+/* 대회 지우기·전날 자동 정리 때 그 대회의 임시 실시간 키도 함께 정리 */
+function removeLiveOfComp(id){
+  if (!id) return;
+  var pre = K.live + id + ':';
+  Object.keys(FBDATA || {}).forEach(function(k){
+    if (k.indexOf(pre) !== 0) return;
+    delete FBDATA[k];
+    if (canScore() && fbDb){ try { fbDb.child(k).remove(); } catch(e) {} }
+  });
+}
+var fsbMirrorCb = null, fsbMirrorKey = null;
+function fsbMirrorOff(){
+  try { if (fsbMirrorCb && fbDb && fsbMirrorKey) fbDb.child(fsbMirrorKey).off('value', fsbMirrorCb); } catch(e) {}
+  fsbMirrorCb = null; fsbMirrorKey = null;
+}
+function fsbMirrorApply(d){
+  if (!FSB_LINK || !FSB_LINK.mirror) return;
+  var L = FSB_LINK;
+  L.ready = true; L.waiting = false;
+  var names = (Array.isArray(d.names) && d.names.length === 2) ? d.names : FSB.names;
+  FSB.names = [String(names[0] == null ? 'A팀' : names[0]).slice(0, FSB_NAME_MAX), String(names[1] == null ? 'B팀' : names[1]).slice(0, FSB_NAME_MAX)];
+  var sc = (Array.isArray(d.s) && d.s.length === 2) ? d.s : [0, 0];
+  FSB.s = [Math.max(0, parseInt(sc[0], 10) || 0), Math.max(0, parseInt(sc[1], 10) || 0)];
+  L.remoteFlip = !!d.flip;
+  L.ended = (d.status === 'ended');
+  var rt = parseInt(d.target, 10);
+  if (!isNaN(rt)) L.target = rt;
+  L.at = d.at;
+  /* 기본은 마주 보는 거울(좌우 반전) = 심판 flip의 반대. 화면의 방향 버튼으로 같은 방향 ↔ 반전을 바꾼다(로컬) */
+  FSB.flip = L.sameDir ? L.remoteFlip : !L.remoteFlip;
+  if (fsbOpenFlag) fsbRender();
+}
+function fsbOpenMirror(){
+  if (!state || !scoreCtx) return;
+  var m = scoreMatch(); if (!m) return;
+  var nmA = entryName(m.a) || 'A팀', nmB = entryName(m.b) || 'B팀';
+  var tgt = parseInt((m.tgt != null ? m.tgt : state.target), 10);
+  if (isNaN(tgt)) tgt = null;
+  fsbMirrorOff();
+  FSB_LINK = { mid: scoreCtx.id, target: tgt, startA: scoreCtx.startA, startB: scoreCtx.startB,
+               mirror: true, sameDir: false, ready: false, ended: false, remoteFlip: false };
+  FSB = { names: [nmA, nmB], s: [0, 0], flip: false, games: [], rot: false };
+  try { FSB.rot = (sessionStorage.getItem(FSB_ROT_KEY) === '1'); } catch(e) { FSB.rot = false; }
+  var key = fsbLiveKey(state.id, scoreCtx.id);
+  if (fbDb && key){
+    fsbMirrorKey = key;
+    fsbMirrorCb = function(snap){
+      if (!FSB_LINK || !FSB_LINK.mirror) return;   /* 이미 닫힘 */
+      var d = (snap && snap.val) ? snap.val() : null;
+      if (!d || typeof d !== 'object'){
+        if (FSB_LINK.ready || fsbOpenFlag) { FSB_LINK.ready = false; if (fsbOpenFlag) fsbRender(); }
+        return;
+      }
+      fsbMirrorApply(d);
+    };
+    try { fbDb.child(key).on('value', fsbMirrorCb); } catch(e) {}
+  }
   fsbShow();
 }
 function fsbClose(){
   var w = document.getElementById('fsbWrap');
   if (!w) return;
+  fsbMirrorOff();
   fsbSheetHide();
   if (fsbFsActive()) fsbExitFullscreen();
   fsbUnlockOrientation();
   w.classList.remove('on');
   w.classList.remove('fsb-linked');
+  w.classList.remove('fsb-mirror');
   w.setAttribute('aria-hidden','true');
   document.body.classList.remove('fsb-on');
   fsbUnlockScroll();
@@ -7128,6 +7246,7 @@ function fsbClose(){
 
 /* ---------- 동작 ---------- */
 function fsbPoint(team, d){
+  if (FSB_LINK && FSB_LINK.mirror) return;   /* 거울(보기 전용)은 점수를 바꾸지 않는다 */
   var v = (FSB.s[team] || 0) + d;
   if (v > 999) v = 999;
   if (v < 0) v = 0;
@@ -7135,6 +7254,7 @@ function fsbPoint(team, d){
   FSB.s[team] = v;
   fsbSave();
   fsbRender();
+  if (FSB_LINK) fsbLivePush('live');   /* 심판 → 거울 실시간 송출 */
   /* 경기 연동 모드: 목표 점수에 처음 닿는 순간(동점 제외) 경기 종료 확인창을 띄운다.
      듀스로 목표 점수를 넘긴 뒤(v > target)에는 묻지 않고, −1 뒤 다시 목표 점수에 닿으면 또 묻는다. */
   if (FSB_LINK && FSB_LINK.target > 0 && d > 0 && v === FSB_LINK.target && FSB.s[0] !== FSB.s[1]) fsbTargetAsk();
@@ -7142,7 +7262,7 @@ function fsbPoint(team, d){
 /* 목표 점수 도달 확인창 — [계속하기]는 저장 없이 점수판에 남고,
    [경기 종료 · 반영]은 기존 saveScoreNow() 저장 흐름(afterScoreChange → closeSheet → fsbClose)으로 바로 반영한다. */
 function fsbTargetAsk(){
-  if (!FSB_LINK) return;
+  if (!FSB_LINK || FSB_LINK.mirror) return;
   var t = FSB_LINK.target;
   fsbSheet(
     '<div class="fsb-sh-t">🏁 경기 종료 확인<span class="fsb-sh-n">목표 ' + esc(t) + '점 도달</span></div>' +
@@ -7181,6 +7301,7 @@ function fsbSheetScore(){
 function fsbZeroTargets(){ return FSB_LINK ? [FSB_LINK.startA||0, FSB_LINK.startB||0] : [0,0]; }
 function fsbZeroLabel(){ var z = fsbZeroTargets(); return z[0] + ':' + z[1]; }
 function fsbZero(){
+  if (FSB_LINK && FSB_LINK.mirror) return;
   var z = fsbZeroTargets();
   if (FSB.s[0] === z[0] && FSB.s[1] === z[1]){ toast(FSB_LINK ? '이미 시작 점수예요' : '이미 0:0이에요'); return; }
   var lbl = fsbZeroLabel();
@@ -7195,26 +7316,39 @@ function fsbZero(){
   );
 }
 function fsbZeroDo(){
+  if (FSB_LINK && FSB_LINK.mirror) return;
   fsbSheetHide();
   var z = fsbZeroTargets();
   FSB.s = [z[0], z[1]];
   fsbSave(); fsbRender();
+  if (FSB_LINK) fsbLivePush('live');
   toast('↺ 현재 점수를 ' + fsbZeroLabel() + '으로 초기화했어요');
 }
 /* 연동 모드의 [점수 반영] — 점수판 점수를 scoreCtx에 옮겨 기존 저장 흐름(saveScoreNow)으로 경기에 바로 저장한다.
    저장·갱신(afterScoreChange → closeSheet) 뒤 점수판을 닫아 자유 점수판 상태를 되돌린다. */
 function fsbApplyLinked(){
-  if (!FSB_LINK || !scoreCtx) return;
+  if (!FSB_LINK || FSB_LINK.mirror || !scoreCtx) return;
   var m = scoreMatch();
   if (!m){ fsbClose(); return; }
   scoreCtx.a = FSB.s[0]; scoreCtx.b = FSB.s[1];
   var ok = saveScoreNow();
   if (!ok) return;   /* 동점·시작 점수 미만 → 점수판에 남아 다시 고칠 수 있다 */
+  fsbLivePush('ended');   /* 거울 화면에 종료·최종 점수 표시 — 닫기 전에 보낸다 */
   fsbClose();
 }
 function fsbFlipNow(){
+  if (FSB_LINK && FSB_LINK.mirror){
+    /* 거울 모드의 방향 전환은 이 기기의 보기 옵션 — 심판 기기·Firebase에 아무 영향 없다 */
+    if (!FSB_LINK.ready) return;
+    FSB_LINK.sameDir = !FSB_LINK.sameDir;
+    FSB.flip = FSB_LINK.sameDir ? FSB_LINK.remoteFlip : !FSB_LINK.remoteFlip;
+    fsbRender();
+    toast(FSB_LINK.sameDir ? '↔ 심판과 같은 방향으로 봅니다' : '🪞 거울 방향(좌우 반전)으로 봅니다');
+    return;
+  }
   FSB.flip = !FSB.flip;
   fsbSave(); fsbRender();
+  if (FSB_LINK) fsbLivePush('live');
 }
 /* 🏁 경기 종료 — 저장 전에 몇 경기로 어떤 점수가 들어가는지 보여 주고 한 번 더 묻는다 */
 function fsbFinish(){
@@ -7329,9 +7463,10 @@ function fsbSheetHide(){
 
 /* ---------- 그리기 ---------- */
 function fsbCardHtml(team, pos){
-  var hint = '터치·↑ +1 · ↓ -1';
+  var mirror = !!(FSB_LINK && FSB_LINK.mirror);
+  var hint = mirror ? '👁 보기 전용' : '터치·↑ +1 · ↓ -1';
   var nameAttrs = FSB_LINK
-    ? ' aria-label="' + esc(FSB.names[team]) + '" title="경기 연동 중에는 이름을 바꿀 수 없습니다"'
+    ? ' aria-label="' + esc(FSB.names[team]) + '" title="' + (mirror ? '거울 모드 — 보기 전용' : '경기 연동 중에는 이름을 바꿀 수 없습니다') + '"'
     : ' onclick="fsbNameEdit(event,' + team + ')" aria-label="' + esc(FSB.names[team]) + ' 팀 이름 바꾸기" title="눌러서 팀 이름 바꾸기"';
   return '<div class="fsb-side ' + pos + ' ' + (team === 0 ? 'red' : 'blue') + '" data-team="' + team + '" onclick="fsbTap(event,' + team + ')">' +
     '<div class="fsb-main">' +
@@ -7342,7 +7477,7 @@ function fsbCardHtml(team, pos){
     '</div>' +
     '<div class="fsb-foot">' +
       '<span class="fsb-taphint">' + hint + '</span>' +
-      '<button class="fsb-minus" onclick="fsbMinus(event,' + team + ')" aria-label="' + esc(FSB.names[team]) + ' 1점 빼기">−1점</button>' +
+      (mirror ? '' : '<button class="fsb-minus" onclick="fsbMinus(event,' + team + ')" aria-label="' + esc(FSB.names[team]) + ' 1점 빼기">−1점</button>') +
     '</div>' +
   '</div>';
 }
@@ -7356,11 +7491,29 @@ function fsbRender(){
       '</button>'
     : '';
   var linked = !!FSB_LINK;
-  var titleBadge = linked
-    ? '<span class="fsb-count link">경기 연동' + (FSB_LINK.target != null ? ' · 목표 ' + esc(FSB_LINK.target) + '점' : '') + '</span>'
-    : (FSB.games.length ? '<span class="fsb-count">' + FSB.games.length + '경기 기록</span>' : '');
+  var mirror = linked && !!FSB_LINK.mirror;
+  var mReady = mirror && !!FSB_LINK.ready;
+  var mEnded = mirror && mReady && !!FSB_LINK.ended;
+  var titleBadge;
+  if (mirror){
+    titleBadge = '<span class="fsb-count link">🪞 거울 모드' + (mReady ? (mEnded ? ' · 🏁 종료' : ' · 진행 중') : ' · 대기') +
+      (mReady ? (FSB_LINK.sameDir ? ' · 같은 방향' : ' · 좌우 반전') : '') + '</span>';
+  } else if (linked){
+    titleBadge = '<span class="fsb-count link">경기 연동' + (FSB_LINK.target != null ? ' · 목표 ' + esc(FSB_LINK.target) + '점' : '') + '</span>';
+  } else {
+    titleBadge = FSB.games.length ? '<span class="fsb-count">' + FSB.games.length + '경기 기록</span>' : '';
+  }
   var rotBtn = '<button class="fsb-cta rot' + (FSB.rot ? ' on' : '') + '" onclick="fsbRotToggle()" aria-pressed="' + (FSB.rot ? 'true' : 'false') + '" title="가로 고정 — 세로로 잡힌 화면을 90도 돌려 가로 전광판으로 봅니다" aria-label="가로 고정 ' + (FSB.rot ? '켜짐' : '꺼짐') + '">' + (FSB.rot ? '🔒 가로' : '↔ 가로') + '</button>';
-  var actions = linked
+  var dirLbl = (FSB_LINK && FSB_LINK.sameDir) ? '↔ 같은 방향' : '🪞 좌우 반전';
+  var actions = mirror
+    ? '<div class="fsb-actions">' +
+        '<span class="fsb-cta zero fsb-ro" aria-label="보기 전용">👁 보기 전용</span>' +
+        '<div class="fsb-actions-mid">' + rotBtn +
+          '<button class="fsb-cta" onclick="fsbFlipNow()" aria-label="거울 방향 바꾸기 — 같은 방향과 좌우 반전">' + dirLbl + '</button>' +
+        '</div>' +
+        '<button class="fsb-cta fin" onclick="fsbClose()" aria-label="거울 점수판 닫기">닫기</button>' +
+      '</div>'
+    : linked
     ? '<div class="fsb-actions">' +
         '<button class="fsb-cta zero" onclick="fsbClose()" aria-label="저장하지 않고 점수판 닫기">취소</button>' +
         '<div class="fsb-actions-mid">' + rotBtn +
@@ -7375,26 +7528,43 @@ function fsbRender(){
         '</div>' +
         '<button class="fsb-cta fin" onclick="fsbFinish()">🏁 경기 종료</button>' +
       '</div>';
-  box.innerHTML =
-    '<div class="fsb-bar">' +
-      '<div class="fsb-title">📺 점수판' + titleBadge + '</div>' +
-      '<span class="fsb-sp"></span>' +
-      fsBtn +
-      '<button class="fsb-ico" onclick="fsbClose()" aria-label="점수판 닫기" title="' + (linked ? '닫기 (저장 안 함)' : '닫기') + '">✕</button>' +
-    '</div>' +
-    '<div class="fsb-board">' +
+  var flipLbl = mirror ? (FSB_LINK.sameDir ? '같은 방향' : '거울 반전') : '체인지';
+  var flipAria = mirror ? ('거울 방향 바꾸기 — 지금 ' + (FSB_LINK.sameDir ? '같은 방향' : '좌우 반전')) : '화면 좌우 바꾸기';
+  var flipTip = mirror ? '누르면 같은 방향 ↔ 좌우 반전 전환 (이 기기에서만)' : '화면 좌우 바꾸기 — 카드 색과 점수가 팀을 따라 움직입니다';
+  var boardHtml;
+  if (mirror && !mReady){
+    boardHtml = '<div class="fsb-wait" id="fsbWait">' +
+        '<div class="fsb-wait-ico" aria-hidden="true">🪞</div>' +
+        '<div class="fsb-wait-t">심판 점수판 대기 중...</div>' +
+        '<div class="fsb-wait-s">심판이 이 경기의 점수판을 열고 점수를 넣으면 여기에 실시간으로 나타납니다.</div>' +
+      '</div>';
+  } else {
+    boardHtml = '<div class="fsb-board">' +
       fsbCardHtml(L, 'left') +
       '<div class="fsb-mid">' +
-        '<button class="fsb-flip" onclick="fsbFlipNow()" aria-label="화면 좌우 바꾸기" title="화면 좌우 바꾸기 — 카드 색과 점수가 팀을 따라 움직입니다">' +
+        '<button class="fsb-flip" onclick="fsbFlipNow()" aria-label="' + flipAria + '" title="' + flipTip + '">' +
           '<svg class="fsb-flip-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
             '<path d="M3 8.5h16.5M15.5 4.5l4 4-4 4M21 15.5H4.5M8.5 11.5l-4 4 4 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
           '</svg>' +
-          '<span class="fsb-flip-tx">체인지</span>' +
+          '<span class="fsb-flip-tx">' + flipLbl + '</span>' +
         '</button>' +
         '<div class="fsb-colon">:</div>' +
       '</div>' +
       fsbCardHtml(R, 'right') +
+    '</div>';
+  }
+  var endedBar = mEnded
+    ? '<div class="fsb-ended" id="fsbEnded">🏁 경기 종료 · 최종 점수 ' + esc(FSB.names[L]) + ' ' + FSB.s[L] + ' : ' + FSB.s[R] + ' ' + esc(FSB.names[R]) + '</div>'
+    : '';
+  box.innerHTML =
+    '<div class="fsb-bar">' +
+      '<div class="fsb-title">' + (mirror ? '🪞 거울 점수판' : '📺 점수판') + titleBadge + '</div>' +
+      '<span class="fsb-sp"></span>' +
+      fsBtn +
+      '<button class="fsb-ico" onclick="fsbClose()" aria-label="점수판 닫기" title="' + (mirror ? '거울 점수판 닫기' : (linked ? '닫기 (저장 안 함)' : '닫기')) + '">✕</button>' +
     '</div>' +
+    boardHtml +
+    endedBar +
     actions;
   fsbWatch();
   fsbFitTwice();
