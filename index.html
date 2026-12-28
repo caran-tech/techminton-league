@@ -1258,6 +1258,73 @@ body.qrscore #scr-prep{padding-bottom:110px}
 .brlines{pointer-events:none}
 .brlines path{fill:none;stroke:var(--court);stroke-width:2.4;stroke-linecap:butt;stroke-linejoin:miter}
 @media (min-width:760px){.brlines path{stroke-width:3}}
+/* ---------- 🗂️ 기록(archive) ---------- */
+#scr-archive{padding-bottom:36px}
+.arc-toprow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.arc-seg{display:inline-flex;background:var(--surface-2);border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);padding:3px;gap:3px;flex:none}
+.arc-seg button{height:38px;padding:0 16px;border-radius:9px;font-size:16.5px;font-weight:800;color:var(--ink2);letter-spacing:.01em}
+.arc-seg button.on{background:var(--court);color:#fff;box-shadow:0 2px 8px -5px rgba(0,0,0,.6)}
+.arc-tool{margin-top:11px}
+.arc-sel{width:100%;height:44px;border-radius:11px;border:1px solid var(--line2);background:var(--surface-2);padding:0 12px;font-size:16.5px;font-weight:700;color:var(--ink)}
+.arc-search{width:100%;height:44px;border-radius:11px;border:1px solid var(--line2);background:var(--surface-2);padding:0 12px;font-size:17px;font-weight:700;color:var(--ink);outline:none}
+.arc-search:focus{border-color:var(--court);background:var(--surface)}
+.arc-list{margin-top:12px;display:grid;gap:10px}
+.arc-card{display:flex;flex-direction:column;gap:6px;width:100%;text-align:left;padding:13px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);position:relative;cursor:pointer}
+.arc-card:active{background:var(--court-soft)}
+.arc-line{display:flex;align-items:center;flex-wrap:wrap;gap:5px 6px;padding-right:2px}
+.arc-day{font-family:"Barlow Condensed",Pretendard,sans-serif;font-size:15px;font-weight:700;letter-spacing:.03em;color:var(--court-ink)}
+.arc-ch{flex:none;font-size:13px;font-weight:800;color:var(--court-ink);background:var(--court-soft);border-radius:6px;padding:2px 7px;line-height:1.35;white-space:nowrap}
+.arc-ch.mode{color:var(--blue);background:var(--blue-soft)}
+.arc-ch.aff{color:var(--gold);background:var(--gold-soft)}
+.arc-ch.place{color:var(--gold);background:var(--gold-soft)}
+.arc-meta{margin-left:auto;font-size:14px;font-weight:700;color:var(--ink2);white-space:nowrap}
+.arc-ttl{font-size:19px;font-weight:800;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere;padding-right:52px}
+.arc-card.has-del .arc-line{padding-right:58px}
+.arc-pod3{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:15px;font-weight:700;color:var(--ink2)}
+.arc-pod3 .p1{color:var(--gold)}
+.arc-del{position:absolute;right:10px;top:10px;height:30px;padding:0 10px;font-size:14px}
+.arc-empty{text-align:center;padding:26px 12px;color:var(--ink2);font-size:16px;line-height:1.6}
+.arc-loading-more{margin:4px 2px 0}
+.arc-spin{display:inline-block;width:15px;height:15px;margin-right:7px;vertical-align:-2px;border:2px solid var(--line2);border-top-color:var(--court);border-radius:50%;animation:arcspin .8s linear infinite}
+@keyframes arcspin{to{transform:rotate(360deg)}}
+.arc-clean{margin-top:14px}
+.arc-yearrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.arc-yearrow:last-child{border-bottom:0}
+.arc-yearlbl{font-size:16px;font-weight:700}
+.arc-yearlbl b{font-weight:800}
+.arc-chips{display:flex;flex-wrap:wrap;gap:6px}
+.arc-psum{margin-top:12px}
+.arc-total{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;font-size:16px;color:var(--ink2)}
+.arc-total b{font-size:22px;font-weight:800;color:var(--court-ink);font-family:"Barlow Condensed",Pretendard,sans-serif;letter-spacing:.01em}
+.arc-total i{font-style:normal;font-size:14.5px;font-weight:700;color:var(--ink3)}
+.arc-prec{margin-top:10px;padding:12px 13px;border-radius:14px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
+.arc-prec-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px}
+.arc-prec-h b{font-size:18px;font-weight:800}
+.arc-prec .arc-line{margin-bottom:4px}
+.arc-mrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:15.5px;min-width:0}
+.arc-mrow .rl{flex:none;font-size:13px;font-weight:800;color:var(--ink3);max-width:104px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arc-mrow .op{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arc-mrow .op em{font-style:normal;color:var(--ink3);font-weight:700}
+.arc-mrow .sc{flex:none;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:15.5px;font-weight:700;color:var(--ink2);min-width:56px;text-align:right}
+.arc-mrow .res{flex:none;width:26px;height:24px;border-radius:7px;display:grid;place-items:center;font-size:13.5px;font-weight:800}
+.arc-mrow.w .res{background:var(--court-soft);color:var(--court-ink)}
+.arc-mrow.l .res{background:var(--surface-3);color:var(--ink3)}
+.arc-mrow.w .sc{color:var(--court-ink)}
+.arc-dsec{margin-top:12px}
+.arc-dmeta{display:flex;flex-wrap:wrap;gap:5px 6px;align-items:center;padding:4px 0 2px}
+.arc-round{font-size:13.5px;font-weight:800;color:var(--ink3);letter-spacing:.03em;margin:13px 0 5px}
+.arc-round:first-child{margin-top:4px}
+.arc-dm{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid var(--line)}
+.arc-dm:last-child{border-bottom:0}
+.arc-dn{font-size:16px;font-weight:700;min-width:0;overflow-wrap:anywhere;line-height:1.3}
+.arc-dn.a{text-align:right}
+.arc-dn.b{text-align:left}
+.arc-dn.win{color:var(--court-ink);font-weight:800}
+.arc-ds{flex:none;display:flex;align-items:center;gap:6px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:18px;color:var(--ink2);white-space:nowrap}
+.arc-ds b{font-weight:700}
+.arc-ds b.w{color:var(--court-ink)}
+.arc-ds i{font-style:normal;color:var(--ink3);font-size:14px}
+@media (max-width:400px){.arc-ttl{font-size:18px}.arc-seg button{padding:0 12px;font-size:15.5px}.arc-mrow .rl{max-width:78px}}
 </style>
 </head>
 <body>
@@ -1290,6 +1357,7 @@ body.qrscore #scr-prep{padding-bottom:110px}
   <section id="scr-prep" class="screen"></section>
   <section id="scr-board" class="screen"></section>
   <section id="scr-result" class="screen"></section>
+  <section id="scr-archive" class="screen"></section>
 </main>
 <nav id="tabbar" class="tabbar" aria-label="화면 이동"></nav>
 <div id="modal"></div>
@@ -1417,7 +1485,8 @@ function checkPin(){
 }
 /* 관람 모드에서도 눌러도 되는 것 — 화면 이동과 보기만 */
 var VIEWER_ACTS = {nav:1,pane:1,gtab:1,cswitch:1,help:1,rule:1,roster:1,raffil:1,rclass:1,open:1,bslot:1,
-  grade:1,bgrade:1,gtarget:1,rtgt:1,close:1,settab:1,qclear:1,'sb-mirror':1};
+  grade:1,bgrade:1,gtarget:1,rtgt:1,close:1,settab:1,qclear:1,'sb-mirror':1,
+  arctab:1,arcpick:1,arccard:1,arcretry:1};
 /* QR 점수 입력 모드에서만 허용하는 것 — 점수 입력·저장·점수 지우기와 경기 연동 점수판뿐.
    명단·급수·맞대결 기억·핸디 조정·대회 생성/삭제/이름 변경·조 편성·대진/목표 변경은 잠긴다. */
 var QR_ACTS = {open:1,inc:1,set:1,save:1,clear:1,'sb-linked':1,'sb-mirror':1};
@@ -1509,9 +1578,18 @@ function fbConnect(){
     if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
     var root = firebase.database();
     fbDb = root.ref('league_state');
+    /* 영구 기록(zz_league_archive)은 부팅 실시간 동기화에서 제외 — techminton_league_* 키만 받는다.
+       (구버전 QA 스텁처럼 orderByKey 가 없는 환경에서는 그대로 league_state 전체) */
+    var liveRef = fbDb;
+    try{
+      if (typeof fbDb.orderByKey === 'function'){
+        var lq = fbDb.orderByKey().startAt('techminton_league_').endAt('techminton_league_\uf8ff');
+        if (lq && typeof lq.on === 'function') liveRef = lq;
+      }
+    }catch(e){}
     var settled = false;
     var timer = setTimeout(function(){ if (!settled){ settled = true; fbFail('timeout'); } }, 9000);
-    fbDb.on('value', function(snap){
+    liveRef.on('value', function(snap){
       var first = !fbReady;
       var next = snap.val() || {};
       /* 경기 연동 점수판의 임시 실시간 키(techminton_league_live:*)는 대회 화면 상태와 무관 — 본 화면 갱신을 부르지 않는다 */
@@ -1944,14 +2022,14 @@ function sessionState(){
   if (!s || typeof s!=='object') s = {};
   if (!s.tabs || typeof s.tabs!=='object') s.tabs = {};
   if (!s.modes || typeof s.modes!=='object') s.modes = {};
-  if (['prep','group','final','result'].indexOf(s.view)<0) s.view = null;
+  if (['prep','group','final','result','archive'].indexOf(s.view)<0) s.view = null;
   return s;
 }
 function sessionSave(){
   var s = sessionState();
   s.curId = curId || null;
   if (view) s.view = view;
-  if (state && curId && view && view!=='prep') s.modes[curId] = view;
+  if (state && curId && view && view!=='prep' && view!=='archive') s.modes[curId] = view;
   if (state && curId && ui.tab) s.tabs[curId] = ui.tab;
   ssSet(K.sess, s);
 }
@@ -2070,6 +2148,7 @@ function applyPath(obj, path, val){
 function qrCompOpAllowed(path){
   var p = String(path).replace(/^\//, '');
   if (p === 'finished' || p === 'saved' || p === 'updatedAt' || p === 'day') return true;
+  if (p === 'archive' || p.indexOf('archive/') === 0) return true;   /* 기록 보관용 완료 날짜·시각 메타 */
   if (p === 'result' || p.indexOf('result/') === 0) return true;
   if (/^matches\/\d+\/(sa|sb|done|hA|hB)$/.test(p)) return true;
   if (/^bracket\/third\/(sa|sb|done|hA|hB|a|b|rankA|rankB)$/.test(p)) return true;
@@ -2089,6 +2168,7 @@ function saveCompState(s){
   if (qrScoreOnly()) ops = ops.filter(function(op){ return qrCompOpAllowed(op[0]); });
   if (!creating && !ops.length && !qrScoreOnly()) return;
   if (qrScoreOnly() && !ops.length) return;
+  try { arcQueueArchive(s); } catch(e){}   /* 대회가 완료돼 있으면 영구 기록(zz_league_archive)에 upsert (다음 틱, 최종 결과로 한 번) */
   var rev = (_compRev[id] = (_compRev[id] || 0) + 1);
   FBDATA[key] = s;
   var applyOps = function(cur){
@@ -3683,6 +3763,7 @@ function icon(name){
     group:'<rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/>',
     final:'<rect x="3" y="9" width="6" height="6" rx="1.4"/><rect x="15" y="3" width="6" height="6" rx="1.4"/><rect x="15" y="15" width="6" height="6" rx="1.4"/><path d="M9 12h3V6h3M12 12v6h3"/>',
     result:'<path d="M8 4h8v4.5a4 4 0 0 1-8 0z"/><path d="M8 5.2H5.4v1.6A3.2 3.2 0 0 0 8 10M16 5.2h2.6v1.6A3.2 3.2 0 0 1 16 10"/><path d="M12 12.5V17M8.6 20.2h6.8"/>',
+    archive:'<rect x="3.5" y="4.5" width="17" height="4" rx="1.3"/><path d="M5 8.5v9.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5"/><path d="M9.5 12.5h5"/>',
     close:'<path d="M6 6l12 12M18 6L6 18"/>',
     check:'<path d="M5 12.6l4.4 4.4L19 7"/>',
     search:'<circle cx="10.5" cy="10.5" r="6.2"/><path d="M15.2 15.2L20 20"/>',
@@ -3697,7 +3778,8 @@ function renderTabbar(){
     {k:'prep', label:'준비', ic:'prep', on:true},
     {k:'group', label:(state && state.swiss ? '스위스' : '예선'), ic:'group', on:!!state},
     {k:'final', label:'본선', ic:'final', on:!!state},
-    {k:'result', label:'결과', ic:'result', on:!!state}
+    {k:'result', label:'결과', ic:'result', on:!!state},
+    {k:'archive', label:'기록', ic:'archive', on:true}
   ];
   if (qrScoreOnly()) items = items.filter(function(it){ return it.k !== 'prep'; });
   $('#tabbar').innerHTML = items.map(function(it){
@@ -3716,7 +3798,7 @@ function renderCompBar(){
   var el = $('#compBar'); if (!el) return;
   var ix = compsIndex();
   var chips = ix.order.map(function(o){
-    var on = (o.id===curId && view!=='prep');
+    var on = (o.id===curId && view!=='prep' && view!=='archive');
     return '<button class="cp'+(on?' on':'')+'" data-act="cswitch" data-id="'+o.id+'" title="'+esc(o.name)+'">'+
       '<span class="cn">🏆 '+esc(o.name)+'</span><span class="cs">'+compStatText(o)+'</span>'+(on?'<span class="cv">▾</span>':'')+'</button>';
   }).join('');
@@ -3737,6 +3819,7 @@ function renderCompBar(){
    view가 'prep'이거나 아직 대회가 안 잡혀 있으면 목록에서 대회를 골라 그 대회의 진행 화면으로 간다. */
 function qrEnsureView(){
   if (!qrScoreOnly()) return;
+  if (view === 'archive') return;   /* 기록 탭은 QR 모드에서도 열람 가능 */
   if (state && view !== 'prep') return;
   var ix = compsIndex(), ids = ix.order.map(function(o){ return o.id; });
   if (!state || ids.indexOf(curId) < 0){
@@ -3759,20 +3842,26 @@ function renderQrEmpty(){
     '<p>운영진이 대회를 시작하면 이 화면에 예선·본선 경기가 나타나고, 여기서 바로 점수를 입력할 수 있습니다.</p></section>';
 }
 function render(){
-  if (view!=='prep' && !state) view = 'prep';
-  if (view!=='prep' && state && (!state.groups || !state.groups.length)) view = 'prep';
+  if (view!=='prep' && view!=='archive' && !state) view = 'prep';
+  if (view!=='prep' && view!=='archive' && state && (!state.groups || !state.groups.length)) view = 'prep';
+  if (view!=='archive') ARC.shown = false;
   if (qrScoreOnly()) qrEnsureView();
   if (view==='group' && state && state.groups.length){
     if (!ui.tab || !groupOf(ui.tab)) ui.tab = state.groups[0].key;
   }
   renderCompBar();
   var boardOn = (view==='group' || view==='final');
+  var archiveOn = (view==='archive');
   $('#scr-prep').classList.toggle('on', view==='prep');
   $('#scr-board').classList.toggle('on', boardOn);
   $('#scr-result').classList.toggle('on', view==='result');
+  $('#scr-archive').classList.toggle('on', archiveOn);
   if (view==='prep'){ if (qrScoreOnly()) renderQrEmpty(); else renderPrep(); }
   else if (boardOn) renderBoard();
   else if (view==='result') renderResult();
+  else if (archiveOn){
+    if (!ARC.shown || ARC.dirty){ ARC.shown = true; ARC.dirty = false; renderArchive(); }
+  }
   renderTabbar();
   sessionSave();
 }
@@ -4850,6 +4939,7 @@ function openSheet(html){
 }
 function closeSheet(){
   $('#modal').innerHTML = '';
+  try{ if (typeof ARC !== 'undefined') ARC.openKey = null; }catch(e){}
   document.body.style.overflow = '';
   if (fbPendingRender && fbReady){ fbPendingRender = false; fbRemoteUpdate([]); }
 }
@@ -6183,6 +6273,7 @@ function maybeFinish(){
         state.finished = true;
         state.result = {first:swr[0].id, second:(swr[1]?swr[1].id:null),
           third:(swr[2]?[swr[2].id]:[]), fourth:(swr[3]?swr[3].id:null), swiss:true, at:new Date().toISOString()};
+        ensureArchiveMeta();
         if (!state.saved){
           pushHistory({
             id:state.id, date:state.at, dateText:fmtDate(state.at), format:state.format, name:state.name,
@@ -6204,6 +6295,7 @@ function maybeFinish(){
         first:rows[0].id, second:(rows[1]?rows[1].id:null), third:(rows[2]?[rows[2].id]:[]),
         fourth:(rows[3]?rows[3].id:null), pool:true, at:new Date().toISOString()
       };
+      ensureArchiveMeta();
       if (!state.saved){
         pushHistory({
           id:state.id, date:state.at, dateText:fmtDate(state.at), format:state.format, name:state.name,
@@ -6224,6 +6316,7 @@ function maybeFinish(){
       first:res.first, second:res.second, third:res.third, fourth:res.fourth,
       at:new Date().toISOString()
     };
+    ensureArchiveMeta();
     if (!state.saved){
       pushHistory({
         id:state.id, date:state.at, dateText:fmtDate(state.at), format:state.format, name:state.name,
@@ -6236,6 +6329,785 @@ function maybeFinish(){
   }
 }
 /* ============================================================
+   🗂️ 영구 기록 (기록 탭 아카이브) — 2026-12-28
+   · Firebase RTDB 규칙이 league_state 하위만 허용하므로
+     league_state/zz_league_archive/... 에 저장한다.
+     키가 techminton_league_* 범위보다 뒤라(z > t) 부팅 실시간 동기화
+     (fbConnect 의 키 범위 질의)에서는 빠지고, 기록 탭을 열 때만 REST 로 읽는다.
+   · index/{YYYY-MM}/{compId}   가벼운 카드 메타
+     detail/{YYYY-MM}/{compId}  전체 경기·순위
+     players/{YYYY-MM}/{name}/{compId}  선수별 경기 요약(선수별 탭용)
+   · 대회가 완료(finished)되면 compId 기준 upsert — 같은 대회를 다시 저장해도 중복 없음.
+   · 삭제는 canEdit()(운영진 PIN)일 때만. ?qr=1 학생 화면은 열람만.
+   ============================================================ */
+var ARC_PATH = 'zz_league_archive';
+var ARC_BASE = String(firebaseConfig.databaseURL || '').replace(/\/$/, '') + '/league_state/' + ARC_PATH;
+var ARC = {
+  loaded:false, loading:false, err:'', seq:0,
+  monthKeys:[], byMonth:{}, monthsErr:{},
+  filter:'all', tab:'comps', q:'', player:'', playerData:{}, playerLoading:false,
+  detail:{}, openKey:null, shown:false, dirty:false
+};
+var ARC_SAVE_SIG = {}, ARC_SAVING = {}, ARC_RETRY_N = {};
+
+function arcKey(name){ return String(name == null ? '' : name).trim().replace(/[.#$\[\]\/]/g, '_'); }
+function arcUrl(path, query){
+  return ARC_BASE + '/' + String(path).split('/').map(function(s){ return encodeURIComponent(s); }).join('/') + '.json' + (query ? ('?' + query) : '');
+}
+function arcReq(method, path, body, query){
+  var opt = { method:method, cache:'no-store' };
+  if (body !== undefined){ opt.headers = { 'Content-Type':'application/json' }; opt.body = JSON.stringify(body); }
+  return fetch(arcUrl(path, query), opt).then(function(r){
+    if (!r.ok) throw new Error('archive http ' + r.status);
+    if (method === 'DELETE') return null;
+    return r.text().then(function(t){ try{ return t ? JSON.parse(t) : null; }catch(e){ return null; } });
+  });
+}
+function arcHash(str){
+  var h = 2166136261;
+  for (var i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(36) + ':' + str.length;
+}
+function arcDayText(day){
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(day || ''));
+  if (!m) return String(day || '');
+  var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  var w = ['일','월','화','수','목','금','토'][d.getDay()];
+  return m[1] + '.' + m[2] + '.' + m[3] + ' (' + w + ')';
+}
+function arcWithState(s, fn){
+  var prev = state; state = s;
+  try{ return fn(); } finally{ state = prev; }
+}
+function arcPName(s, pid){
+  var p = (s && s.participants ? s.participants : []).filter(function(x){ return x.id === pid; })[0];
+  return p ? p.name : String(pid);
+}
+function arcEntriesName(s, eid){
+  var e = (s && s.entries) ? s.entries[eid] : null;
+  if (!e) return eid || '—';
+  return e.name || (e.members || []).map(function(pid){ return arcPName(s, pid); }).join('·') || eid;
+}
+function arcSideName(s, eid, line){
+  var e = (s && s.entries) ? s.entries[eid] : null;
+  if (e && e.members && e.members.length > 2 && line && line.length){
+    return line.map(function(pid){ return arcPName(s, pid); }).join('·');
+  }
+  return arcEntriesName(s, eid);
+}
+function arcSidePlayers(s, eid, line){
+  var e = (s && s.entries) ? s.entries[eid] : null;
+  if (!e) return [];
+  if (line && line.length && e.members && e.members.length > 2) return line.slice();
+  return (e.members || [eid]).slice();
+}
+function arcModeLabel(s){
+  var lab;
+  if (s.swiss) lab = '스위스 ' + (s.swiss.rounds || 0) + '라운드' + (s.bracket ? ' + 4강 본선' : '');
+  else if (s.format === 'kdk') lab = 'KDK 풀리그';
+  else if (s.poolFinal) lab = (s.groups && s.groups.length === 1 ? '1개 조 풀리그' : '풀리그');
+  else lab = (s.bracket ? '예선 + 본선' : '예선 풀리그');
+  if (s.doublesSeries > 1) lab += ' · 연속 ' + s.doublesSeries + '게임';
+  return lab;
+}
+function arcGroupLabel(s){
+  if (s.swiss) return '스위스 ' + (s.swiss.rounds || 0) + '라운드';
+  return ((s.groups || []).length || 0) + '개 조';
+}
+
+/* 대회 상태 → 아카이브 페이로드 (index / detail / players) */
+function arcBuild(s){
+  if (!s || !s.id || !s.result) return null;
+  return arcWithState(s, function(){
+    var completedAt = (s.archive && s.archive.completedAt) || s.result.at || new Date().toISOString();
+    var day = (s.archive && s.archive.day) || compDayOf(s, null) || kstDayOfValue(completedAt) || todayKST();
+    var month = day.slice(0, 7), year = day.slice(0, 4);
+    var formatLabel = fmtName(s.format);
+    var modeLabel = arcModeLabel(s);
+
+    var rows = null;
+    if (s.swiss){ rows = swissFullRanking(); }
+    else { var fr = fullRanking(); rows = (fr && fr.rows) ? fr.rows : null; }
+    var ranking = (rows || []).map(function(x){
+      return { rank:x.rank, name:entryName(x.id), note:x.note || '', shared:!!x.shared };
+    });
+    var res = s.result || {};
+    function nmOf(id){ return id ? entryName(id) : ''; }
+    var podium = {
+      first:nmOf(res.first),
+      second:nmOf(res.second),
+      third:(res.third || []).map(nmOf).filter(Boolean),
+      fourth:res.fourth ? nmOf(res.fourth) : ''
+    };
+
+    var groups = [];
+    if (!s.swiss){
+      groups = (s.groups || []).map(function(g){
+        var st = standingsFor(g) || [];
+        return {
+          key:g.key, label:groupLabel(g.key), count:(g.eids || []).length,
+          standings:st.map(function(r, i){
+            return { rank:i + 1, name:entryName(r.id), w:r.w || 0, l:r.l || 0, diff:r.diff || 0, pf:r.pf || 0 };
+          })
+        };
+      });
+    }
+    var sw = null;
+    if (s.swiss){
+      var swr = swStandings() || [];
+      var byes = {};
+      Object.keys(s.swiss.bye || {}).forEach(function(k){ if (s.swiss.bye[k]) byes[k] = entryName(s.swiss.bye[k]); });
+      sw = {
+        rounds:s.swiss.rounds || 0, byeRule:s.swiss.byeRule || 'win', byes:byes,
+        standings:swr.map(function(r, i){
+          return { rank:i + 1, name:entryName(r.id), w:r.w || 0, l:r.l || 0, diff:r.diff || 0, pf:r.pf || 0, bye:r.bye || 0 };
+        })
+      };
+    }
+
+    var matches = [], pnorm = [];
+    function pushMatch(m, st, meta){
+      if (!m || !m.done || !m.a || !m.b || m.sa == null || m.sb == null) return;
+      var aNm = arcSideName(s, m.a, m.lineA), bNm = arcSideName(s, m.b, m.lineB);
+      var ap = arcSidePlayers(s, m.a, m.lineA), bp = arcSidePlayers(s, m.b, m.lineB);
+      var rec = { st:st, rl:meta.rl, a:aNm, b:bNm, sa:m.sa, sb:m.sb };
+      if (meta.g) rec.g = meta.g;
+      if (meta.r) rec.r = meta.r;
+      matches.push(rec);
+      pnorm.push({ rl:meta.rl, a:aNm, b:bNm, sa:m.sa, sb:m.sb, ap:ap, bp:bp });
+    }
+    (s.matches || []).forEach(function(m){
+      if (!m.done) return;
+      if (m.stage === 'swiss'){
+        pushMatch(m, 'swiss', { rl:'스위스 ' + m.r + '라운드', r:m.r, g:'S' });
+      } else {
+        var gl = groupLabel(m.g);
+        var rl = gl + ' ' + m.r + (s.doublesSeries > 1 ? '게임' : '라운드');
+        pushMatch(m, 'group', { rl:rl, r:m.r, g:m.g });
+      }
+    });
+    if (s.bracket){
+      var br = s.bracket;
+      (br.rounds || []).forEach(function(rd, ri){
+        (rd.matches || []).forEach(function(m, mi){
+          pushMatch(m, 'final', { rl:rd.name + ((rd.matches || []).length > 1 ? ' ' + (mi + 1) + '경기' : ''), r:ri });
+        });
+      });
+      if (br.third) pushMatch(br.third, 'third', { rl:'3·4위전' });
+    }
+
+    function placeOf(name){
+      for (var i = 0; i < ranking.length; i++){
+        var rn = ranking[i].name || '';
+        if (rn === name || rn.split('·').indexOf(name) >= 0) return ranking[i].rank;
+      }
+      return 0;
+    }
+    var players = {};
+    (s.participants || []).forEach(function(p){
+      var ms = [];
+      pnorm.forEach(function(n){
+        var side = n.ap.indexOf(p.id) >= 0 ? 'a' : (n.bp.indexOf(p.id) >= 0 ? 'b' : '');
+        if (!side) return;
+        var mine = side === 'a' ? n.ap : n.bp;
+        var partners = mine.filter(function(x){ return x !== p.id; }).map(function(x){ return arcPName(s, x); }).join('·');
+        var sf = side === 'a' ? n.sa : n.sb, sg = side === 'a' ? n.sb : n.sa;
+        ms.push({ rl:n.rl, op:(side === 'a' ? n.b : n.a), pt:partners, sf:sf, sa:sg, win:sf > sg });
+      });
+      if (!ms.length) return;
+      var key = arcKey(p.name);
+      var rec = players[key];
+      if (!rec){ rec = players[key] = { name:p.name, day:day, title:s.name || '대회', formatLabel:formatLabel, modeLabel:modeLabel, place:placeOf(p.name), matches:[] }; }
+      rec.matches = rec.matches.concat(ms);
+    });
+
+    var playerNames = [];
+    (s.participants || []).forEach(function(p){ if (p.name && playerNames.indexOf(p.name) < 0) playerNames.push(p.name); });
+    var participants = (s.participants || []).map(function(p){
+      return { name:p.name, part:p.part || '', grade:p.grade || '', school:p.school || '', cls:p.cls || '' };
+    });
+    var index = {
+      v:1, id:s.id, day:day, month:month, year:year, completedAt:completedAt,
+      title:s.name || '대회', format:s.format, formatLabel:formatLabel,
+      mode:s.swiss ? 'swiss' : 'cup', modeLabel:modeLabel,
+      affil:s.affil || '체육관', schoolClass:s.schoolClass || '전체',
+      groupLabel:arcGroupLabel(s),
+      playerCount:(s.participants || []).length,
+      playerNames:playerNames,
+      podium:podium,
+      matchCount:matches.length,
+      rankingCount:ranking.length,
+      updatedAt:new Date().toISOString()
+    };
+    var detail = {
+      v:1, id:s.id, day:day, month:month, year:year, completedAt:completedAt,
+      title:s.name || '대회', format:s.format, formatLabel:formatLabel,
+      mode:s.swiss ? 'swiss' : 'cup', modeLabel:modeLabel,
+      affil:s.affil || '체육관', schoolClass:s.schoolClass || '전체',
+      groupLabel:arcGroupLabel(s),
+      target:s.target, doublesSeries:s.doublesSeries || 1,
+      hasBracket:!!s.bracket, hasSwiss:!!s.swiss,
+      playerCount:(s.participants || []).length,
+      participants:participants, podium:podium, ranking:ranking,
+      matches:matches, groups:groups, swiss:sw
+    };
+    return { index:index, detail:detail, players:players };
+  });
+}
+
+/* 대회가 완료(finished)로 바뀌는 순간 완료 날짜·시각을 한 번만 고정한다 */
+function ensureArchiveMeta(){
+  if (!state || state.archive) return;
+  var ad = compDayOf(state, null) || todayKST();
+  state.archive = { day:ad, month:ad.slice(0, 7), completedAt:new Date().toISOString() };
+}
+
+/* 대회 완료 시 자동 upsert (compId 기준, 중복 없음) — 저장 직후 maybeFinish 가 결과를 확정하므로
+   같은 태스크 안의 저장이 끝난 다음(다음 틱) 최종 상태로 한 번만 보낸다. */
+var ARC_Q = [], ARC_Q_TIMER = null;
+function arcQueueArchive(s){
+  if (!s || !s.finished) return;
+  if (ARC_Q.indexOf(s) < 0) ARC_Q.push(s);
+  if (ARC_Q_TIMER) return;
+  ARC_Q_TIMER = setTimeout(function(){
+    ARC_Q_TIMER = null;
+    var q = ARC_Q; ARC_Q = [];
+    q.forEach(function(x){ try{ if (x && x.finished) arcMaybeSave(x); }catch(e){} });
+  }, 0);
+}
+function arcMaybeSave(s){
+  try{
+    if (!s || !s.id || !s.finished || !s.result) return;
+    if (!canScore()) return;
+    var payload = arcBuild(s);
+    if (!payload) return;
+    var id = s.id, mon = payload.index.month;
+    var sig = arcHash(mon + '|' + JSON.stringify(payload.index.podium) + '|' + payload.index.title + '|' + JSON.stringify(payload.detail) + '|' + JSON.stringify(payload.players));
+    if (ARC_SAVE_SIG[id] === sig || ARC_SAVING[id]) return;
+    ARC_SAVING[id] = true;
+    var names = payload.index.playerNames || [];
+    var playerWrites = names.map(function(nm){
+      var key = arcKey(nm);
+      var body = {};
+      body[id] = payload.players[key] || null;
+      return arcReq('PATCH', 'players/' + mon + '/' + key, body);
+    });
+    Promise.all(playerWrites)
+      .then(function(){ return arcReq('PUT', 'detail/' + mon + '/' + id, payload.detail); })
+      .then(function(){ return arcReq('PUT', 'index/' + mon + '/' + id, payload.index); })
+      .then(function(){
+        ARC_SAVING[id] = false;
+        ARC_SAVE_SIG[id] = sig;
+        ARC_RETRY_N[id] = 0;
+        arcCacheIndex(mon, payload.index);
+        ARC.detail[mon + '/' + id] = payload.detail;
+        ARC.playerData = {};
+        if (view === 'archive') renderArchiveList();
+      })
+      .catch(function(){
+        ARC_SAVING[id] = false;
+        var n = (ARC_RETRY_N[id] || 0);
+        if (n < 1){
+          ARC_RETRY_N[id] = n + 1;
+          setTimeout(function(){ try{ arcMaybeSave(s); }catch(e){} }, 4000);
+        }
+      });
+  }catch(e){}
+}
+function arcCacheIndex(mon, meta){
+  if (!ARC.loaded || !meta || !meta.id) return;
+  var list = (ARC.byMonth[mon] || []).filter(function(x){ return x.id !== meta.id; });
+  list.push(meta);
+  list.sort(function(a, b){ return String(b.day || '').localeCompare(String(a.day || '')) || String(b.completedAt || '').localeCompare(String(a.completedAt || '')); });
+  ARC.byMonth[mon] = list;
+  if (ARC.monthKeys.indexOf(mon) < 0){ ARC.monthKeys.push(mon); ARC.monthKeys.sort().reverse(); }
+}
+
+/* ---------- 읽기 (기록 탭을 열 때만, 최근 달부터) ---------- */
+function arcIndexList(v){
+  if (!v || typeof v !== 'object') return [];
+  return Object.keys(v).filter(function(k){ return v[k] && typeof v[k] === 'object'; }).map(function(k){
+    var m = v[k];
+    if (!m.id) m.id = k;
+    return m;
+  }).sort(function(a, b){ return String(b.day || '').localeCompare(String(a.day || '')) || String(b.completedAt || '').localeCompare(String(a.completedAt || '')); });
+}
+function arcRefresh(){
+  if (ARC.loading) return;
+  ARC.loading = true;
+  if (ARC.err){ ARC.err = ''; ARC.loaded = false; }
+  var seq = ++ARC.seq;
+  arcReq('GET', 'index', undefined, 'shallow=true').then(function(d){
+    if (seq !== ARC.seq) return;
+    var keys = (d && typeof d === 'object') ? Object.keys(d).filter(function(k){ return /^\d{4}-\d{2}$/.test(k); }).sort().reverse() : [];
+    ARC.monthKeys = keys;
+    ARC.byMonth = {}; ARC.monthsErr = {};
+    ARC.detail = {}; ARC.playerData = {}; ARC.playerLoading = false;
+    ARC.loaded = true; ARC.err = '';
+    if (ARC.filter !== 'all'){
+      if (ARC.filter.length === 4){ if (!keys.some(function(k){ return k.slice(0, 4) === ARC.filter; })) ARC.filter = 'all'; }
+      else if (keys.indexOf(ARC.filter) < 0) ARC.filter = 'all';
+    }
+    if (view === 'archive') renderArchive();
+    var p = Promise.resolve();
+    keys.forEach(function(m){
+      p = p.then(function(){
+        if (seq !== ARC.seq) return;
+        return arcReq('GET', 'index/' + m).then(function(v){
+          if (seq !== ARC.seq) return;
+          ARC.byMonth[m] = arcIndexList(v);
+          if (view === 'archive') renderArchiveList();
+        }).catch(function(){
+          if (seq !== ARC.seq) return;
+          ARC.byMonth[m] = []; ARC.monthsErr[m] = 1;
+          if (view === 'archive') renderArchiveList();
+        });
+      });
+    });
+    return p;
+  }).catch(function(){
+    if (seq !== ARC.seq) return;
+    ARC.loaded = true;
+    ARC.err = '기록을 불러오지 못했습니다';
+    if (view === 'archive') renderArchive();
+  }).then(function(){
+    if (seq !== ARC.seq) return;
+    ARC.loading = false;
+    if (ARC.player) arcLoadPlayer(ARC.player);
+    if (view === 'archive') renderArchiveList();
+  });
+}
+function arcMetaOf(mon, id){
+  var list = ARC.byMonth[mon] || [];
+  for (var i = 0; i < list.length; i++){ if (list[i].id === id) return list[i]; }
+  return null;
+}
+function arcPendingMonths(){
+  return ARC.monthKeys.filter(function(m){ return !hasOwn(ARC.byMonth, m); });
+}
+function arcFilteredMetas(){
+  var out = [];
+  ARC.monthKeys.forEach(function(m){
+    if (ARC.filter !== 'all'){
+      if (ARC.filter.length === 4){ if (m.slice(0, 4) !== ARC.filter) return; }
+      else if (m !== ARC.filter) return;
+    }
+    (ARC.byMonth[m] || []).forEach(function(x){ out.push(x); });
+  });
+  out.sort(function(a, b){ return String(b.day || '').localeCompare(String(a.day || '')) || String(b.completedAt || '').localeCompare(String(a.completedAt || '')); });
+  return out;
+}
+function arcTotal(){
+  var n = 0;
+  ARC.monthKeys.forEach(function(m){ n += (ARC.byMonth[m] || []).length; });
+  return n;
+}
+function arcYears(){
+  var ys = [];
+  ARC.monthKeys.forEach(function(m){ var y = m.slice(0, 4); if (ys.indexOf(y) < 0) ys.push(y); });
+  return ys.sort().reverse();
+}
+function arcYearMonths(y){ return ARC.monthKeys.filter(function(m){ return m.slice(0, 4) === y; }); }
+function arcYearListedCount(y){
+  var ms = arcYearMonths(y);
+  if (!ms.length) return 0;
+  for (var i = 0; i < ms.length; i++){ if (!hasOwn(ARC.byMonth, ms[i])) return null; }
+  return ms.reduce(function(s, m){ return s + (ARC.byMonth[m] || []).length; }, 0);
+}
+function arcAllPlayerNames(){
+  var seen = {}, out = [];
+  ARC.monthKeys.forEach(function(m){
+    (ARC.byMonth[m] || []).forEach(function(c){
+      (c.playerNames || []).forEach(function(n){ if (n && !seen[n]){ seen[n] = 1; out.push(n); } });
+    });
+  });
+  out.sort(function(a, b){ return String(a).localeCompare(String(b), 'ko'); });
+  return out;
+}
+function arcLoadPlayer(name){
+  if (!name || !ARC.loaded) return;
+  var months = ARC.monthKeys.filter(function(m){
+    var list = ARC.byMonth[m];
+    if (!list) return false;
+    return list.some(function(c){ return (c.playerNames || []).indexOf(name) >= 0; });
+  });
+  var pd = ARC.playerData[name] = ARC.playerData[name] || {};
+  var todo = months.filter(function(m){ return !hasOwn(pd, m); });
+  if (!todo.length){ if (view === 'archive' && ARC.tab === 'players') renderArchiveList(); return; }
+  ARC.playerLoading = true;
+  Promise.all(todo.map(function(m){
+    return arcReq('GET', 'players/' + m + '/' + arcKey(name)).then(function(v){
+      pd[m] = (v && typeof v === 'object') ? v : {};
+    }).catch(function(){ pd[m] = {}; });
+  })).then(function(){
+    ARC.playerLoading = false;
+    if (ARC.player === name && view === 'archive' && ARC.tab === 'players') renderArchiveList();
+  });
+}
+
+/* ---------- 렌더: 기록 탭 ---------- */
+function arcLoadingHtml(){ return '<div class="sec" style="margin-top:12px"><div class="arc-empty"><span class="arc-spin" aria-hidden="true"></span>기록을 불러오는 중…</div></div>'; }
+function arcErrHtml(){
+  return '<div class="sec" style="margin-top:12px"><div class="arc-empty">'+esc(ARC.err || '기록을 불러오지 못했습니다')+
+    '<div style="margin-top:12px"><button class="btn" data-act="arcretry">다시 불러오기</button></div></div></div>';
+}
+function arcFilterOptions(){
+  var out = '<option value="all"' + (ARC.filter === 'all' ? ' selected' : '') + '>전체 기간</option>';
+  arcYears().forEach(function(y){
+    out += '<option value="' + esc(y) + '"' + (ARC.filter === y ? ' selected' : '') + '>' + esc(y) + '년 전체</option>';
+  });
+  ARC.monthKeys.forEach(function(m){
+    var y = m.slice(0, 4), mo = parseInt(m.slice(5, 7), 10);
+    out += '<option value="' + esc(m) + '"' + (ARC.filter === m ? ' selected' : '') + '>' + esc(y) + '년 ' + mo + '월</option>';
+  });
+  return out;
+}
+function arcCardHtml(m){
+  var mon = m.month || String(m.day || '').slice(0, 7);
+  var pod = [];
+  if (m.podium){
+    if (m.podium.first) pod.push('<span class="p1">🥇 ' + esc(m.podium.first) + '</span>');
+    if (m.podium.second) pod.push('<span class="p2">🥈 ' + esc(m.podium.second) + '</span>');
+    var th = (m.podium.third || []).filter(Boolean);
+    if (th.length) pod.push('<span class="p3">🥉 ' + esc(th.join(' · ')) + '</span>');
+  }
+  var aff = (m.affil && m.affil !== '체육관') ? (m.affil + (m.schoolClass && m.schoolClass !== '전체' ? ' ' + m.schoolClass : '')) : '';
+  return '<div class="arc-card' + (canEdit() ? ' has-del' : '') + '" role="button" tabindex="0" data-act="arccard" data-id="' + esc(m.id) + '" data-m="' + esc(mon) + '">' +
+    '<div class="arc-line"><span class="arc-day">' + esc(arcDayText(m.day)) + '</span>' +
+      '<span class="arc-ch">' + esc(m.formatLabel || '') + '</span>' +
+      '<span class="arc-ch mode">' + esc(m.modeLabel || '') + '</span>' +
+      (aff ? '<span class="arc-ch aff">' + esc(aff) + '</span>' : '') +
+      '<span class="arc-meta">' + (m.playerCount || 0) + '명</span></div>' +
+    '<div class="arc-ttl">' + esc(m.title || '대회') + '</div>' +
+    (pod.length ? '<div class="arc-pod3">' + pod.join('') + '</div>' : '') +
+    (canEdit() ? '<button class="btn sm danger arc-del" data-act="arcdel-ask" data-id="' + esc(m.id) + '" data-m="' + esc(mon) + '">삭제</button>' : '') +
+  '</div>';
+}
+function arcCompsHtml(){
+  if (!ARC.loaded) return arcLoadingHtml();
+  if (ARC.err) return arcErrHtml();
+  var pending = ARC.loading || arcPendingMonths().length > 0;
+  var list = arcFilteredMetas();
+  if (!list.length){
+    if (pending) return '<div class="sec" style="margin-top:12px"><div class="arc-empty"><span class="arc-spin" aria-hidden="true"></span>기록을 불러오는 중…</div></div>';
+    return '<div class="sec" style="margin-top:12px"><div class="arc-empty">아직 저장된 대회 기록이 없습니다.<br>대회가 완료되면 여기에 자동으로 보관됩니다.</div></div>';
+  }
+  return '<div class="arc-list">' + list.map(arcCardHtml).join('') +
+    (pending ? '<div class="hint arc-loading-more">기록을 불러오는 중…</div>' : '') + '</div>';
+}
+function arcCleanupHtml(){
+  if (!canEdit()) return '';
+  var years = arcYears();
+  if (!years.length) return '';
+  var rows = years.map(function(y){
+    var cnt = arcYearListedCount(y);
+    return '<div class="arc-yearrow"><span class="arc-yearlbl"><b>' + esc(y) + '년 기록</b>' + (cnt == null ? '' : ' · ' + cnt + '건') + '</span>' +
+      '<button class="btn sm danger" data-act="arcydel-ask" data-v="' + esc(y) + '">' + esc(y) + '년 전체 삭제</button></div>';
+  }).join('');
+  return '<div class="sec arc-clean"><div class="sec-h"><h2>기록 정리</h2><span class="sec-note">운영진 전용</span></div>' +
+    '<p class="hint">연도별 기록을 한 번에 지울 수 있습니다. 지운 기록은 되돌릴 수 없습니다.</p>' + rows + '</div>';
+}
+function arcChipsHtml(){
+  var names = arcAllPlayerNames();
+  var q = String(ARC.q || '').trim();
+  var chips = names.filter(function(n){ return !q || n.indexOf(q) >= 0 || (ARC.player && n === ARC.player); });
+  if (!chips.length){
+    return '<span class="hint">' + (ARC.loading || arcPendingMonths().length ? '명단을 불러오는 중…' : '맞는 선수가 없습니다') + '</span>';
+  }
+  return '<div class="arc-chips">' + chips.slice(0, 80).map(function(n){
+    return '<button class="chip' + (ARC.player === n ? ' on' : '') + '" data-act="arcpick" data-v="' + esc(n) + '">' + esc(n) + '</button>';
+  }).join('') + '</div>';
+}
+function arcPlayerRecordsHtml(){
+  if (!ARC.loaded) return arcLoadingHtml();
+  if (ARC.err) return arcErrHtml();
+  if (!ARC.player){
+    return '<div class="sec" style="margin-top:12px"><div class="arc-empty">선수 이름을 검색하거나 이름을 눌러<br>역대 경기 기록을 볼 수 있습니다.</div></div>';
+  }
+  var pd = ARC.playerData[ARC.player] || {};
+  var recs = [];
+  ARC.monthKeys.forEach(function(mon){
+    var o = pd[mon];
+    if (!o || typeof o !== 'object') return;
+    Object.keys(o).forEach(function(cid){ if (o[cid] && typeof o[cid] === 'object') recs.push(o[cid]); });
+  });
+  recs.sort(function(a, b){ return String(b.day || '').localeCompare(String(a.day || '')); });
+  var hasTodo = ARC.monthKeys.some(function(m){
+    var list = ARC.byMonth[m] || [];
+    return list.some(function(c){ return (c.playerNames || []).indexOf(ARC.player) >= 0; }) && !hasOwn(pd, m);
+  });
+  if (!recs.length && (ARC.playerLoading || hasTodo)){
+    return '<div class="sec" style="margin-top:12px"><div class="arc-empty"><span class="arc-spin" aria-hidden="true"></span>' + esc(ARC.player) + ' 선수의 경기 기록을 불러오는 중…</div></div>';
+  }
+  if (!recs.length){
+    return '<div class="sec" style="margin-top:12px"><div class="arc-empty"><b>' + esc(ARC.player) + '</b> 선수의 저장된 경기 기록이 없습니다.</div></div>';
+  }
+  var tw = 0, tl = 0;
+  recs.forEach(function(r){ (r.matches || []).forEach(function(mm){ if (mm.win) tw++; else tl++; }); });
+  var tot = tw + tl;
+  var rate = tot ? Math.round(tw / tot * 100) : 0;
+  var html = '<div class="sec arc-psum" style="margin-top:12px">' +
+    '<div class="sec-h"><h2>👤 ' + esc(ARC.player) + '</h2><span class="sec-note">역대 ' + recs.length + '개 대회</span></div>' +
+    '<div class="arc-total"><span>총 전적</span><b>' + tw + '승 ' + tl + '패</b><i>' + tot + '경기 · 승률 ' + rate + '%</i></div></div>';
+  html += recs.map(function(r){
+    var ms = r.matches || [];
+    var w = ms.filter(function(x){ return x.win; }).length, l = ms.length - w;
+    var rows = ms.map(function(mm){
+      return '<div class="arc-mrow ' + (mm.win ? 'w' : 'l') + '">' +
+        '<span class="rl">' + esc(mm.rl) + '</span>' +
+        '<span class="op">' + (mm.pt ? '<em>with ' + esc(mm.pt) + '</em> ' : '') + 'vs ' + esc(mm.op) + '</span>' +
+        '<span class="sc">' + mm.sf + ' : ' + mm.sa + '</span>' +
+        '<span class="res">' + (mm.win ? '승' : '패') + '</span></div>';
+    }).join('');
+    return '<div class="arc-prec">' +
+      '<div class="arc-prec-h"><span class="arc-day">' + esc(arcDayText(r.day)) + '</span><b>' + esc(r.title || '대회') + '</b></div>' +
+      '<div class="arc-line"><span class="arc-ch">' + esc(r.formatLabel || '') + '</span><span class="arc-ch mode">' + esc(r.modeLabel || '') + '</span>' +
+        (r.place ? '<span class="arc-ch place">' + r.place + '위</span>' : '') +
+        '<span class="arc-meta">' + w + '승 ' + l + '패</span></div>' +
+      rows + '</div>';
+  }).join('');
+  return html;
+}
+function renderArchive(){
+  var el = $('#scr-archive'); if (!el) return;
+  ARC.shown = true; ARC.dirty = false;
+  var head = '<div class="sec arc-head">' +
+    '<div class="arc-toprow">' +
+      '<div class="arc-seg">' +
+        '<button class="' + (ARC.tab === 'comps' ? 'on' : '') + '" data-act="arctab" data-v="comps">📅 대회별</button>' +
+        '<button class="' + (ARC.tab === 'players' ? 'on' : '') + '" data-act="arctab" data-v="players">👤 선수별</button>' +
+      '</div>' +
+      '<span class="sec-note" id="arcTotal">' + (ARC.loaded ? ('저장된 기록 ' + arcTotal() + '건') : '불러오는 중…') + '</span>' +
+    '</div>';
+  if (ARC.tab === 'comps'){
+    head += '<div class="arc-tool"><select id="arcMonthSel" class="arc-sel" aria-label="기간 필터">' + arcFilterOptions() + '</select></div></div>';
+    head += '<div id="arcList">' + arcCompsHtml() + '</div><div id="arcCleanHold">' + arcCleanupHtml() + '</div>';
+  } else {
+    head += '<div class="arc-tool"><input id="arcQ" class="arc-search" type="search" placeholder="선수 이름 검색" value="' + esc(ARC.q || '') + '" autocomplete="off" aria-label="선수 이름 검색"></div></div>';
+    head += '<div class="sec" id="arcChipsSec" style="margin-top:12px">' + arcChipsHtml() + '</div><div id="arcList">' + arcPlayerRecordsHtml() + '</div>';
+  }
+  el.innerHTML = head;
+}
+function renderArchiveList(){
+  if (view !== 'archive') return;
+  var totalEl = $('#arcTotal');
+  if (totalEl) totalEl.textContent = ARC.loaded ? ('저장된 기록 ' + arcTotal() + '건') : '불러오는 중…';
+  if (ARC.tab === 'comps'){
+    var hold = $('#arcList'); if (hold) hold.innerHTML = arcCompsHtml();
+    var ch = $('#arcCleanHold'); if (ch) ch.innerHTML = arcCleanupHtml();
+    var sel = $('#arcMonthSel');
+    if (sel){
+      var opts = arcFilterOptions();
+      if (sel.getAttribute('data-opts') !== opts){ sel.innerHTML = opts; sel.setAttribute('data-opts', opts); }
+      sel.value = ARC.filter;
+    }
+  } else {
+    var cs = $('#arcChipsSec'); if (cs) cs.innerHTML = arcChipsHtml();
+    var pl = $('#arcList'); if (pl) pl.innerHTML = arcPlayerRecordsHtml();
+  }
+}
+function arcPickPlayer(name){
+  ARC.player = name || '';
+  ARC.q = name || '';
+  var inp = $('#arcQ'); if (inp) inp.value = ARC.q;
+  if (ARC.player) arcLoadPlayer(ARC.player);
+  renderArchiveList();
+}
+
+/* ---------- 상세 모달 ---------- */
+function arcDetailHtml(mon, id){
+  var meta = arcMetaOf(mon, id) || {};
+  var d = ARC.detail[mon + '/' + id];
+  if (!d){
+    return '<div class="sh-head"><div class="t"><div class="k">ARCHIVE</div><h3>기록을 찾을 수 없습니다</h3></div>' +
+      '<button class="sh-x" data-act="close">' + icon('close') + '</button></div>' +
+      '<div class="sh-body"><p class="hint" style="padding:12px 0">다른 기기에서 지워졌거나 아직 저장되지 않았을 수 있습니다. 기록 목록을 새로 불러와 주세요.</p></div>' +
+      '<div class="sh-act"><button class="btn" data-act="close">닫기</button><button class="btn pri" data-act="arcretry">새로고침</button></div>';
+  }
+  var pod = [];
+  function podHtml(cls, rank, name, sub){
+    return '<div class="pod ' + cls + '"><div class="av">' + rank + '</div><div class="n">' + esc(name || '—') + '</div>' +
+      (sub ? '<div class="m">' + esc(sub) + '</div>' : '') + '<div class="bl">' + rank + '위</div></div>';
+  }
+  var p = d.podium || {};
+  pod.push(podHtml('p2', '2', p.second, ''));
+  pod.push(podHtml('p1', '1', p.first, '우승'));
+  var th = (p.third || []).filter(Boolean);
+  if (th.length === 2) pod.push(podHtml('p3', '3', th[0] + ' · ' + th[1], '공동 3위'));
+  else if (th.length === 1) pod.push(podHtml('p3', '3', th[0], ''));
+  if (p.fourth) pod.push(podHtml('p4', '4', p.fourth, ''));
+
+  var rk = d.ranking || [];
+  var rkHtml = '';
+  if (rk.length){
+    var rc = {};
+    rk.forEach(function(x){ rc[x.rank] = (rc[x.rank] || 0) + 1; });
+    rkHtml = '<div class="sec arc-dsec"><div class="sec-h"><h2>전원 최종 순위</h2><span class="sec-note">' + rk.length + '</span></div>' +
+      '<div class="allrk">' + rk.map(function(x){
+        var cls = 'arow' + (x.rank <= 4 ? ' rtop' : '') + (x.rank === 1 ? ' r1' : x.rank === 2 ? ' r2' : x.rank === 3 ? ' r3' : '');
+        return '<div class="' + cls + '"><span class="ap">' + (rc[x.rank] > 1 || x.shared ? '공동 ' : '') + x.rank + '<i>위</i></span>' +
+          '<span class="an">' + esc(x.name || '—') + '</span>' +
+          (x.note ? '<span class="am">' + esc(x.note) + '</span>' : '') + '</div>';
+      }).join('') + '</div></div>';
+  }
+
+  var stHtml = '';
+  if (d.swiss && d.swiss.standings && d.swiss.standings.length){
+    stHtml = '<div class="sec arc-dsec"><div class="sec-h"><h2>스위스 최종 순위</h2><span class="sec-note">' + d.swiss.rounds + '라운드</span></div>' +
+      '<div class="allrk">' + d.swiss.standings.map(function(r){
+        return '<div class="arow' + (r.rank <= 4 ? ' rtop' : '') + '"><span class="ap">' + r.rank + '<i>위</i></span>' +
+          '<span class="an">' + esc(r.name) + '</span><span class="am">' + r.w + '승 ' + r.l + '패 · ' + (r.diff > 0 ? '+' : '') + r.diff + '</span></div>';
+      }).join('') + '</div></div>';
+  } else if (d.groups && d.groups.length){
+    var gh = d.groups.map(function(g){
+      if (!g.standings || !g.standings.length) return '';
+      return '<div class="arc-round">' + esc(g.label) + '</div><div class="allrk">' + g.standings.map(function(r){
+        return '<div class="arow' + (r.rank <= 2 ? ' rtop' : '') + '"><span class="ap">' + r.rank + '<i>위</i></span>' +
+          '<span class="an">' + esc(r.name) + '</span><span class="am">' + r.w + '승 ' + r.l + '패 · ' + (r.diff > 0 ? '+' : '') + r.diff + '</span></div>';
+      }).join('') + '</div>';
+    }).join('');
+    if (gh) stHtml = '<div class="sec arc-dsec"><div class="sec-h"><h2>예선 조 순위</h2></div>' + gh + '</div>';
+  }
+
+  var groups = [];
+  (d.matches || []).forEach(function(m){
+    if (!groups.length || groups[groups.length - 1].rl !== m.rl) groups.push({ rl:m.rl, ms:[] });
+    groups[groups.length - 1].ms.push(m);
+  });
+  var matchHtml = groups.map(function(g){
+    var rows = g.ms.map(function(m){
+      var wA = m.sa > m.sb, wB = m.sb > m.sa;
+      return '<div class="arc-dm">' +
+        '<span class="arc-dn a' + (wA ? ' win' : '') + '">' + esc(m.a) + '</span>' +
+        '<span class="arc-ds"><b class="' + (wA ? 'w' : '') + '">' + m.sa + '</b><i>:</i><b class="' + (wB ? 'w' : '') + '">' + m.sb + '</b></span>' +
+        '<span class="arc-dn b' + (wB ? 'win' : '') + '">' + esc(m.b) + '</span></div>';
+    }).join('');
+    return '<div class="arc-round">' + esc(g.rl) + '</div>' + rows;
+  }).join('');
+
+  var aff = (d.affil || '체육관') + (d.schoolClass && d.schoolClass !== '전체' ? ' ' + d.schoolClass : '');
+  var metaRow = '<div class="arc-dmeta"><span class="arc-ch">' + esc(d.formatLabel || '') + '</span>' +
+    '<span class="arc-ch mode">' + esc(d.modeLabel || '') + '</span>' +
+    '<span class="arc-ch aff">' + esc(aff) + '</span>' +
+    '<span class="arc-meta">' + esc(arcDayText(d.day)) + ' · ' + (d.playerCount || 0) + '명 · ' + (d.matches || []).length + '경기</span></div>';
+
+  return '<div class="sh-head"><div class="t"><div class="k">ARCHIVE · ' + esc(arcDayText(d.day)) + '</div><h3>' + esc(d.title || meta.title || '대회') + '</h3></div>' +
+    '<button class="sh-x" data-act="close">' + icon('close') + '</button></div>' +
+    '<div class="sh-body">' +
+      metaRow +
+      '<div class="sec arc-dsec"><div class="sec-h"><h2>시상대</h2></div><div class="podium">' + pod.join('') + '</div></div>' +
+      rkHtml + stHtml +
+      '<div class="sec arc-dsec"><div class="sec-h"><h2>전체 경기 기록</h2><span class="sec-note">' + (d.matches || []).length + '경기</span></div>' +
+        (matchHtml || '<p class="hint">저장된 경기 기록이 없습니다.</p>') + '</div>' +
+    '</div>' +
+    '<div class="sh-act">' +
+      (canEdit() ? '<button class="btn danger" data-act="arcdel-ask" data-id="' + esc(id) + '" data-m="' + esc(mon) + '">기록 삭제</button>' : '') +
+      '<button class="btn" data-act="close">닫기</button>' +
+    '</div>';
+}
+function arcOpenDetail(mon, id){
+  if (!mon || !id) return;
+  var key = mon + '/' + id;
+  ARC.openKey = key;
+  if (ARC.detail[key]){ openSheet(arcDetailHtml(mon, id)); return; }
+  openSheet('<div class="sh-head"><div class="t"><div class="k">ARCHIVE</div><h3>기록 불러오는 중…</h3></div>' +
+    '<button class="sh-x" data-act="close">' + icon('close') + '</button></div>' +
+    '<div class="sh-body"><p class="hint" style="padding:14px 0"><span class="arc-spin" aria-hidden="true"></span>대회 기록을 불러오고 있습니다…</p></div>');
+  arcReq('GET', 'detail/' + mon + '/' + id).then(function(d){
+    if (d && typeof d === 'object') ARC.detail[key] = d;
+    if (ARC.openKey === key && $('#modal .sheet')) openSheet(arcDetailHtml(mon, id));
+  }).catch(function(){
+    if (ARC.openKey === key && $('#modal .sheet')){
+      openSheet('<div class="sh-head"><div class="t"><div class="k">ARCHIVE</div><h3>기록을 불러오지 못했습니다</h3></div>' +
+        '<button class="sh-x" data-act="close">' + icon('close') + '</button></div>' +
+        '<div class="sh-body"><p class="hint" style="padding:12px 0">와이파이를 확인한 뒤 카드를 다시 눌러 주세요.</p></div>' +
+        '<div class="sh-act"><button class="btn" data-act="close">닫기</button></div>');
+    }
+  });
+}
+
+/* ---------- 삭제 (운영진 PIN — canEdit — 전용) ---------- */
+function arcConfirmDel(mon, id){
+  if (!canEdit()){ lockToast(); return; }
+  var m = arcMetaOf(mon, id) || {};
+  openSheet('<div class="sh-head"><div class="t"><div class="k">DELETE</div><h3>이 대회 기록을 지울까요?</h3></div>' +
+    '<button class="sh-x" data-act="close">' + icon('close') + '</button></div>' +
+    '<div class="sh-body"><p class="hint"><b>' + esc(m.title || '대회') + '</b> · ' + esc(arcDayText(m.day || '')) + ' 기록을 영구 삭제합니다.<br>삭제한 기록은 되돌릴 수 없습니다.</p></div>' +
+    '<div class="sh-act"><button class="btn" data-act="close">취소</button>' +
+    '<button class="btn danger" data-act="arcdel-yes" data-id="' + esc(id) + '" data-m="' + esc(mon) + '">삭제</button></div>');
+}
+function arcDeleteOne(mon, id){
+  if (!canEdit()){ lockToast(); return; }
+  var meta = arcMetaOf(mon, id) || {};
+  var names = (meta.playerNames || []).slice();
+  var tasks = [
+    arcReq('DELETE', 'index/' + mon + '/' + id),
+    arcReq('DELETE', 'detail/' + mon + '/' + id)
+  ];
+  names.forEach(function(nm){
+    var body = {}; body[id] = null;
+    tasks.push(arcReq('PATCH', 'players/' + mon + '/' + arcKey(nm), body));
+  });
+  Promise.all(tasks).then(function(){
+    ARC.byMonth[mon] = (ARC.byMonth[mon] || []).filter(function(x){ return x.id !== id; });
+    if (!ARC.byMonth[mon].length){ delete ARC.byMonth[mon]; ARC.monthKeys = ARC.monthKeys.filter(function(m){ return m !== mon; }); }
+    delete ARC.detail[mon + '/' + id];
+    ARC.playerData = {}; ARC_SAVE_SIG = {};
+    if (ARC.filter === mon && !ARC.byMonth[mon]) ARC.filter = 'all';
+    if (ARC.player) arcLoadPlayer(ARC.player);
+    if (view === 'archive'){ renderArchive(); } else render();
+    toast('대회 기록을 지웠습니다');
+  }).catch(function(){
+    toast('기록을 지우지 못했습니다 · 인터넷 연결을 확인해 주세요');
+  });
+}
+function arcShowYearConfirm(y, cnt){
+  openSheet('<div class="sh-head"><div class="t"><div class="k">DELETE</div><h3>' + esc(y) + '년 기록을 모두 지울까요?</h3></div>' +
+    '<button class="sh-x" data-act="close">' + icon('close') + '</button></div>' +
+    '<div class="sh-body"><p class="hint"><b>' + esc(y) + '년 기록 ' + cnt + '건</b>을 모두 영구 삭제합니다.<br>삭제한 기록은 되돌릴 수 없습니다.</p></div>' +
+    '<div class="sh-act"><button class="btn" data-act="close">취소</button>' +
+    '<button class="btn danger" data-act="arcydel-yes" data-v="' + esc(y) + '">' + esc(y) + '년 전체 삭제</button></div>');
+}
+function arcConfirmYearDel(y){
+  if (!canEdit()){ lockToast(); return; }
+  var ms = arcYearMonths(y);
+  if (!ms.length){ toast(y + '년 기록이 없습니다'); return; }
+  var cnt = arcYearListedCount(y);
+  if (cnt != null){ arcShowYearConfirm(y, cnt); return; }
+  toast('기록 건수를 확인하는 중…');
+  Promise.all(ms.map(function(m){
+    return arcReq('GET', 'index/' + m, undefined, 'shallow=true').then(function(v){
+      return (v && typeof v === 'object') ? Object.keys(v).length : 0;
+    }).catch(function(){ return 0; });
+  })).then(function(arr){
+    arcShowYearConfirm(y, arr.reduce(function(a, b){ return a + b; }, 0));
+  });
+}
+function arcDeleteYear(y){
+  if (!canEdit()){ lockToast(); return; }
+  var ms = arcYearMonths(y);
+  if (!ms.length) return;
+  var tasks = [];
+  ms.forEach(function(m){
+    tasks.push(arcReq('DELETE', 'index/' + m));
+    tasks.push(arcReq('DELETE', 'detail/' + m));
+    tasks.push(arcReq('DELETE', 'players/' + m));
+  });
+  Promise.all(tasks).then(function(){
+    ms.forEach(function(m){ delete ARC.byMonth[m]; delete ARC.monthsErr[m]; });
+    ARC.monthKeys = ARC.monthKeys.filter(function(m){ return m.slice(0, 4) !== y; });
+    ARC.detail = {}; ARC.playerData = {}; ARC_SAVE_SIG = {};
+    if (ARC.filter !== 'all' && ARC.filter.indexOf(y) === 0) ARC.filter = 'all';
+    if (ARC.player) arcLoadPlayer(ARC.player);
+    if (view === 'archive') renderArchive(); else render();
+    toast(y + '년 기록을 모두 지웠습니다');
+  }).catch(function(){
+    toast('기록을 지우지 못했습니다 · 인터넷 연결을 확인해 주세요');
+  });
+}
+
+
+/* ============================================================
    events & boot
    ============================================================ */
 function bindOnce(){
@@ -6243,6 +7115,7 @@ function bindOnce(){
   document.addEventListener('change', function(ev){
     var el = ev.target;
     if (!el || !el.getAttribute) return;
+    if (el.id === 'arcMonthSel'){ ARC.filter = el.value || 'all'; renderArchiveList(); return; }
     if (!canEdit()){ lockToast(); return; }
     var act = el.getAttribute('data-act');
     if (el.id === 'h2hMem'){
@@ -6277,6 +7150,13 @@ function onAct(act, el){
   if (act==='nav'){
     var k = el.getAttribute('data-k');
     if (k==='prep' && qrScoreOnly()) return;   /* QR 점수 전용 모드에서는 준비 화면 없음 */
+    if (k==='archive'){
+      view = 'archive'; ARC.dirty = true;
+      window.scrollTo(0,0);
+      render();
+      arcRefresh();   /* 기록 탭을 눌렀을 때만 연·월 목록을 최근 달부터 불러온다 */
+      return;
+    }
     if (k!=='prep' && !state) return;
     if ((k==='group' || k==='final') && (view==='group' || view==='final') && $('#pager')){ goPane(k); return; }
     view = k;
@@ -6508,6 +7388,22 @@ function onAct(act, el){
   }
   if (act==='start'){ doStart(); return; }
   if (act==='close'){ closeSheet(); return; }
+  if (act==='arctab'){ ARC.tab = (v==='players') ? 'players' : 'comps'; renderArchive(); return; }
+  if (act==='arcpick'){ arcPickPlayer(el.getAttribute('data-v') || ''); return; }
+  if (act==='arccard'){ arcOpenDetail(el.getAttribute('data-m'), el.getAttribute('data-id')); return; }
+  if (act==='arcretry'){ closeSheet(); ARC.dirty = true; ARC.filter = (ARC.filter || 'all'); ARC.loaded = false; ARC.err = ''; renderArchive(); arcRefresh(); return; }
+  if (act==='arcdel-ask'){ arcConfirmDel(el.getAttribute('data-m'), el.getAttribute('data-id')); return; }
+  if (act==='arcdel-yes'){
+    if (!canEdit()){ lockToast(); return; }
+    var adm = el.getAttribute('data-m'), adid = el.getAttribute('data-id');
+    closeSheet(); arcDeleteOne(adm, adid); return;
+  }
+  if (act==='arcydel-ask'){ arcConfirmYearDel(el.getAttribute('data-v')); return; }
+  if (act==='arcydel-yes'){
+    if (!canEdit()){ lockToast(); return; }
+    var ady = el.getAttribute('data-v');
+    closeSheet(); arcDeleteYear(ady); return;
+  }
 
   if (act==='open'){ openScore(id); return; }
   if (act==='inc'){
@@ -6887,6 +7783,7 @@ document.addEventListener('click', function(ev){
 
 document.addEventListener('input', function(ev){
   var el = ev.target;
+  if (el && el.id==='arcQ' && view==='archive'){ ARC.q = el.value; renderArchiveList(); return; }
   if (el && el.id==='q' && view==='prep'){ draft.q = el.value; refreshList(); return; }
   if (el && el.id==='cname'){ draft.name = el.value; saveDraft(); }
 });

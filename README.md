@@ -51,6 +51,13 @@ Firebase(`league_state`)와 섞이지 않고, 그 기기의 `localStorage`(`tech
 | `techminton_league_grades` / `_gender:<id>` | 급수·성별 |
 | `techminton_league_adj` / `_h2h` | 개인 핸디 보정·맞대결 핸디 |
 | `techminton_league_history` | 지난 대회 결과 |
+| `zz_league_archive` | **영구 기록**(`기록` 탭): `index/{YYYY-MM}/{compId}`·`detail/{YYYY-MM}/{compId}`·`players/{YYYY-MM}/{이름}/{compId}`. 대회가 완료되면 자동 저장되고, 기록 탭을 열 때만 REST 로 읽습니다(부팅 실시간 동기화에서는 제외). |
+
+### 🗂️ 기록 탭
+
+상단 아래 탭 막대의 **기록**에서 끝난 대회의 시상대·전원 순위·전체 경기 점수를 다시 봅니다.
+`📅 대회별`(연·월 필터, 카드 눌러 상세)과 `👤 선수별`(이름 검색 → 역대 경기·승/패)이 있습니다.
+`?qr=1` 학생 화면에서도 열람만 가능하고, 삭제(대회 1건·연도 전체)는 운영진 PIN을 넣은 기기에서만 보입니다.
 
 ## 파일
 
@@ -60,7 +67,8 @@ Firebase(`league_state`)와 섞이지 않고, 그 기기의 `localStorage`(`tech
 
 ## ⚠️ 보안 참고
 
-지금 Firebase 규칙은 누구나 읽고 쓸 수 있는 상태이고, 운영진 PIN도 화면 코드에 들어 있어
+2026-12-28 확인 기준 Realtime Database 규칙은 `league_state` 하위만 읽기·쓰기를 허용하고,
+루트와 다른 경로(`league_archive` 등)는 `Permission denied`입니다. 운영진 PIN도 화면 코드에 들어 있어
 **주소를 아는 사람이면 볼 수 있습니다**(관람/편집 잠금은 실수 방지용 장치입니다).
 학생 명단을 지키려면 Firebase 규칙에 인증(익명 로그인 + 허용 목록, 또는 운영진 계정)을 넣고
 PIN 대신 그 인증을 쓰는 것을 권합니다.
