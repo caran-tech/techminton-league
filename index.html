@@ -6588,7 +6588,7 @@ function renderQrEmpty(){
     '<p>운영진이 대회를 시작하면 이 화면에 예선·본선 경기가 나타나고, 여기서 바로 점수를 입력할 수 있습니다.</p></section>';
 }
 function render(){
-  if (boardMode){ renderBoard(); return; }
+  if (boardMode){ renderCourtBoard(); return; }
   if (courtMode){ renderCourt(); return; }
   if (view!=='prep' && view!=='archive' && !state) view = 'prep';
   if (view!=='prep' && view!=='archive' && state && (!state.groups || !state.groups.length)) view = 'prep';
@@ -12981,7 +12981,7 @@ function boardSaveSlots(){
 function boardRenderSoon(){
   if (!boardMode) return;
   if (boardRenderTimer) return;
-  boardRenderTimer = setTimeout(function(){ boardRenderTimer = 0; if (boardMode) renderBoard(); }, 55);
+  boardRenderTimer = setTimeout(function(){ boardRenderTimer = 0; if (boardMode) renderCourtBoard(); }, 55);
 }
 
 /* ---------- 복식 코트 라인 SVG — 카드 전체를 꽉 채운다(실제 비율 무시, preserveAspectRatio=none)
@@ -13347,7 +13347,7 @@ function boardApplyGridOrient(){
   });
   if (changed) boardRenderSoon();
 }
-function renderBoard(){
+function renderCourtBoard(){
   if (!boardMode) return;
   boardEnsureDom();
   var wrap = document.getElementById('boardWrap');
@@ -13435,12 +13435,12 @@ function renderBoard(){
 function boardToggleFlipV(){
   boardFlipV = !boardFlipV;
   boardLsSet(BD_FLIP_V_KEY, boardFlipV ? '1' : '0');
-  renderBoard();
+  renderCourtBoard();
 }
 function boardToggleFlipH(){
   boardFlipH = !boardFlipH;
   boardLsSet(BD_FLIP_H_KEY, boardFlipH ? '1' : '0');
-  renderBoard();
+  renderCourtBoard();
 }
 function boardToggleSound(){
   boardSound = !boardSound;
@@ -13463,19 +13463,19 @@ function boardToggleFs(){
 function boardSetLayoutMode(mode){
   boardLayout = (mode === 'grid') ? 'grid' : 'plan';
   boardLsSet(BD_MODE_KEY, boardLayout);
-  renderBoard();
+  renderCourtBoard();
   boardBuildModalContent();
 }
 function boardSetSlot(key, val){
   if (val == null || val === '' || val === 'auto') delete boardSlots[key];
   else boardSlots[key] = String(val);
   boardSaveSlots();
-  renderBoard();
+  renderCourtBoard();
 }
 function boardResetSlots(){
   boardSlots = {};
   boardSaveSlots();
-  renderBoard();
+  renderCourtBoard();
   boardBuildModalContent();
 }
 function boardBuildModalContent(){
