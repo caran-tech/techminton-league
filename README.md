@@ -32,6 +32,22 @@ Firebase(`league_state`)와 섞이지 않고, 그 기기의 `localStorage`(`tech
 
 점수판은 대회 진행 화면과 별개라서, 대회 화면을 보는 기기와 점수판을 쓰는 기기가 달라도 됩니다.
 
+## 🏟️ 코트 배정 · 대기열 · 코트 폰 (`?court=`)
+
+본부석에서는 **경기만 코트에 잡아 두고**, 학생은 자기 코트 폰에서 점수만 누릅니다.
+
+- 상단 `🏟️ 코트`(또는 코트 바 칩) → **코트 현황**: 코트 추가(`1코트`·`2코트`… 자동 이름, 개수 제한 없음)·이름 변경·삭제,
+  현재 경기와 라이브 점수(`11:9`), 대기열(`다음 1`·`다음 2`, ▲▼ 순서·✕ 빼기·비우기), 같은 선수가 두 코트에 겹치면 `⚠️ 겹침` 경고.
+- 점수 입력 팝업의 `🏟️ 코트 배정` 또는 코트 카드의 `+ 대기열 추가`로 경기를 고릅니다.
+  빈 코트는 바로 배정, 경기 중인 코트는 **대기열 추가** 또는 **지금 교체**.
+- 코트 폰은 PIN 없이 `./?court={코트id}`(또는 `./?court=1`에서 선택, 홈 화면의 `코트 점수판` 아이콘)로 엽니다.
+  코트 화면에는 운영진 탭이 보이지 않고, 그 코트의 다음 경기·점수판만 나옵니다.
+- 점수는 누를 때마다 `techminton_league_live:{compId}:{matchId}`로 실시간 송출되어 본부석·`🪞 거울보기`가 같이 봅니다.
+  `🏁 경기 종료`(목표 점수 도달 시 확인창)를 누르면 대회 기록에 **자동 저장**하고, 대기열의 다음 경기를
+  `시작하기` 화면으로 올립니다. 대기열이 비면 `다음 경기 대기 중`으로 돌아갑니다.
+- 저장(트랜잭션)이 실패하면 자동으로 3번까지 재시도하고, 그래도 안 되면 화면 맨 위에 빨간 `⚠️ 저장 실패` 경고와 `다시 저장` 버튼을 띄웁니다.
+- 본부석 여러 기기가 동시에 써도 `techminton_league_courts`를 트랜잭션으로 얹어 서로 덮어쓰지 않습니다.
+
 ## 홈 화면에 설치 (PWA)
 
 - **아이패드/아이폰(Safari)**: 공유 → 홈 화면에 추가
@@ -51,6 +67,8 @@ Firebase(`league_state`)와 섞이지 않고, 그 기기의 `localStorage`(`tech
 | `techminton_league_grades` / `_gender:<id>` | 급수·성별 |
 | `techminton_league_adj` / `_h2h` | 개인 핸디 보정·맞대결 핸디 |
 | `techminton_league_history` | 지난 대회 결과 |
+| `techminton_league_courts` | 🏟️ 코트 목록·현재 경기·대기열(본부석 여러 기기·코트 폰이 함께 쓰는 트랜잭션 저장) |
+| `techminton_league_live:{compId}:{matchId}` | 경기 연동·코트 폰 점수판 임시 실시간 점수(기록과 분리) |
 | `zz_league_archive` | **영구 기록**(`기록` 탭): `index/{YYYY-MM}/{compId}`·`detail/{YYYY-MM}/{compId}`·`players/{YYYY-MM}/{이름}/{compId}`. **체육관 게임만** 완료되면 자동 저장하고(학교 소속·전원 학교 명단 대회는 저장하지 않음), 기록 탭을 열 때만 REST 로 읽습니다(부팅 실시간 동기화에서는 제외). |
 
 ### 🗂️ 기록 탭
@@ -63,7 +81,7 @@ Firebase(`league_state`)와 섞이지 않고, 그 기기의 `localStorage`(`tech
 ## 파일
 
 - `index.html` — 앱 전체(화면·규칙·Firebase 연결)
-- `manifest.webmanifest`, `icon-192.png`, `icon-512.png` — 홈 화면 설치용
+- `manifest.webmanifest`, `manifest-qr.webmanifest`(`?qr=1`), `manifest-court.webmanifest`(`?court=1`), `icon-192.png`, `icon-512.png` — 홈 화면 설치용
 - `sw.js` — 인터넷이 끊겼을 때 마지막 화면을 보여 주는 서비스 워커
 
 ## ⚠️ 보안 참고

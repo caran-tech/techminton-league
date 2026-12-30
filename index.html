@@ -9,16 +9,17 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>
-/* ?qr=1 점수 입력 모드: 즐겨찾기·홈 화면 추가로 다시 열어도 ?qr=1 이 유지되도록 head 의 매니페스트·제목을 나눠 쓴다(localStorage 저장 없음). */
+/* ?qr=1 점수 입력 모드 · ?court= 코트 점수판 모드: 즐겨찾기·홈 화면 추가로 다시 열어도 그 모드가 유지되도록 head 의 매니페스트·제목을 나눠 쓴다(localStorage 저장 없음). */
 window.__QR_HEAD = /(?:^|[?&])qr=1(?:[?&]|$)/.test(String(location.search || ''));
-document.write('<meta name="apple-mobile-web-app-title" content="' + (window.__QR_HEAD ? '점수 입력' : '리그·대회') + '">');
+window.__COURT_HEAD = /(?:^|[?&])court=[^&]*(?:[?&]|$)/.test(String(location.search || ''));
+document.write('<meta name="apple-mobile-web-app-title" content="' + (window.__COURT_HEAD ? '코트 점수판' : (window.__QR_HEAD ? '점수 입력' : '리그·대회')) + '">');
 </script>
 <meta name="description" content="태전테크민턴 리그·대회 운영 — 예선 조 편성, 본선 대진표, 점수 기록">
-<script>document.write('<link rel="manifest" href="' + (window.__QR_HEAD ? 'manifest-qr.webmanifest?v=20261224' : 'manifest.webmanifest?v=20261218') + '">');</script>
+<script>document.write('<link rel="manifest" href="' + (window.__COURT_HEAD ? 'manifest-court.webmanifest?v=20261230' : (window.__QR_HEAD ? 'manifest-qr.webmanifest?v=20261224' : 'manifest.webmanifest?v=20261218')) + '">');</script>
 <link rel="icon" href="favicon.svg?v=20261218" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png?v=20261218" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261218">
-<script>document.write('<title>' + (window.__QR_HEAD ? '테크민턴 점수 입력' : '테크민턴 리그·대회') + '</title>');</script>
+<script>document.write('<title>' + (window.__COURT_HEAD ? '테크민턴 코트 점수판' : (window.__QR_HEAD ? '테크민턴 점수 입력' : '테크민턴 리그·대회')) + '</title>');</script>
 <style>
 :root{
   --bg:#f1efe8; --surface:#fffefb; --surface-2:#f7f5ee; --surface-3:#efeee5;
@@ -1325,6 +1326,116 @@ body.qrscore #scr-prep{padding-bottom:110px}
 .arc-ds b.w{color:var(--court-ink)}
 .arc-ds i{font-style:normal;color:var(--ink3);font-size:14px}
 @media (max-width:400px){.arc-ttl{font-size:18px}.arc-seg button{padding:0 12px;font-size:15.5px}.arc-mrow .rl{max-width:78px}}
+
+/* =====================================================================
+   🏟️ 코트 배정 · 대기열 · 코트 폰 점수판 (2026-12-30)
+   ===================================================================== */
+#saveerr{position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 8px);z-index:200;display:flex;align-items:center;gap:8px;
+  padding:10px 12px;border-radius:14px;background:var(--red);color:#fff;font-size:15px;font-weight:800;line-height:1.3;
+  box-shadow:0 10px 26px -8px rgba(0,0,0,.45)}
+#saveerr[hidden]{display:none}
+#saveerr .se-msg{flex:1;min-width:0}
+#saveerr .se-btn{flex:none;height:36px;padding:0 12px;border-radius:10px;background:#fff;color:var(--red);font-weight:900;font-size:14.5px}
+#saveerr .se-x{flex:none;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.22);font-weight:900}
+
+.ct-bar{display:none;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:0 18px 7px;max-width:1600px;margin:0 auto;scrollbar-width:none}
+.ct-bar.on{display:flex}
+.ct-bar::-webkit-scrollbar{display:none}
+.ct-bchip{flex:none;display:inline-flex;align-items:center;gap:5px;height:31px;padding:0 10px;border-radius:9px;
+  background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);color:#eafff6;font-size:14px;font-weight:800;white-space:nowrap}
+.ct-bchip b{font-family:"Barlow Condensed",Pretendard,sans-serif;font-size:16px;letter-spacing:.01em;color:#fff}
+.ct-bchip.live{background:#fff;color:#0b5640}
+.ct-bchip.live b{color:#0b5640}
+.ct-bchip .ct-dot{width:7px;height:7px;border-radius:50%;background:#ffd05a;flex:none}
+.ct-bchip.live .ct-dot{background:#e51f31}
+.ct-bchip.warn{box-shadow:inset 0 0 0 1.5px #ffd05a}
+body.court-on .top, body.court-on #tabbar, body.court-on #main, body.court-on #compBar{display:none !important}
+body.court-on{padding-bottom:0 !important;overflow:hidden}
+body.court-on .sheet-wrap{z-index:150}
+body.qrscore #btnCourt .sbt{display:none}
+@media (max-width:640px){#btnCourt .sbt, #btnSb .sbt{display:none}}
+@media (max-width:400px){.top-in{gap:4px;padding-left:5px;padding-right:5px}.top-act{gap:3px}.ibtn{font-size:12.5px;padding:0 4px}}
+
+/* HQ 코트 현황 패널 (시트 안) */
+#courtPanelBody{padding-bottom:6px}
+.ct-conf{margin:0 0 10px;padding:9px 11px;border-radius:11px;background:var(--gold-soft);color:var(--gold);font-size:14px;font-weight:800;line-height:1.35}
+.ct-card{border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow);padding:11px 11px 10px;margin-bottom:10px}
+.ct-card.now{border-color:var(--court);box-shadow:0 0 0 1px var(--court), var(--shadow)}
+.ct-card.warn{border-color:var(--gold);box-shadow:0 0 0 1.5px var(--gold), var(--shadow)}
+.ct-chead{display:flex;align-items:center;gap:7px;min-width:0}
+.ct-cname{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-size:19px;font-weight:900;letter-spacing:-.01em;text-align:left}
+.ct-cname .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ct-cname .pen{font-size:13px;font-weight:800;color:var(--ink3);flex:none}
+.ct-pill{flex:none;font-size:12.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--surface-3);color:var(--ink2);white-space:nowrap}
+.ct-pill.go{background:var(--court-soft);color:var(--court-ink)}
+.ct-pill.next{background:var(--blue-soft);color:var(--blue)}
+.ct-pill.warn{background:var(--gold-soft);color:var(--gold)}
+.ct-cdel{flex:none;width:34px;height:34px;border-radius:10px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line);display:grid;place-items:center;font-size:15px;color:var(--red)}
+.ct-now{margin-top:8px;padding:9px 10px;border-radius:11px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line)}
+.ct-now.empty{background:transparent;box-shadow:none;padding:4px 2px;color:var(--ink3);font-size:14.5px;font-weight:700}
+.ct-k{font-size:12.5px;font-weight:800;color:var(--ink3);letter-spacing:.02em;margin-bottom:2px}
+.ct-vs{display:flex;align-items:center;gap:8px;min-width:0}
+.ct-nms{flex:1;min-width:0;font-size:16px;font-weight:800;line-height:1.3;overflow-wrap:anywhere}
+.ct-sc{flex:none;font-family:"Fredoka","JetBrains Mono",monospace;font-size:23px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--court-ink);white-space:nowrap}
+.ct-sc.start{font-size:14px;font-weight:800;color:var(--ink3);font-family:"JetBrains Mono",monospace}
+.ct-subl{font-size:13px;font-weight:700;color:var(--ink2);margin-top:1px}
+.ct-warnl{font-size:13px;font-weight:800;color:var(--gold);margin-top:4px}
+.ct-btns{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+.ct-b{height:36px;padding:0 10px;border-radius:9px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line2);font-size:14.5px;font-weight:800;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap}
+.ct-b:active{background:var(--court-soft)}
+.ct-b.pri{background:var(--court);color:#fff;box-shadow:none}
+.ct-b.danger{color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.ct-b.sm{height:32px;padding:0 8px;font-size:13.5px}
+.ct-queue{margin-top:8px;display:flex;flex-direction:column;gap:5px}
+.ct-q{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:10px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line);min-width:0}
+.ct-q .qn{flex:none;font-size:12px;font-weight:900;color:var(--blue);font-family:"Barlow Condensed",Pretendard,sans-serif;letter-spacing:.03em}
+.ct-q .qt{flex:1;min-width:0;font-size:14.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.ct-q.done .qt{color:var(--ink3);text-decoration:line-through}
+.ct-q .qb{flex:none;width:32px;height:32px;border-radius:8px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line2);display:grid;place-items:center;font-size:13.5px;font-weight:800;color:var(--ink2)}
+.ct-add{width:100%;height:46px;border-radius:12px;background:var(--court-soft);color:var(--court-ink);box-shadow:inset 0 0 0 1.5px var(--court);font-size:16px;font-weight:900}
+.ct-empty{text-align:center;padding:26px 10px;color:var(--ink2);font-weight:700;font-size:15.5px;line-height:1.5}
+.ct-picklist{display:grid;gap:8px;margin-top:10px}
+.ct-pick{display:flex;align-items:center;gap:8px;width:100%;padding:12px 12px;border-radius:13px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line2);text-align:left;min-width:0}
+.ct-pick:active{background:var(--court-soft)}
+.ct-pick .pnm{font-size:18px;font-weight:900;flex:none}
+.ct-pick .pst{flex:1;min-width:0;font-size:14px;font-weight:700;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ct-pick .pgo{flex:none;font-size:13.5px;font-weight:900;color:var(--court-ink)}
+.ct-asnrow{display:flex;gap:6px;align-items:stretch;margin-bottom:8px;padding:9px 10px;border-radius:12px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line)}
+.ct-asnrow .col{flex:1;min-width:0}
+.ct-asnrow .nm{font-size:16.5px;font-weight:900;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.ct-asnrow .sub{font-size:13px;font-weight:700;color:var(--ink2);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ct-asnrow .acts{display:flex;flex-direction:column;gap:5px;flex:none;justify-content:center}
+.ct-asnrow .acts .ct-b{height:38px}
+.ct-nowarn{margin-bottom:8px;padding:8px 10px;border-radius:11px;background:var(--gold-soft);color:var(--gold);font-size:13.5px;font-weight:800}
+.ct-copy{margin-top:8px;padding:10px;border-radius:11px;background:var(--surface-2);font-size:14px;font-weight:700;word-break:break-all}
+.ct-copy input{width:100%;height:40px;border-radius:9px;border:1px solid var(--line2);background:var(--surface);padding:0 9px;font-size:15px;font-weight:700;color:var(--ink);margin-top:6px}
+
+/* 코트 폰 화면 (?court=) — fsbWrap(110) 아래, 일반 화면 위 */
+#courtWrap{position:fixed;inset:0;z-index:105;display:none;flex-direction:column;
+  background:var(--bg);color:var(--ink);overflow:auto;overscroll-behavior:contain;
+  padding:calc(12px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom));}
+body.court-on #courtWrap{display:flex}
+.cw-in{flex:1 1 auto;width:100%;max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:10px;min-height:0}
+.cw-top{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.cw-title{flex:1;min-width:0;font-size:clamp(19px,4.6vw,26px);font-weight:900;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cw-ico{flex:none;height:40px;min-width:40px;padding:0 11px;border-radius:12px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line2);font-size:16px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+.cw-body{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:12px 2px 18px}
+.cw-emoji{font-size:clamp(40px,12vw,72px);line-height:1}
+.cw-big{font-size:clamp(22px,6vw,36px);font-weight:900;letter-spacing:-.025em;line-height:1.22;word-break:keep-all;overflow-wrap:anywhere}
+.cw-sub{font-size:clamp(15px,3.8vw,20px);font-weight:800;color:var(--ink2);line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}
+.cw-subl{font-size:clamp(13.5px,3.2vw,16px);font-weight:700;color:var(--ink3);line-height:1.4}
+.cw-vs{margin:4px 0;display:flex;flex-direction:column;gap:4px;width:100%;max-width:560px}
+.cw-team{padding:10px 12px;border-radius:14px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);font-size:clamp(20px,5.4vw,30px);font-weight:900;letter-spacing:-.02em;line-height:1.25;overflow-wrap:anywhere}
+.cw-team.a{border-left:6px solid #fa4a52}
+.cw-team.b{border-right:6px solid #3397ff;text-align:right}
+.cw-mid{font-size:clamp(14px,3.4vw,18px);font-weight:900;color:var(--ink3)}
+.cw-go{width:100%;max-width:560px;height:clamp(58px,12vh,84px);border-radius:20px;background:var(--court);color:#fff;
+  font-size:clamp(21px,5.6vw,30px);font-weight:900;letter-spacing:-.01em;box-shadow:0 10px 24px -12px rgba(15,112,80,.8);display:flex;align-items:center;justify-content:center}
+.cw-go:active{transform:scale(.99)}
+.cw-pick{display:grid;gap:10px;width:100%;max-width:420px}
+.cw-pick .ct-pick{padding:16px 14px}
+.cw-pick .pnm{font-size:22px}
+@media (prefers-color-scheme:dark){ .cw-go{color:#04170f} }
 </style>
 </head>
 <body>
@@ -1347,11 +1458,13 @@ body.qrscore #scr-prep{padding-bottom:110px}
       <button class="ibtn" id="btnHelp" data-act="help" aria-label="사용법">? 사용법</button>
       <button class="ibtn" id="btnRule" data-act="rule" aria-label="진행 규칙">규칙</button>
       <button class="ibtn" id="btnRoster" data-act="roster">명단</button>
+      <button class="ibtn" id="btnCourt" data-act="ct-open" aria-label="코트 현황·코트 모드" title="코트 현황 · 코트 모드">🏟️<span class="sbt"> 코트</span></button>
       <button class="ibtn" id="btnSb" onclick="fsbOpen()" aria-label="독립 점수판 열기" title="대회와 상관없이 쓰는 점수판">📺<span class="sbt"> 점수판</span></button>
       <button class="ibtn" id="btnAdmin" data-act="admin" aria-label="운영진 모드" aria-pressed="false">🔒 운영진</button>
     </div>
   </div>
   <div class="top-comps" id="compBar"></div>
+  <div class="ct-bar" id="courtBar"></div>
 </header>
 <main id="main">
   <section id="scr-prep" class="screen"></section>
@@ -1362,12 +1475,14 @@ body.qrscore #scr-prep{padding-bottom:110px}
 <nav id="tabbar" class="tabbar" aria-label="화면 이동"></nav>
 <div id="modal"></div>
 <div id="netbar" hidden>연결이 끊겼습니다 · 다시 연결하는 중…</div>
+<div id="saveerr" hidden></div>
 <div id="toast" class="toast" hidden></div>
 <!-- 📺 독립 점수판 (대회 데이터와 연결 없음) -->
 <div id="fsbWrap" aria-hidden="true">
   <div class="fsb-in" id="fsbIn"></div>
   <div class="fsb-sheet" id="fsbSheet" hidden><div class="fsb-sheet-in" role="dialog" aria-modal="true" aria-label="점수판 팝업"></div></div>
 </div>
+<div id="courtWrap" aria-hidden="true"></div>
 
 <div id="loading"><div class="spin"></div><div>대회 자료를 불러오는 중…</div></div>
 <!-- Firebase Realtime Database (compat SDK) -->
@@ -1406,7 +1521,8 @@ var K = {
   h2h:'techminton_league_h2h',
   sess:'techminton_league_session',
   baseRoster:'techminton_league_base_roster',
-  schoolBase:'techminton_league_schools_base'
+  schoolBase:'techminton_league_schools_base',
+  courts:'techminton_league_courts'   /* 🏟️ 코트 배정·대기열 — 본부석 여러 기기·코트 폰이 함께 쓴다 */
 };
 
 /* ============================================================
@@ -1427,13 +1543,31 @@ try{
     try{ sessionStorage.setItem(QR_KEY, '1'); }catch(e){}
   } else if (sessionStorage.getItem(QR_KEY) === '1') qrMode = true;
 }catch(e){}
+/* 코트 폰 모드 — ./?court={id} 또는 ./?court=1 로 들어온다. PIN 없이 그 코트의 점수판만 쓴다. */
+var COURT_KEY = 'techminton_court_v1';
+var courtMode = false, courtPickId = '';
+try{
+  var _cm = /(?:^|[?&])court=([^&]*)(?:[?&]|$)/.exec(String(location.search || ''));
+  if (_cm){
+    courtMode = true;
+    isAdmin = false;   /* ?court= 이면 저장된 운영진 로그인과 상관없이 코트 폰 화면으로 강제 시작 */
+    try{ sessionStorage.removeItem(QR_KEY); }catch(e){}
+    courtPickId = '';
+    try{ courtPickId = decodeURIComponent(_cm[1] || ''); }catch(e){ courtPickId = _cm[1] || ''; }
+    if (courtPickId && courtPickId !== '1'){ try{ localStorage.setItem(COURT_KEY, courtPickId); }catch(e){} }
+    else { courtPickId = ''; try{ courtPickId = localStorage.getItem(COURT_KEY) || ''; }catch(e){ courtPickId = ''; } }
+  }
+}catch(e){}
 function qrScoreOnly(){ return qrMode && !isAdmin; }
+function courtScoreOnly(){ return courtMode && !isAdmin; }
 function canEdit(){ return isAdmin && !fbOff; }
-function canScore(){ return !fbOff && (isAdmin || qrMode); }   /* 점수 입력 권한 — 운영진 또는 QR 점수 모드 */
+function canScore(){ return !fbOff && (isAdmin || qrMode || courtMode); }   /* 점수 입력 권한 — 운영진·QR 점수·코트 폰 모드 */
 function lockToast(){
-  toast(qrScoreOnly()
-    ? '📱 QR 점수 입력 모드입니다 · 점수 입력과 점수판만 쓸 수 있어요'
-    : '🔒 관람 모드입니다 · 위쪽 [🔒 운영진]을 눌러 PIN을 넣으면 입력할 수 있습니다');
+  toast(courtMode
+    ? '🏟️ 코트 모드입니다 · 운영진 PIN을 넣으면 전체 화면으로 돌아갑니다'
+    : (qrScoreOnly()
+      ? '📱 QR 점수 입력 모드입니다 · 점수 입력과 점수판만 쓸 수 있어요'
+      : '🔒 관람 모드입니다 · 위쪽 [🔒 운영진]을 눌러 PIN을 넣으면 입력할 수 있습니다'));
 }
 function renderAdminBtn(){
   var b = document.getElementById('btnAdmin');
@@ -1538,10 +1672,10 @@ function lsGet(k,d){
   return d;
 }
 function qrKeyAllowed(k){
-  if (!qrScoreOnly()) return true;
+  if (!qrScoreOnly() && !courtScoreOnly()) return true;
   k = String(k);
-  /* QR 점수 모드에서는 오늘 대회(점수·완료 수)만 — 명단·급수·맞대결·설정·기록·삭제는 절대 쓰지 않는다 */
-  return k === K.comps || k.indexOf(K.comp) === 0 || k.indexOf(K.live) === 0;
+  /* QR 점수·코트 폰 모드에서는 오늘 대회(점수·완료 수)와 코트 배정만 — 명단·급수·맞대결·설정·기록·삭제는 절대 쓰지 않는다 */
+  return k === K.comps || k === K.courts || k.indexOf(K.comp) === 0 || k.indexOf(K.live) === 0;
 }
 function lsSet(k,v){
   if (k === K.sheet) return;
@@ -1593,7 +1727,9 @@ function fbConnect(){
       var first = !fbReady;
       var next = snap.val() || {};
       /* 경기 연동 점수판의 임시 실시간 키(techminton_league_live:*)는 대회 화면 상태와 무관 — 본 화면 갱신을 부르지 않는다 */
-      var changed = fbChangedKeys(next).filter(function(k){ return k.indexOf(K.live) !== 0; });
+      var chAll = fbChangedKeys(next);
+      var changed = chAll.filter(function(k){ return k.indexOf(K.live) !== 0; });
+      var liveChanged = chAll.filter(function(k){ return k.indexOf(K.live) === 0; });
       FBDATA = next;
       fbReady = true;
       if (fbOff){ fbOff = false; renderAdminBtn(); var nb = document.getElementById('netbar'); if (nb && fbEverOn) nb.hidden = true; }
@@ -1609,6 +1745,7 @@ function fbConnect(){
       }catch(e){}
       if (first){ boot(); return; }
       if (changed.length) fbRemoteUpdate(changed);
+      if (liveChanged.length){ try{ courtOnLiveChanged(liveChanged); }catch(e){} }
     }, function(err){
       if (!settled){ settled = true; clearTimeout(timer); }
       fbFail(err && (err.code || err.message) || 'error');
@@ -2155,9 +2292,15 @@ function qrCompOpAllowed(path){
   if (/^bracket\/rounds\/\d+\/matches\/\d+\/(sa|sb|done|hA|hB|a|b|rankA|rankB|tgt)$/.test(p)) return true;
   return false;
 }
-function saveCompState(s){
-  if (!s || !s.id) return;
-  if (!canScore()) return;
+var SAVE_RETRY_DELAYS = [400, 900, 1800];
+/* 2026-12-30: 트랜잭션 실패·중단을 조용히 버리지 않는다.
+   짧은 간격으로 3번까지 자동 재시도하고, 그래도 안 되면 화면 맨 위에 빨간 경고(#saveerr)와 토스트를 띄운다.
+   · 대회가 삭제(cur == null)됐거나 creating 중 이미 같은 대회가 생긴 경우는 의도적 중단 — 되살리지 않는다(재시도 안 함).
+   · opts.retryFn 이 있으면 경고의 [다시 저장] 버튼이 그 함수를 부른다(코트 폰 경기 종료 흐름). */
+function saveCompState(s, opts){
+  opts = opts || {};
+  if (!s || !s.id) return Promise.resolve({ok:false, reason:'invalid'});
+  if (!canScore()) return Promise.resolve({ok:false, reason:'denied'});
   s.updatedAt = new Date().toISOString();
   s.day = todayKST();   /* 이 대회를 마지막으로 저장한 날(KST, YYYY-MM-DD) — 앱을 다음 날 열면 지난 대회는 자동 정리된다 */
   var id = s.id, key = K.comp + id;
@@ -2165,9 +2308,9 @@ function saveCompState(s){
   var creating = !compPlainObj(base);
   var snapNow = fbDeepClone(s);
   var ops = creating ? [] : compDiff(base, snapNow, '', []);
-  if (qrScoreOnly()) ops = ops.filter(function(op){ return qrCompOpAllowed(op[0]); });
-  if (!creating && !ops.length && !qrScoreOnly()) return;
-  if (qrScoreOnly() && !ops.length) return;
+  var scoreOnly = qrScoreOnly() || courtScoreOnly();
+  if (scoreOnly) ops = ops.filter(function(op){ return qrCompOpAllowed(op[0]); });
+  if (!creating && !ops.length) return Promise.resolve({ok:true, skipped:true});
   try { arcQueueArchive(s); } catch(e){}   /* 대회가 완료돼 있으면 영구 기록(zz_league_archive)에 upsert (다음 틱, 최종 결과로 한 번) */
   var rev = (_compRev[id] = (_compRev[id] || 0) + 1);
   FBDATA[key] = s;
@@ -2189,27 +2332,82 @@ function saveCompState(s){
     upsertCompEntry(compEntry(val));
   };
   var ref = fbDb && fbDb.child(key);
-  if (ref && typeof ref.transaction === 'function'){
+  if (!ref || typeof ref.transaction !== 'function'){
+    /* 트랜잭션을 지원하지 않는 환경 폴백: 최신 스냅숏에 변경분을 얹어 저장 */
+    var next0 = creating ? fbDeepClone(s) : applyOps(FBDATA[key] && !creating ? _compBase[id] : base);
+    fbWrite(key, next0);
+    upsertCompEntry(compEntry(next0));
+    return Promise.resolve({ok:true, fallback:true});
+  }
+  var resolveP = function(){};
+  var promise = new Promise(function(res){ resolveP = res; });
+  var attemptN = 0, abortCode = '', settled = false;
+  function runAttempt(){
+    attemptN++;
+    abortCode = ''; settled = false;
+    fbWrites++; fbWriteAt = Date.now();
+    var release = function(){ fbWriteDone(); };
+    var handle = function(err, committed, snap){
+      if (settled) return; settled = true;
+      release();
+      if (!err && committed){
+        var val = (snap && typeof snap.val === 'function') ? snap.val() : committed;
+        afterCommit(val);
+        clearSaveError();
+        resolveP({ok:true, val:val});
+        return;
+      }
+      var intentional = (abortCode === 'deleted' || abortCode === 'exists');
+      var noRetry = intentional || (err && err.code === 'PERMISSION_DENIED');
+      if (!noRetry && attemptN <= SAVE_RETRY_DELAYS.length){
+        setTimeout(runAttempt, SAVE_RETRY_DELAYS[attemptN - 1]);
+        return;
+      }
+      if (abortCode === 'exists'){ resolveP({ok:true, skipped:true}); return; }
+      var reason = abortCode || (err && (err.code || err.message)) || 'not_committed';
+      showSaveError(key, reason, noRetry ? null : (opts.retryFn || function(){ attemptN = 0; runAttempt(); }));
+      resolveP({ok:false, reason:reason});
+    };
     try{
       ref.transaction(function(cur){
         if (creating){
-          if (cur && typeof cur === 'object' && Object.keys(cur).length) return undefined;   /* 이미 생긴 대회는 덮지 않는다 */
+          if (cur && typeof cur === 'object' && Object.keys(cur).length){ abortCode = 'exists'; return undefined; }   /* 이미 생긴 대회는 덮지 않는다 */
+          abortCode = '';
           return fbDeepClone(s);
         }
-        if (cur == null || typeof cur !== 'object') return undefined;   /* 지워진 대회는 되살리지 않는다 */
+        if (cur == null || typeof cur !== 'object'){ abortCode = 'deleted'; return undefined; }   /* 지워진 대회는 되살리지 않는다 */
+        abortCode = '';
         return applyOps(cur);
-      }, function(err, committed, snap){
-        if (err || !committed) return;
-        var val = (snap && typeof snap.val === 'function') ? snap.val() : committed;
-        afterCommit(val);
-      });
-      return;
-    }catch(e){}
+      }, handle);
+    }catch(e){ handle(e); }
   }
-  /* 트랜잭션을 지원하지 않는 환경 폴백: 최신 스냅숏에 변경분을 얹어 저장 */
-  var next0 = creating ? fbDeepClone(s) : applyOps(FBDATA[key] && !creating ? _compBase[id] : base);
-  fbWrite(key, next0);
-  upsertCompEntry(compEntry(next0));
+  runAttempt();
+  return promise;
+}
+function showSaveError(key, reason, retryFn){
+  var el = document.getElementById('saveerr');
+  var deleted = (reason === 'deleted');
+  var msg = deleted ? '⚠️ 대회가 삭제되어 저장하지 못했습니다'
+          : (reason === 'PERMISSION_DENIED' ? '⚠️ 권한이 없어 저장하지 못했습니다'
+          : '⚠️ 저장 실패 — 네트워크를 확인하고 다시 저장해 주세요');
+  if (el){
+    el.hidden = false;
+    el.innerHTML = '<span class="se-msg">' + msg + '</span>' +
+      (retryFn ? '<button type="button" class="se-btn" id="saveErrRetry">다시 저장</button>' : '') +
+      '<button type="button" class="se-x" id="saveErrClose" aria-label="닫기">✕</button>';
+    var rb = document.getElementById('saveErrRetry');
+    if (rb) rb.onclick = function(){ rb.disabled = true; rb.textContent = '저장 중…'; try{ retryFn(); }catch(e){} };
+    var xb = document.getElementById('saveErrClose');
+    if (xb) xb.onclick = function(){ el.hidden = true; el.innerHTML = ''; };
+  }
+  toast(msg);
+}
+function clearSaveError(){
+  var el = document.getElementById('saveerr');
+  if (el && !el.hidden){
+    el.hidden = true; el.innerHTML = '';
+    toast('저장했습니다');
+  }
 }
 function compEntry(s){
   if (!s || !s.id) return null;
@@ -2245,6 +2443,7 @@ function removeCompId(id){
   lsDel(K.comp+id);
   clearCompBase(id);
   removeLiveOfComp(id);   /* 이 대회의 경기 연동 점수판 임시 키(techminton_league_live:{id}:*)도 함께 정리 */
+  try{ var _st = {}; _st[id] = 1; courtsPruneStale(_st); }catch(e){}   /* 이 대회를 가리키는 코트 배정·대기열도 정리 */
 }
 function migrateLegacy(){
   var ix = compsIndex();
@@ -2265,7 +2464,7 @@ function migrateLegacy(){
 
 /* ---------- state (현재 대회) ---------- */
 var state = null;
-function saveActive(){ if (!state) return; saveCompState(state); }   /* 목록 완료 수(upsertCompEntry)는 saveCompState 커밋 뒤 최신 대회 값으로 갱신된다 */
+function saveActive(opts){ if (!state) return; return saveCompState(state, opts); }   /* 목록 완료 수(upsertCompEntry)는 saveCompState 커밋 뒤 최신 대회 값으로 갱신된다 */
 function defaultCompName(){
   if (draft.affil && draft.affil!=='체육관') return draft.affil + (draft.schoolClass && draft.schoolClass!=='전체' ? ' '+draft.schoolClass : '');
   if (draft.sexFilter==='남자') return '남자부';
@@ -3661,6 +3860,7 @@ function cleanupOldLeagueData(){
     else delete FBDATA[K.comp + id];
     removeLiveOfComp(id);
   });
+  if (ids.length){ try{ courtsPruneStale(stale); }catch(e){} }   /* 지난 대회를 가리키는 코트 배정·대기열도 정리(zz_league_archive 는 건드리지 않는다) */
   var h = lsGet(K.history, null);
   if (Array.isArray(h)){
     var keepH = h.filter(function(r){ var d = histDayOf(r); return !d || d >= today; });
@@ -3842,6 +4042,7 @@ function renderQrEmpty(){
     '<p>운영진이 대회를 시작하면 이 화면에 예선·본선 경기가 나타나고, 여기서 바로 점수를 입력할 수 있습니다.</p></section>';
 }
 function render(){
+  if (courtMode){ renderCourt(); return; }
   if (view!=='prep' && view!=='archive' && !state) view = 'prep';
   if (view!=='prep' && view!=='archive' && state && (!state.groups || !state.groups.length)) view = 'prep';
   if (view!=='archive') ARC.shown = false;
@@ -3863,6 +4064,9 @@ function render(){
     if (!ARC.shown || ARC.dirty){ ARC.shown = true; ARC.dirty = false; renderArchive(); }
   }
   renderTabbar();
+  renderCourtBar();
+  courtPanelRefresh();
+  try{ courtsReconcile(); }catch(e){}
   sessionSave();
 }
 
@@ -6102,7 +6306,14 @@ function saveScoreNow(){
     h2hSet(h2hKeyOf(m.a, m.b), {a:(m.adjA||0), b:(m.adjB||0)});
     memMsg = ' · 이 둘의 맞대결 핸디로 기억';
   }
-  afterScoreChange(); closeSheet(); toast('저장했습니다' + memMsg);
+  /* 2026-12-30: 저장 완료 토스트는 서버 커밋 뒤에 띄운다(실패하면 #saveerr 경고 + 자동 재시도).
+     afterScoreChange() → closeSheet() 순서는 그대로(5f56ee3). */
+  var pr = afterScoreChange();
+  closeSheet();
+  Promise.resolve(pr).then(function(r){
+    if (r && r.ok === false) return;
+    toast('저장했습니다' + memMsg);
+  });
   return true;
 }
 
@@ -6185,7 +6396,16 @@ function renderScoreSheet(){
         ? '<p class="note">끝난 경기는 핸디를 바꿀 수 없습니다. 점수만 고칠 수 있어요.</p>'
         : adjRow('a', shortLabel(nmA,m.a,'A'), hcpA, m.adjA||0) + adjRow('b', shortLabel(nmB,m.b,'B'), hcpB, m.adjB||0) + memRow(m))+
     '</div>'+
-    '<button class="btn wide" data-act="sb-linked" style="margin-top:10px">📺 점수판으로 기록</button>'+
+    (canEdit()
+      ? '<div class="hrow" style="gap:8px;margin-top:10px">' +
+          '<button class="btn" data-act="sb-linked" style="flex:1;min-width:0;padding:0 6px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">📺 점수판으로 기록</button>' +
+          (function(){
+            var w = state ? courtWhereIs(state.id, scoreCtx.id) : null;
+            var lbl = w ? ('🏟️ ' + w.name + (w.place === 'queue' ? (' · 대기' + (w.idx + 1)) : (w.started ? ' · 경기 중' : ' · 다음'))) : '🏟️ 코트 배정';
+            return '<button class="btn" data-act="ct-assign" data-id="'+esc(scoreCtx.id)+'" style="flex:1;min-width:0;padding:0 6px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(lbl)+'</button>';
+          })() +
+        '</div>'
+      : '<button class="btn wide" data-act="sb-linked" style="margin-top:10px">📺 점수판으로 기록</button>')+
     '<p class="note" style="margin:5px 2px 0">점수판에서 점수를 누른 뒤 <b>점수 반영</b>을 누르면 이 경기에 바로 저장됩니다.</p>'+
     '</div>'+
     '<div class="sh-act">'+
@@ -6251,18 +6471,23 @@ function syncBracketWithGroups(){
   refreshBracket(fresh);
   if (bracketSig(fresh) !== bracketSig(br)) state.bracket = fresh;
 }
-function afterScoreChange(){
+function afterScoreChange(opts){
   var wasFin = !!(state && state.finished);
-  saveActive();
+  var p1 = saveActive(opts);
   syncBracketWithGroups();
   refreshBracket();
   maybeFinish();
   /* 스위스는 마지막 라운드 점수가 들어오면 바로 시상대·최종 순위 화면으로 넘어간다 */
-  if (state && state.swiss && !state.bracket && !wasFin && state.finished){
+  if (!courtMode && state && state.swiss && !state.bracket && !wasFin && state.finished){
     view = 'result'; ui.swRound = state.swiss.cur; window.scrollTo(0,0);
   }
-  saveActive();
+  var p2 = saveActive(opts);
   render();
+  return Promise.all([Promise.resolve(p1), Promise.resolve(p2)]).then(function(arr){
+    var bad = null;
+    arr.forEach(function(r){ if (r && r.ok === false && !bad) bad = r; });
+    return bad || (arr[arr.length-1] || {ok:true});
+  });
 }
 
 function maybeFinish(){
@@ -7787,6 +8012,11 @@ document.addEventListener('click', function(ev){
   }
   if (t.tagName==='SELECT') return;
   var act = t.getAttribute('data-act');
+  if (COURT_ACTS[act]){
+    ev.preventDefault();
+    if (courtActAllowed(act)){ COURT_ACTS[act](t); } else lockToast();
+    return;
+  }
   if (EXTRA[act]){ ev.preventDefault(); if (!canEdit()){ lockToast(); return; } EXTRA[act](t); return; }
   ev.preventDefault();
   onAct(act, t);
@@ -7852,6 +8082,1109 @@ fbConnect();
 if ('serviceWorker' in navigator && location.protocol === 'https:'){
   navigator.serviceWorker.register('sw.js').catch(function(){});
 }
+
+
+/* ============================================================
+   🏟️ 코트 배정 · 대기열 · 코트 폰 점수판 (2026-12-30)
+   · league_state/techminton_league_courts — 코트 목록·현재 경기·대기열.
+     모든 변경은 transaction() 으로 최신 값에 얹는다(본부석 여러 대 동시 조작).
+   · 코트 폰(./?court={id})은 PIN 없이 그 코트의 현재 경기만 점수판으로 보여 준다.
+     점수 입력은 즉시 techminton_league_live:{compId}:{matchId} 로 송출(본부석·거울보기 공유),
+     🏁 경기 종료 때 saveCompState() 안전 저장 흐름으로 기록에 자동 저장하고 다음 대기 경기를 올린다.
+   ============================================================ */
+var COURT_ACTIVE_KEY = '';
+var courtBusy = false, courtBusyKey = '';
+var courtAssignCtx = null, courtConfirmCtx = null;
+var _courtReconciling = {}, courtLiveTimer = 0;
+
+function courtUrl(id){
+  try{ return new URL('?court=' + encodeURIComponent(id), location.href).href; }catch(e){ return '?court=' + encodeURIComponent(id); }
+}
+function courtSelId(){
+  if (courtPickId) return courtPickId;
+  try{ return localStorage.getItem(COURT_KEY) || ''; }catch(e){ return ''; }
+}
+function courtNormalize(raw){
+  var d = (raw && typeof raw === 'object') ? raw : {};
+  if (!d.courts || typeof d.courts !== 'object') d.courts = {};
+  d.v = d.v || 1;
+  Object.keys(d.courts).forEach(function(cid){
+    var c = d.courts[cid];
+    if (!c || typeof c !== 'object'){ delete d.courts[cid]; return; }
+    if (!c.id) c.id = cid;
+    if (!c.name) c.name = '코트';
+    if (!Array.isArray(c.queue)) c.queue = [];
+    c.queue = c.queue.filter(function(it){ return it && it.compId && it.matchId; });
+    if (c.current && (!c.current.compId || !c.current.matchId)) c.current = null;
+    if (!c.createdAt) c.createdAt = 0;
+  });
+  return d;
+}
+function courtsData(){
+  var raw = hasOwn(FBDATA, K.courts) ? FBDATA[K.courts] : null;
+  return courtNormalize(fbDeepClone(raw) || {});
+}
+function courtNameNum(c){
+  var m = /^(\d+)\s*코트/.exec(String((c && c.name) || '').trim());
+  return m ? parseInt(m[1], 10) : 100000;
+}
+function courtSortedIds(d){
+  return Object.keys((d && d.courts) || {}).sort(function(a, b){
+    var ca = d.courts[a] || {}, cb = d.courts[b] || {};
+    var na = courtNameNum(ca), nb = courtNameNum(cb);
+    if (na !== nb) return na - nb;
+    return (ca.createdAt || 0) - (cb.createdAt || 0) || String(a).localeCompare(String(b));
+  });
+}
+function courtNextDefaultName(d){
+  var used = {}, n = 1;
+  Object.keys((d && d.courts) || {}).forEach(function(id){
+    var nm = String((d.courts[id] || {}).name || '').trim();
+    if (nm) used[nm] = 1;
+    var m = /^(\d+)\s*코트$/.exec(nm);
+    if (m){ var k = parseInt(m[1], 10); if (k >= n) n = k + 1; }
+  });
+  while (used[n + '코트']) n++;
+  return n + '코트';
+}
+function courtLiveKeyOf(compId, matchId){ return (compId && matchId) ? fsbLiveKey(compId, matchId) : ''; }
+function courtLiveOf(ref){
+  if (!ref || !ref.compId || !ref.matchId) return null;
+  var k = courtLiveKeyOf(ref.compId, ref.matchId);
+  var v = (k && hasOwn(FBDATA, k)) ? FBDATA[k] : null;
+  return (v && typeof v === 'object') ? v : null;
+}
+/* 경기 정보 — 대회(comp) 상태에서 그 경기의 이름·핸디 시작 점수·목표 점수·선수 id 를 읽는다(FBDATA 최신본 기준) */
+function courtMatchInfo(ref){
+  if (!ref || !ref.compId || !ref.matchId) return { missing:true };
+  var raw = FBDATA[K.comp + ref.compId];
+  if (!raw || typeof raw !== 'object') return { missing:true, compId:ref.compId, matchId:ref.matchId };
+  var s = normalizeState(fbDeepClone(raw));
+  var found = null;
+  try{ found = arcWithState(s, function(){ return findMatch(ref.matchId); }); }catch(e){ found = null; }
+  if (!found || !found.m || !found.m.a || !found.m.b) return { missing:true, compId:ref.compId, matchId:ref.matchId, compName:s.name };
+  var m = found.m;
+  var info = { ok:true, compId:ref.compId, matchId:ref.matchId, compName:s.name || '대회', label:found.label || '',
+    target: (m.tgt != null ? m.tgt : s.target) || 15, done: !!m.done, sa:m.sa, sb:m.sb, format:s.format };
+  arcWithState(s, function(){
+    info.nmA = entryName(m.a) || 'A'; info.nmB = entryName(m.b) || 'B';
+    var side = function(eid, line){
+      var e = s.entries ? s.entries[eid] : null;
+      if (e && e.members && e.members.length > 2 && line && line.length) return line.slice();
+      return (e && e.members && e.members.length) ? e.members.slice() : [eid];
+    };
+    info.pidsA = side(m.a, m.lineA); info.pidsB = side(m.b, m.lineB);
+    var names = {}; (s.participants || []).forEach(function(p){ names[p.id] = p.name; });
+    info.pNames = names;
+    if (!m.done){ var st = matchStart(m); info.startA = st.a; info.startB = st.b; }
+    else { info.startA = (m.hA || 0); info.startB = (m.hB || 0); }
+    info.isTeam = s.format !== 'singles';
+  });
+  return info;
+}
+function courtMatchPlayerIds(info){
+  if (!info) return [];
+  return (info.pidsA || []).concat(info.pidsB || []);
+}
+function courtWhereIs(compId, matchId){
+  var d = courtsData(), ids = courtSortedIds(d);
+  for (var i = 0; i < ids.length; i++){
+    var c = d.courts[ids[i]];
+    if (c.current && c.current.compId === compId && c.current.matchId === matchId)
+      return { courtId:ids[i], name:c.name || '코트', place:'current', idx:0, started:!!c.current.started };
+    var q = c.queue || [];
+    for (var j = 0; j < q.length; j++){
+      if (q[j] && q[j].compId === compId && q[j].matchId === matchId)
+        return { courtId:ids[i], name:c.name || '코트', place:'queue', idx:j, started:false };
+    }
+  }
+  return null;
+}
+function courtWhereAnywhere(compId, matchId){ return courtWhereIs(compId, matchId); }
+function courtConflictNames(pids, exceptCourtId){
+  var out = [], map = {};
+  if (!pids || !pids.length) return out;
+  var d = courtsData();
+  Object.keys(d.courts || {}).forEach(function(cid){
+    if (cid === exceptCourtId) return;
+    var c = d.courts[cid]; if (!c || !c.current) return;
+    var inf = courtMatchInfo(c.current);
+    if (!inf || inf.missing || inf.done) return;
+    courtMatchPlayerIds(inf).forEach(function(pid){
+      if (pids.indexOf(pid) < 0) return;
+      if (!map[pid]) map[pid] = { pid:pid, name:(inf.pNames || {})[pid] || pid, courts:[] };
+      if (map[pid].courts.indexOf(cid) < 0) map[pid].courts.push(cid);
+    });
+  });
+  Object.keys(map).forEach(function(k){ out.push(map[k]); });
+  return out;
+}
+function courtsConflictList(){
+  var d = courtsData(), seen = {};
+  courtSortedIds(d).forEach(function(cid){
+    var c = d.courts[cid]; if (!c || !c.current) return;
+    var inf = courtMatchInfo(c.current);
+    if (!inf || inf.missing || inf.done) return;
+    courtMatchPlayerIds(inf).forEach(function(pid){
+      var e = seen[pid] || (seen[pid] = { pid:pid, name:(inf.pNames || {})[pid] || pid, courtIds:[], courtNames:[] });
+      if (e.courtIds.indexOf(cid) < 0){ e.courtIds.push(cid); e.courtNames.push(c.name || '코트'); }
+    });
+  });
+  return Object.keys(seen).map(function(k){ return seen[k]; }).filter(function(x){ return x.courtIds.length > 1; });
+}
+/* 대기열 맨 앞에서 아직 안 끝난 경기를 꺼내 다음 현재 경기로 올린다 */
+function courtTakeNextFromQueue(c){
+  var q = Array.isArray(c.queue) ? c.queue.slice() : [];
+  while (q.length){
+    var it = q.shift();
+    if (!it || !it.compId || !it.matchId) continue;
+    var inf = courtMatchInfo(it);
+    if (inf && (inf.done || inf.missing)) continue;
+    c.queue = q;
+    return { compId:it.compId, matchId:it.matchId, started:false, promoted:true, assignedAt:Date.now() };
+  }
+  c.queue = q;
+  return null;
+}
+function courtCurNames(c){
+  if (!c || !c.current) return '—';
+  var inf = courtMatchInfo(c.current);
+  return (inf && !inf.missing) ? (inf.nmA + ' vs ' + inf.nmB) : '경기 정보 없음';
+}
+function courtStatusText(c){
+  if (!c) return '';
+  if (!c.current){
+    var q = Array.isArray(c.queue) ? c.queue.filter(function(it){ var i = courtMatchInfo(it); return i && !i.done && !i.missing; }) : [];
+    if (q.length){
+      var qi = courtMatchInfo(q[0]);
+      return '대기 · 다음 ' + qi.nmA + ' vs ' + qi.nmB;
+    }
+    return '대기 중';
+  }
+  var inf = courtMatchInfo(c.current);
+  if (!inf || inf.missing) return '경기 정보 없음';
+  var lv = courtLiveOf(c.current);
+  var sc = (lv && Array.isArray(lv.s) && lv.s.length === 2) ? (' · ' + lv.s[0] + ':' + lv.s[1]) : '';
+  return (c.current.started ? '경기 중' : '다음 경기') + ' · ' + inf.nmA + ' vs ' + inf.nmB + sc;
+}
+
+/* ---------- 저장(트랜잭션) ---------- */
+function courtsMutate(mutator, done){
+  if (!canScore()){ if (done) done(false); return; }
+  if (!fbDb || typeof fbDb.child !== 'function'){ if (done) done(false); return; }
+  var ref = fbDb.child(K.courts);
+  if (!ref || typeof ref.transaction !== 'function'){
+    var d0 = courtNormalize(fbDeepClone(FBDATA[K.courts] || {}));
+    try{ mutator(d0); }catch(e){}
+    d0.v = 1; d0.updatedAt = Date.now();
+    FBDATA[K.courts] = d0; fbWrite(K.courts, d0);
+    courtAfterChange();
+    if (done) done(true, d0);
+    return;
+  }
+  var tries = 0, settled = false;
+  function attempt(){
+    tries++; settled = false;
+    fbWrites++; fbWriteAt = Date.now();
+    var handle = function(err, committed, snap){
+      if (settled) return; settled = true;
+      fbWriteDone();
+      if (!err && committed){
+        var val = (snap && typeof snap.val === 'function') ? snap.val() : committed;
+        val = courtNormalize(val && typeof val === 'object' ? val : {});
+        FBDATA[K.courts] = val;
+        clearSaveError();
+        courtAfterChange();
+        if (done) done(true, val);
+        return;
+      }
+      if (tries < 3){ setTimeout(attempt, 350 * tries); return; }
+      showSaveError(K.courts, (err && (err.code || err.message)) || 'not_committed', function(){ tries = 0; attempt(); });
+      if (done) done(false);
+    };
+    try{
+      ref.transaction(function(cur){
+        var d = courtNormalize(fbDeepClone(cur) || {});
+        try{ mutator(d); }catch(e){}
+        d.v = 1; d.updatedAt = Date.now();
+        return d;
+      }, handle);
+    }catch(e){ handle(e); }
+  }
+  attempt();
+}
+function courtAfterChange(){
+  if (courtMode){ renderCourt(); return; }
+  renderCourtBar();
+  courtPanelRefresh();
+}
+function courtLiveUiSoon(){
+  if (courtLiveTimer) return;
+  courtLiveTimer = setTimeout(function(){
+    courtLiveTimer = 0;
+    try{ renderCourtBar(); courtPanelRefresh(); }catch(e){}
+  }, 90);
+}
+function courtOnLiveChanged(keys){
+  if (!keys || !keys.length) return;
+  if (courtMode){
+    if (fsbOpenFlag && FSB_LINK && FSB_LINK.court && !courtBusy){
+      var lk = fsbLiveKey(FSB_LINK.compId, FSB_LINK.matchId);
+      if (lk && keys.indexOf(lk) >= 0){
+        var d = FBDATA[lk];
+        if (d && typeof d === 'object' && (d.at || 0) > (FSB_LINK.lastPushAt || 0)) courtApplyRemoteLive(d);
+      }
+    }
+    return;
+  }
+  courtLiveUiSoon();
+}
+function courtApplyRemoteLive(d){
+  if (!FSB_LINK || !FSB_LINK.court || courtBusy) return;
+  if (Array.isArray(d.s) && d.s.length === 2){
+    FSB.s = [Math.max(0, parseInt(d.s[0], 10) || 0), Math.max(0, parseInt(d.s[1], 10) || 0)];
+  }
+  FSB.flip = !!d.flip;
+  var rt = parseInt(d.target, 10);
+  if (!isNaN(rt)) FSB_LINK.target = rt;
+  if (fsbOpenFlag) fsbRender();
+}
+
+/* ---------- 오래된 코트 배정 정리 (지난 대회·삭제된 대회) ---------- */
+function courtsPruneStale(staleIds){
+  if (!canScore()) return;
+  var d = courtsData(), ids = Object.keys(d.courts || {});
+  if (!ids.length) return;
+  var stale = staleIds || {};
+  var bad = function(ref){
+    if (!ref) return false;
+    if (stale[ref.compId]) return true;
+    return !FBDATA[K.comp + ref.compId];
+  };
+  var need = false;
+  ids.forEach(function(cid){
+    var c = d.courts[cid];
+    if (!c) return;
+    if (bad(c.current)) need = true;
+    (c.queue || []).forEach(function(it){ if (bad(it)) need = true; });
+  });
+  if (!need) return;
+  courtsMutate(function(dd){
+    Object.keys(dd.courts || {}).forEach(function(cid){
+      var c = dd.courts[cid]; if (!c) return;
+      if (c.current && (stale[c.current.compId] || !FBDATA[K.comp + c.current.compId])) c.current = courtTakeNextFromQueue(c);
+      c.queue = (c.queue || []).filter(function(it){ return it && !stale[it.compId] && !!FBDATA[K.comp + it.compId]; });
+    });
+  });
+}
+/* 대회 기록에서 이미 끝난 경기가 코트에 남아 있으면 다음 경기로 넘긴다(본부석 점수 팝업에서 직접 저장한 경우 등) */
+function courtReconcileDone(cid, compId, matchId){
+  var k = cid + '|' + compId + '|' + matchId;
+  if (_courtReconciling[k]) return;
+  _courtReconciling[k] = 1;
+  courtsMutate(function(d){
+    var c = d.courts && d.courts[cid]; if (!c) return;
+    if (!c.current || c.current.compId !== compId || c.current.matchId !== matchId) return;
+    c.current = courtTakeNextFromQueue(c);
+  }, function(){ delete _courtReconciling[k]; });
+}
+function courtsReconcile(){
+  if (!canScore()) return;
+  var d = courtsData(), ids = courtSortedIds(d);
+  ids.forEach(function(cid){
+    var c = d.courts[cid]; if (!c || !c.current) return;
+    if (courtBusy && courtMode && courtSelId() === cid) return;
+    var inf = courtMatchInfo(c.current);
+    if (inf && inf.done) courtReconcileDone(cid, c.current.compId, c.current.matchId);
+  });
+}
+
+/* ---------- 본부석: 코트 현황 바 · 패널 ---------- */
+function renderCourtBar(){
+  var el = document.getElementById('courtBar'); if (!el) return;
+  if (courtMode || !canEdit()){ el.classList.remove('on'); el.innerHTML = ''; return; }
+  var d = courtsData(), ids = courtSortedIds(d);
+  if (!ids.length){ el.classList.remove('on'); el.innerHTML = ''; return; }
+  var conflicts = courtsConflictList();
+  el.classList.add('on');
+  el.innerHTML = ids.map(function(cid){
+    var c = d.courts[cid], cur = c.current || null;
+    var inf = cur ? courtMatchInfo(cur) : null;
+    var lv = cur ? courtLiveOf(cur) : null;
+    var hasConflict = conflicts.some(function(x){ return x.courtIds.indexOf(cid) >= 0; });
+    var cls = 'ct-bchip' + (cur ? ' live' : '') + (hasConflict ? ' warn' : '');
+    var txt;
+    if (cur && inf && !inf.missing){
+      var sc = (lv && Array.isArray(lv.s) && lv.s.length === 2) ? (lv.s[0] + ':' + lv.s[1]) : (cur.started ? '경기 중' : '다음');
+      txt = '<span class="ct-dot"></span>' + esc(c.name) + ' <b>' + esc(sc) + '</b>';
+    } else if (cur){
+      txt = '<span class="ct-dot"></span>' + esc(c.name) + ' <b>?</b>';
+    } else {
+      txt = esc(c.name) + ' <b>대기</b>';
+    }
+    return '<button class="' + cls + '" data-act="ct-open" title="' + esc(c.name) + '">' + txt + '</button>';
+  }).join('');
+}
+function openCourtPanel(){
+  if (!canEdit()){ courtOpenPickerSheet(); return; }
+  openSheet('<div class="sh-head"><div class="t"><div class="k">COURTS</div><h3>🏟️ 코트 현황</h3></div>' +
+    '<button class="sh-mbtn" data-act="ct-add">+ 코트 추가</button>' +
+    '<button class="sh-x" data-act="close">' + icon('close') + '</button></div>' +
+    '<div class="sh-body" id="courtPanelBody">' + courtPanelBodyHtml() + '</div>');
+}
+function courtPanelRefresh(){
+  var el = document.getElementById('courtPanelBody');
+  if (!el) return;
+  el.innerHTML = courtPanelBodyHtml();
+}
+function courtPanelBodyHtml(){
+  var d = courtsData(), ids = courtSortedIds(d);
+  if (!ids.length) return '<div class="ct-empty">아직 코트가 없습니다<br><button class="ct-add" style="margin-top:12px;max-width:260px" data-act="ct-add">+ 코트 추가</button></div>';
+  var conflicts = courtsConflictList();
+  var html = '';
+  if (conflicts.length){
+    html += '<div class="ct-conf">⚠️ 같은 선수가 두 코트에 배정됨 · ' +
+      esc(conflicts.map(function(x){ return x.name + ' (' + x.courtNames.join(' · ') + ')'; }).join(', ')) + '</div>';
+  }
+  ids.forEach(function(cid){ html += courtCardHtml(cid, d.courts[cid], conflicts); });
+  html += '<button class="ct-add" data-act="ct-add">+ 코트 추가</button>';
+  return html;
+}
+function courtCardHtml(cid, c, conflicts){
+  var cur = c.current || null;
+  var inf = cur ? courtMatchInfo(cur) : null;
+  var lv = cur ? courtLiveOf(cur) : null;
+  var q = Array.isArray(c.queue) ? c.queue : [];
+  var hasConflict = conflicts.some(function(x){ return x.courtIds.indexOf(cid) >= 0; });
+  var started = !!(cur && cur.started);
+  var pillCls = !cur ? '' : (started ? 'go' : 'next');
+  var pillTxt = !cur ? '대기 중' : (started ? '경기 중' : '다음 경기');
+  var html = '<div class="ct-card' + (cur ? (hasConflict ? ' warn' : ' now') : '') + '" data-court="' + esc(cid) + '">';
+  html += '<div class="ct-chead">' +
+    '<button class="ct-cname" data-act="ct-rename-ask" data-court="' + esc(cid) + '"><span class="nm">' + esc(c.name || '코트') + '</span><span class="pen">✏️</span></button>' +
+    (hasConflict ? '<span class="ct-pill warn">⚠️ 겹침</span>' : '') +
+    '<span class="ct-pill ' + pillCls + '">' + pillTxt + '</span>' +
+    '<button class="ct-cdel" data-act="ct-del-ask" data-court="' + esc(cid) + '" aria-label="코트 지우기">🗑</button></div>';
+  if (!cur){
+    html += '<div class="ct-now empty">배정된 경기 없음</div>';
+  } else if (!inf || inf.missing){
+    html += '<div class="ct-now"><div class="ct-vs"><div class="ct-nms">경기를 찾을 수 없습니다</div></div>' +
+      '<div class="ct-btns"><button class="ct-b danger" data-act="ct-clear-ask" data-court="' + esc(cid) + '">배정 취소</button></div></div>';
+  } else {
+    var scoreHtml = '';
+    if (lv && Array.isArray(lv.s) && lv.s.length === 2){
+      scoreHtml = '<span class="ct-sc">' + esc(lv.s[0]) + ' : ' + esc(lv.s[1]) + (lv.status === 'ended' ? ' 🏁' : '') + '</span>';
+    } else if (inf.startA > 0 || inf.startB > 0){
+      scoreHtml = '<span class="ct-sc start">시작 ' + inf.startA + ':' + inf.startB + '</span>';
+    }
+    html += '<div class="ct-now">' +
+      '<div class="ct-k">' + esc(inf.compName) + (inf.label ? ' · ' + esc(inf.label) : '') + ' · 목표 ' + esc(inf.target) + '점</div>' +
+      '<div class="ct-vs"><div class="ct-nms">' + esc(inf.nmA) + ' <b style="color:var(--ink3)">vs</b> ' + esc(inf.nmB) + '</div>' + scoreHtml + '</div>' +
+      (hasConflict ? '<div class="ct-warnl">⚠️ 같은 선수가 다른 코트에서도 경기 중</div>' : '') +
+      '<div class="ct-btns">' +
+        '<button class="ct-b pri" data-act="ct-assign-open" data-court="' + esc(cid) + '">+ 대기열 추가</button>' +
+        '<button class="ct-b" data-act="ct-item-open" data-comp="' + esc(cur.compId) + '" data-mid="' + esc(cur.matchId) + '">↔ 옮기기</button>' +
+        '<button class="ct-b" data-act="ct-clear-ask" data-court="' + esc(cid) + '">배정 취소</button>' +
+      '</div></div>';
+  }
+  if (q.length){
+    html += '<div class="ct-queue">' + q.map(function(it, idx){
+      var qi = (it && it.compId && it.matchId) ? courtMatchInfo(it) : null;
+      var label = (qi && !qi.missing) ? (qi.nmA + ' vs ' + qi.nmB) : '경기 정보 없음';
+      var doneCls = (qi && qi.done) ? ' done' : '';
+      var compId = (it && it.compId) || '', mid = (it && it.matchId) || '';
+      return '<div class="ct-q' + doneCls + '">' +
+        '<span class="qn">다음 ' + (idx + 1) + '</span>' +
+        '<button class="qt" data-act="ct-item-open" data-comp="' + esc(compId) + '" data-mid="' + esc(mid) + '" title="옮기기·빼기">' + esc(label) + '</button>' +
+        '<button class="qb" data-act="ct-q-up" data-court="' + esc(cid) + '" data-idx="' + idx + '" aria-label="위로"' + (idx === 0 ? ' disabled style="opacity:.3"' : '') + '>▲</button>' +
+        '<button class="qb" data-act="ct-q-down" data-court="' + esc(cid) + '" data-idx="' + idx + '" aria-label="아래로"' + (idx === q.length - 1 ? ' disabled style="opacity:.3"' : '') + '>▼</button>' +
+        '<button class="qb" data-act="ct-q-del" data-court="' + esc(cid) + '" data-idx="' + idx + '" aria-label="대기열에서 빼기">✕</button>' +
+      '</div>';
+    }).join('') + '</div>';
+  }
+  html += '<div class="ct-btns">' +
+    (!cur ? '<button class="ct-b pri" data-act="ct-assign-open" data-court="' + esc(cid) + '">+ 경기 배정</button>' : '') +
+    '<button class="ct-b" data-act="ct-link" data-court="' + esc(cid) + '">📱 코트 폰 링크</button>' +
+    (q.length ? '<button class="ct-b" data-act="ct-q-clear" data-court="' + esc(cid) + '">대기열 비우기</button>' : '') +
+    '</div></div>';
+  return html;
+}
+
+/* ---------- 본부석: 경기 선택 · 코트 배정 시트 ---------- */
+function courtPendingRows(compId, st){
+  var rows = [];
+  arcWithState(st, function(){
+    (st.matches || []).forEach(function(m){
+      if (!m || m.done || !m.a || !m.b) return;
+      var f = findMatch(m.id);
+      rows.push({ compId:compId, matchId:m.id, label:(f && f.label) || '', nmA:entryName(m.a) || 'A', nmB:entryName(m.b) || 'B' });
+    });
+    var br = st.bracket;
+    if (br){
+      (br.rounds || []).forEach(function(rd){
+        (rd.matches || []).forEach(function(m, i){
+          if (!m || m.done || !m.a || !m.b) return;
+          rows.push({ compId:compId, matchId:m.id, label:rd.name + ' · ' + (i + 1) + '경기', nmA:entryName(m.a) || 'A', nmB:entryName(m.b) || 'B' });
+        });
+      });
+      if (br.third && !br.third.done && br.third.a && br.third.b){
+        rows.push({ compId:compId, matchId:br.third.id, label:'3·4위전', nmA:entryName(br.third.a) || 'A', nmB:entryName(br.third.b) || 'B' });
+      }
+    }
+  });
+  return rows;
+}
+function courtCompOf(compId){
+  var raw = hasOwn(FBDATA, K.comp + compId) ? FBDATA[K.comp + compId] : null;
+  if (!raw || typeof raw !== 'object') return null;
+  return normalizeState(fbDeepClone(raw));
+}
+function courtOpenMatchPicker(courtId){
+  if (!canEdit()){ lockToast(); return; }
+  var d = courtsData(), c = d.courts && d.courts[courtId];
+  if (!c) return;
+  var ix = compsIndex();
+  var html = '<div class="sh-head"><div class="t"><div class="k">경기 선택</div><h3>🏟️ ' + esc(c.name || '코트') + '에 배정</h3>' +
+    '<div class="ct-subl">' + (c.current ? ('지금: ' + esc(courtCurNames(c)) + ' · 고른 경기는 대기열로') : '지금 비어 있어 고른 경기가 바로 배정됩니다') + '</div></div>' +
+    '<button class="sh-x" data-act="close">' + icon('close') + '</button></div><div class="sh-body">';
+  var total = 0;
+  ix.order.forEach(function(o){
+    var st = courtCompOf(o.id); if (!st) return;
+    var rows = courtPendingRows(o.id, st);
+    if (!rows.length) return;
+    total += rows.length;
+    html += '<div class="ct-k" style="margin:10px 0 2px;font-size:14px">' + esc(st.name || o.name || '대회') + '</div><div class="ct-picklist">';
+    html += rows.map(function(r){
+      var w = courtWhereIs(r.compId, r.matchId);
+      var where = w ? ('<span class="ct-pill ' + (w.place === 'current' ? 'go' : 'next') + '">' + esc(w.name) + (w.place === 'queue' ? ' 대기' : '') + '</span>') : '';
+      var lv = (w && w.place === 'current') ? courtLiveOf({ compId:r.compId, matchId:r.matchId }) : null;
+      return '<button class="ct-pick" data-act="ct-pick-assign" data-court="' + esc(courtId) + '" data-comp="' + esc(r.compId) + '" data-mid="' + esc(r.matchId) + '">' +
+        '<span class="pst" style="font-size:16px;color:var(--ink);font-weight:800">' + esc(r.label) + ' · ' + esc(r.nmA) + ' vs ' + esc(r.nmB) + '</span>' +
+        (lv && Array.isArray(lv.s) ? '<span class="ct-sc" style="font-size:18px">' + esc(lv.s[0]) + ':' + esc(lv.s[1]) + '</span>' : '') + where + '</button>';
+    }).join('') + '</div>';
+  });
+  if (!total) html += '<div class="ct-empty">배정할 수 있는 남은 경기가 없습니다</div>';
+  html += '</div>';
+  openSheet(html);
+}
+function courtOpenAssignSheet(ctx){
+  if (!canEdit() || !ctx) return;
+  var inf = courtMatchInfo({ compId:ctx.compId, matchId:ctx.matchId });
+  if (!inf || inf.missing){ toast('경기를 찾을 수 없습니다'); return; }
+  courtAssignCtx = ctx;
+  var d = courtsData(), ids = courtSortedIds(d);
+  var pids = courtMatchPlayerIds(inf);
+  var warn = courtConflictNames(pids, null);
+  var html = '<div class="sh-head"><div class="t"><div class="k">COURT ASSIGN</div><h3>🏟️ ' + esc(inf.nmA) + ' vs ' + esc(inf.nmB) + '</h3>' +
+    '<div class="ct-subl">' + esc(inf.compName) + (inf.label ? ' · ' + esc(inf.label) : '') + '</div></div>' +
+    '<button class="sh-x" data-act="close">' + icon('close') + '</button></div><div class="sh-body">';
+  if (warn.length){
+    html += '<div class="ct-nowarn">⚠️ ' + esc(warn.map(function(w){
+      return w.name + ' (' + w.courts.map(function(cid){ return (d.courts[cid] || {}).name || '코트'; }).join('·') + ')';
+    }).join(', ')) + '님이 다른 코트에서 경기 중</div>';
+  }
+  if (!ids.length){
+    html += '<div class="ct-empty">아직 코트가 없습니다</div>';
+  } else {
+    ids.forEach(function(cid){
+      var c = d.courts[cid];
+      var here = '', hidx = -1;
+      if (c.current && c.current.compId === ctx.compId && c.current.matchId === ctx.matchId) here = 'current';
+      else {
+        (c.queue || []).forEach(function(it, i){ if (it && it.compId === ctx.compId && it.matchId === ctx.matchId){ here = 'queue'; hidx = i; } });
+      }
+      var busy = !!c.current;
+      var cw = courtConflictNames(pids, cid);
+      var cwHtml = cw.length ? '<div class="ct-warnl" style="margin-top:3px">⚠️ ' + esc(cw.map(function(x){ return x.name; }).join(', ')) + '님이 이 코트에서 경기 중</div>' : '';
+      if (here === 'current'){
+        html += '<div class="ct-asnrow"><div class="col"><div class="nm">' + esc(c.name) + ' <span class="ct-pill go">배정됨</span></div>' +
+          '<div class="sub">지금 이 코트에 있습니다</div>' + cwHtml + '</div>' +
+          '<div class="acts"><button class="ct-b danger" data-act="ct-unassign" data-court="' + esc(cid) + '">빼기</button></div></div>';
+        return;
+      }
+      if (here === 'queue'){
+        html += '<div class="ct-asnrow"><div class="col"><div class="nm">' + esc(c.name) + ' <span class="ct-pill next">대기 ' + (hidx + 1) + '</span></div>' +
+          '<div class="sub">이 코트 대기열에 있습니다</div>' + cwHtml + '</div>' +
+          '<div class="acts">' +
+            '<button class="ct-b" data-act="ct-assign-to" data-court="' + esc(cid) + '" data-mode="replace">지금 배정</button>' +
+            '<button class="ct-b danger" data-act="ct-unassign" data-court="' + esc(cid) + '">빼기</button>' +
+          '</div></div>';
+        return;
+      }
+      var qn = (c.queue || []).length;
+      html += '<div class="ct-asnrow"><div class="col"><div class="nm">' + esc(c.name) +
+        (busy ? '<span class="ct-pill">경기 중</span>' : '<span class="ct-pill go">비어 있음</span>') + '</div>' +
+        '<div class="sub">' + (busy ? ('지금: ' + esc(courtCurNames(c))) : '바로 배정됩니다') + '</div>' + cwHtml + '</div>' +
+        '<div class="acts">' +
+          (busy
+            ? '<button class="ct-b pri" data-act="ct-assign-to" data-court="' + esc(cid) + '" data-mode="queue">대기열 추가' + (qn ? ' +' + qn : '') + '</button>' +
+              '<button class="ct-b" data-act="ct-assign-to" data-court="' + esc(cid) + '" data-mode="replace">지금 교체</button>'
+            : '<button class="ct-b pri" data-act="ct-assign-to" data-court="' + esc(cid) + '" data-mode="current">배정</button>') +
+        '</div></div>';
+    });
+  }
+  html += '<button class="ct-add" style="margin-top:2px" data-act="ct-assign-new">+ 새 코트 만들어 배정</button>';
+  html += '</div>';
+  openSheet(html);
+}
+function courtAssignDone(){
+  var ctx = courtAssignCtx;
+  if (ctx && ctx.from === 'score'){
+    var sid = scoreCtx ? scoreCtx.id : ctx.matchId;
+    openScore(sid);
+  } else if (ctx && ctx.from === 'court'){
+    openCourtPanel();
+  } else {
+    closeSheet();
+  }
+}
+function courtAssignTo(cid, mode){
+  var ctx = courtAssignCtx; if (!ctx || !canEdit()) return;
+  var compId = ctx.compId, matchId = ctx.matchId;
+  courtsMutate(function(d){
+    var c = d.courts && d.courts[cid]; if (!c) return;
+    Object.keys(d.courts).forEach(function(other){
+      if (other === cid) return;
+      var oc = d.courts[other]; if (!oc) return;
+      oc.queue = (Array.isArray(oc.queue) ? oc.queue : []).filter(function(it){ return !(it && it.compId === compId && it.matchId === matchId); });
+      if (oc.current && oc.current.compId === compId && oc.current.matchId === matchId) oc.current = courtTakeNextFromQueue(oc);
+    });
+    c.queue = (Array.isArray(c.queue) ? c.queue : []).filter(function(it){ return !(it && it.compId === compId && it.matchId === matchId); });
+    var sameCur = c.current && c.current.compId === compId && c.current.matchId === matchId;
+    if (mode === 'current' || mode === 'replace'){
+      c.current = { compId:compId, matchId:matchId, started:true, assignedAt:Date.now() };
+    } else if (mode === 'queue'){
+      if (!sameCur){ if (!Array.isArray(c.queue)) c.queue = []; c.queue.push({ compId:compId, matchId:matchId, addedAt:Date.now() }); }
+    }
+    c.updatedAt = Date.now();
+  }, function(ok){
+    if (!ok) return;
+    var cname = ((courtsData().courts[cid]) || {}).name || '코트';
+    toast(mode === 'queue' ? ('⏳ ' + cname + ' 대기열에 추가') : ('🏟️ ' + cname + '에 배정'));
+    courtAssignDone();
+  });
+}
+function courtUnassign(cid){
+  var ctx = courtAssignCtx; if (!ctx || !canEdit()) return;
+  var compId = ctx.compId, matchId = ctx.matchId;
+  courtsMutate(function(d){
+    var c = d.courts && d.courts[cid]; if (!c) return;
+    c.queue = (Array.isArray(c.queue) ? c.queue : []).filter(function(it){ return !(it && it.compId === compId && it.matchId === matchId); });
+    if (c.current && c.current.compId === compId && c.current.matchId === matchId) c.current = courtTakeNextFromQueue(c);
+  }, function(ok){
+    if (!ok) return;
+    toast('배정에서 뺐습니다');
+    courtAssignDone();
+  });
+}
+function courtAssignNew(){
+  var ctx = courtAssignCtx; if (!ctx || !canEdit()) return;
+  var compId = ctx.compId, matchId = ctx.matchId;
+  var d0 = courtsData();
+  var newId = 'c' + Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36);
+  var baseName = courtNextDefaultName(d0);
+  courtsMutate(function(d){
+    if (!d.courts) d.courts = {};
+    if (d.courts[newId]) return;
+    var used = {}, nm = baseName;
+    Object.keys(d.courts).forEach(function(k){ used[(d.courts[k] || {}).name || ''] = 1; });
+    var n = parseInt(baseName, 10) || 1;
+    while (used[nm]){ n++; nm = n + '코트'; }
+    Object.keys(d.courts).forEach(function(other){
+      var oc = d.courts[other]; if (!oc) return;
+      oc.queue = (Array.isArray(oc.queue) ? oc.queue : []).filter(function(it){ return !(it && it.compId === compId && it.matchId === matchId); });
+      if (oc.current && oc.current.compId === compId && oc.current.matchId === matchId) oc.current = courtTakeNextFromQueue(oc);
+    });
+    d.courts[newId] = { id:newId, name:nm, createdAt:Date.now(), current:{ compId:compId, matchId:matchId, started:true, assignedAt:Date.now() }, queue:[] };
+  }, function(ok){
+    if (!ok) return;
+    toast('🏟️ ' + baseName + '를 만들고 배정했습니다');
+    courtAssignDone();
+  });
+}
+function courtPickAssign(courtId, compId, matchId){
+  if (!canEdit()) return;
+  courtAssignCtx = { compId:compId, matchId:matchId, from:'matchpick' };
+  courtsMutate(function(d){
+    var c = d.courts && d.courts[courtId]; if (!c) return;
+    var busy = !!c.current;
+    var sameRefCur = busy && c.current.compId === compId && c.current.matchId === matchId;
+    Object.keys(d.courts).forEach(function(other){
+      if (other === courtId) return;
+      var oc = d.courts[other]; if (!oc) return;
+      oc.queue = (Array.isArray(oc.queue) ? oc.queue : []).filter(function(it){ return !(it && it.compId === compId && it.matchId === matchId); });
+    });
+    c.queue = (Array.isArray(c.queue) ? c.queue : []).filter(function(it){ return !(it && it.compId === compId && it.matchId === matchId); });
+    if (!busy || sameRefCur){
+      c.current = { compId:compId, matchId:matchId, started:true, assignedAt:Date.now() };
+    } else {
+      c.queue.push({ compId:compId, matchId:matchId, addedAt:Date.now() });
+    }
+  }, function(ok){
+    if (!ok) return;
+    var cname = ((courtsData().courts[courtId]) || {}).name || '코트';
+    toast('🏟️ ' + cname + '에 배정');
+    courtOpenMatchPicker(courtId);
+  });
+}
+
+/* ---------- 본부석: 코트 추가·이름 변경·삭제·대기열 ---------- */
+function courtsAddCourt(then){
+  if (!canEdit()) return;
+  var d0 = courtsData();
+  var newId = 'c' + Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36);
+  var baseName = courtNextDefaultName(d0);
+  courtsMutate(function(d){
+    if (!d.courts) d.courts = {};
+    if (d.courts[newId]) return;
+    var used = {}, nm = baseName, n = parseInt(baseName, 10) || 1;
+    Object.keys(d.courts).forEach(function(k){ used[(d.courts[k] || {}).name || ''] = 1; });
+    while (used[nm]){ n++; nm = n + '코트'; }
+    d.courts[newId] = { id:newId, name:nm, createdAt:Date.now(), current:null, queue:[] };
+  }, function(ok){
+    if (ok) toast('🏟️ ' + baseName + ' 추가');
+    if (then) then(ok);
+  });
+}
+function courtRenameAsk(cid){
+  var d = courtsData(), c = d.courts && d.courts[cid];
+  if (!c) return;
+  courtConfirmCtx = { courtId:cid };
+  openSheet('<div class="sh-head"><div class="t"><div class="k">COURT NAME</div><h3>코트 이름 바꾸기</h3></div>' +
+    '<button class="sh-x" data-act="close">' + icon('close') + '</button></div>' +
+    '<div class="sh-body"><div class="namebox"><input id="courtNameIn" type="text" maxlength="12" value="' + esc(c.name || '') + '" autocomplete="off"></div></div>' +
+    '<div class="sh-act"><button class="btn" data-act="close">취소</button><button class="btn pri" data-act="ct-rename-save">저장</button></div>');
+  var inp = document.getElementById('courtNameIn');
+  if (inp){ inp.focus(); try{ inp.select(); }catch(e){} inp.addEventListener('keydown', function(ev){ if (ev.key === 'Enter'){ ev.preventDefault(); COURT_ACTS['ct-rename-save'](); } }); }
+}
+function courtRenameSave(){
+  if (!courtConfirmCtx || !canEdit()) return;
+  var inp = document.getElementById('courtNameIn');
+  var nn = inp ? String(inp.value || '').trim().slice(0, 12) : '';
+  if (!nn){ toast('이름을 입력해 주세요'); return; }
+  var cid = courtConfirmCtx.courtId;
+  courtsMutate(function(d){
+    var c = d.courts && d.courts[cid]; if (c) c.name = nn;
+  }, function(ok){ if (ok){ toast('코트 이름을 바꿨습니다'); openCourtPanel(); } });
+}
+function courtDelAsk(cid){
+  var d = courtsData(), c = d.courts && d.courts[cid];
+  if (!c) return;
+  courtConfirmCtx = { courtId:cid };
+  var busy = !!c.current || (c.queue && c.queue.length);
+  openSheet('<div class="sh-head"><div class="t"><div class="k">DELETE</div><h3>' + esc(c.name) + '를 지울까요?</h3></div>' +
+    '<button class="sh-x" data-act="close">' + icon('close') + '</button></div>' +
+    '<div class="sh-body"><p class="hint">' + (busy
+      ? '이 코트에 <b>배정된 경기와 대기열</b>이 있습니다. 코트를 지우면 배정·대기열이 모두 사라집니다.'
+      : '비어 있는 코트입니다.') + '</p></div>' +
+    '<div class="sh-act"><button class="btn" data-act="close">취소</button><button class="btn danger" data-act="ct-del-yes">지우기</button></div>');
+}
+function courtDelYes(){
+  if (!courtConfirmCtx || !canEdit()) return;
+  var cid = courtConfirmCtx.courtId;
+  courtsMutate(function(d){
+    if (d.courts) delete d.courts[cid];
+  }, function(ok){ if (ok){ toast('코트를 지웠습니다'); openCourtPanel(); } });
+}
+function courtClearAsk(cid){
+  var d = courtsData(), c = d.courts && d.courts[cid];
+  if (!c) return;
+  courtConfirmCtx = { courtId:cid };
+  openSheet('<div class="sh-head"><div class="t"><div class="k">UNASSIGN</div><h3>' + esc(c.name) + ' 배정을 취소할까요?</h3></div>' +
+    '<button class="sh-x" data-act="close">' + icon('close') + '</button></div>' +
+    '<div class="sh-body"><p class="hint">지금 경기 <b>' + esc(courtCurNames(c)) + '</b>를 코트에서 뺍니다.' +
+    ((c.queue && c.queue.length) ? ' 대기열의 다음 경기가 올라옵니다.' : '') + '</p></div>' +
+    '<div class="sh-act"><button class="btn" data-act="close">취소</button><button class="btn danger" data-act="ct-clear-yes">배정 취소</button></div>');
+}
+function courtClearYes(){
+  if (!courtConfirmCtx || !canEdit()) return;
+  var cid = courtConfirmCtx.courtId;
+  courtsMutate(function(d){
+    var c = d.courts && d.courts[cid]; if (!c) return;
+    c.current = courtTakeNextFromQueue(c);
+  }, function(ok){ if (ok){ toast('코트 배정을 취소했습니다'); openCourtPanel(); } });
+}
+function courtQueueMove(cid, idx, dir){
+  if (!canEdit()) return;
+  courtsMutate(function(d){
+    var c = d.courts && d.courts[cid]; if (!c || !Array.isArray(c.queue)) return;
+    var j = idx + dir;
+    if (idx < 0 || j < 0 || idx >= c.queue.length || j >= c.queue.length) return;
+    var t = c.queue[idx]; c.queue[idx] = c.queue[j]; c.queue[j] = t;
+  });
+}
+function courtQueueRemove(cid, idx){
+  if (!canEdit()) return;
+  courtsMutate(function(d){
+    var c = d.courts && d.courts[cid]; if (!c || !Array.isArray(c.queue)) return;
+    if (idx >= 0 && idx < c.queue.length) c.queue.splice(idx, 1);
+  }, function(ok){ if (ok) toast('대기열에서 뺐습니다'); });
+}
+function courtQueueClear(cid){
+  if (!canEdit()) return;
+  courtsMutate(function(d){
+    var c = d.courts && d.courts[cid]; if (c) c.queue = [];
+  }, function(ok){ if (ok) toast('대기열을 비웠습니다'); });
+}
+function courtCopyLink(cid){
+  var d = courtsData(), c = d.courts && d.courts[cid]; if (!c) return;
+  var url = courtUrl(cid);
+  var done = function(){ toast('📱 ' + (c.name || '코트') + ' 코트 폰 링크를 복사했습니다'); };
+  var fail = function(){
+    openSheet('<div class="sh-head"><div class="t"><div class="k">COURT PHONE</div><h3>📱 ' + esc(c.name || '코트') + ' 코트 폰 링크</h3></div>' +
+      '<button class="sh-x" data-act="close">' + icon('close') + '</button></div>' +
+      '<div class="sh-body"><p class="note">이 주소를 학생 폰에서 열면 그 코트 점수판이 바로 열립니다.</p>' +
+      '<div class="ct-copy"><input id="courtLinkIn" readonly value="' + esc(url) + '"></div></div>' +
+      '<div class="sh-act"><button class="btn pri" data-act="close">닫기</button></div>');
+    var inp = document.getElementById('courtLinkIn'); if (inp){ try{ inp.select(); }catch(e){} }
+  };
+  try{
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(url).then(done, fail);
+    } else fail();
+  }catch(e){ fail(); }
+}
+
+/* ---------- 코트 선택 (코트 폰 · QR · 관람) ---------- */
+function courtOpenPickerSheet(){
+  var d = courtsData(), ids = courtSortedIds(d);
+  var html = '<div class="sh-head"><div class="t"><div class="k">COURT MODE</div><h3>🏟️ 어느 코트인가요?</h3></div>' +
+    '<button class="sh-x" data-act="close">' + icon('close') + '</button></div><div class="sh-body">';
+  if (!ids.length) html += '<div class="ct-empty">열린 코트가 없습니다<br>본부석에서 코트를 추가해 주세요</div>';
+  else html += '<div class="ct-picklist">' + ids.map(function(id){
+    var c = d.courts[id];
+    return '<button class="ct-pick" data-act="ct-goto" data-id="' + esc(id) + '"><span class="pnm">' + esc(c.name || '코트') + '</span>' +
+      '<span class="pst">' + esc(courtStatusText(c)) + '</span><span class="pgo">코트 모드 →</span></button>';
+  }).join('') + '</div>';
+  html += '</div>';
+  openSheet(html);
+}
+function courtPickHtml(missingId){
+  var d = courtsData(), ids = courtSortedIds(d);
+  var html = '<div class="cw-top"><div class="cw-title">🏟️ 코트 선택</div>' +
+    '<button class="cw-ico" onclick="courtAskExit()" aria-label="운영진 PIN">🔒</button></div>' +
+    '<div class="cw-body">';
+  if (missingId) html += '<div class="cw-subl">' + esc(missingId) + ' 코트를 찾을 수 없습니다</div>';
+  if (ids.length){
+    html += '<div class="cw-pick">' + ids.map(function(id){
+      var c = d.courts[id];
+      return '<button class="ct-pick" data-act="ct-pick" data-id="' + esc(id) + '"><span class="pnm">' + esc(c.name || '코트') + '</span>' +
+        '<span class="pst">' + esc(courtStatusText(c)) + '</span><span class="pgo">' + (id === courtSelId() ? '지금 코트' : '선택 →') + '</span></button>';
+    }).join('') + '</div>';
+  } else {
+    html += '<div class="cw-emoji" aria-hidden="true">🏸</div><div class="cw-sub">열린 코트가 없습니다<br>본부석에서 코트를 추가해 주세요</div>';
+  }
+  html += '</div>';
+  return html;
+}
+function courtSelect(id){
+  if (!id) return;
+  courtPickId = id;
+  try{ localStorage.setItem(COURT_KEY, id); }catch(e){}
+  try{ if (window.history && history.replaceState) history.replaceState(null, '', location.pathname + '?court=' + encodeURIComponent(id)); }catch(e){}
+  courtEnterModeBody();
+  renderCourt();
+}
+
+/* ---------- 코트 폰 화면 (?court=) ---------- */
+function courtEnterModeBody(){
+  if (!courtMode) return;
+  try{ document.body.classList.add('court-on'); }catch(e){}
+  var cw = document.getElementById('courtWrap');
+  if (cw) cw.setAttribute('aria-hidden', 'false');
+}
+function courtLeaveBoard(){
+  if (fsbOpenFlag && FSB_LINK && FSB_LINK.court){
+    try{ fsbMirrorOff(); }catch(e){}
+    try{ fsbSheetHide(); }catch(e){}
+    var w = document.getElementById('fsbWrap');
+    if (w){ w.classList.remove('on'); w.classList.remove('fsb-linked'); w.classList.remove('fsb-mirror'); w.setAttribute('aria-hidden', 'true'); }
+    try{ document.body.classList.remove('fsb-on'); }catch(e){}
+    try{
+      document.body.classList.remove('fsb-locked');
+      document.documentElement.classList.remove('fsb-locked');
+      document.body.style.top = '';
+    }catch(e){}
+    fsbOpenFlag = false;
+    FSB_LINK = null;
+  }
+  COURT_ACTIVE_KEY = '';
+}
+function courtWaitHtml(court){
+  var q = Array.isArray(court.queue) ? court.queue : [];
+  var next = null;
+  for (var i = 0; i < q.length; i++){
+    var inf = courtMatchInfo(q[i]);
+    if (inf && !inf.done && !inf.missing){ next = inf; break; }
+  }
+  return '<div class="cw-top"><div class="cw-title">🏟️ ' + esc(court.name || '코트') + '</div>' +
+      '<button class="cw-ico" onclick="courtOpenPickerOverlay()" aria-label="코트 바꾸기">↩</button>' +
+      '<button class="cw-ico" onclick="courtAskExit()" aria-label="운영진 PIN">🔒</button></div>' +
+    '<div class="cw-body" id="courtWait">' +
+      '<div class="cw-emoji" aria-hidden="true">🏸</div>' +
+      '<div class="cw-big">' + esc(court.name || '코트') + ' · 다음 경기 대기 중</div>' +
+      (next ? '<div class="cw-sub">다음 경기 예정: ' + esc(next.nmA) + ' vs ' + esc(next.nmB) + '</div>' : '') +
+    '</div>';
+}
+function courtNextHtml(court, cur, inf){
+  if (!inf || inf.missing){
+    return '<div class="cw-top"><div class="cw-title">🏟️ ' + esc(court.name || '코트') + '</div>' +
+        '<button class="cw-ico" onclick="courtOpenPickerOverlay()" aria-label="코트 바꾸기">↩</button>' +
+        '<button class="cw-ico" onclick="courtAskExit()" aria-label="운영진 PIN">🔒</button></div>' +
+      '<div class="cw-body"><div class="cw-emoji" aria-hidden="true">🏸</div><div class="cw-big">' + esc(court.name || '코트') + ' · 경기를 찾을 수 없습니다</div>' +
+      '<button class="cw-go" data-act="ct-clear-self" style="max-width:280px">다음 경기 대기</button></div>';
+  }
+  var q = Array.isArray(court.queue) ? court.queue : [];
+  var nxt = null;
+  for (var i = 0; i < q.length; i++){
+    var qi = courtMatchInfo(q[i]);
+    if (qi && !qi.done && !qi.missing && !(q[i].compId === cur.compId && q[i].matchId === cur.matchId)){ nxt = qi; break; }
+  }
+  return '<div class="cw-top"><div class="cw-title">🏟️ ' + esc(court.name || '코트') + '</div>' +
+      '<button class="cw-ico" onclick="courtOpenPickerOverlay()" aria-label="코트 바꾸기">↩</button>' +
+      '<button class="cw-ico" onclick="courtAskExit()" aria-label="운영진 PIN">🔒</button></div>' +
+    '<div class="cw-body" id="courtNext">' +
+      '<div class="cw-subl">다음 경기' + (inf.compName ? ' · ' + esc(inf.compName) : '') + (inf.label ? ' · ' + esc(inf.label) : '') + '</div>' +
+      '<div class="cw-vs"><div class="cw-team a">' + esc(inf.nmA) + '</div><div class="cw-mid">vs</div><div class="cw-team b">' + esc(inf.nmB) + '</div></div>' +
+      '<div class="cw-subl">' + ((inf.startA > 0 || inf.startB > 0) ? ('시작 ' + inf.startA + ' : ' + inf.startB + ' · ') : '') + '목표 ' + esc(inf.target) + '점</div>' +
+      '<button class="cw-go" data-act="ct-start" id="courtStartBtn">시작하기</button>' +
+      (nxt ? '<div class="cw-subl">그다음: ' + esc(nxt.nmA) + ' vs ' + esc(nxt.nmB) + '</div>' : '') +
+    '</div>';
+}
+function courtOpenPickerOverlay(){
+  var wrap = document.getElementById('courtWrap'); if (!wrap) return;
+  var cid = courtSelId();
+  wrap.innerHTML = '<div class="cw-in">' + courtPickHtml(cid && !(courtsData().courts || {})[cid] ? cid : '') + '</div>';
+}
+function courtEnterMatch(cid, court, cur, inf){
+  var lk = fsbLiveKey(cur.compId, cur.matchId);
+  var lv = (lk && hasOwn(FBDATA, lk)) ? FBDATA[lk] : null;
+  var startA = inf.startA || 0, startB = inf.startB || 0;
+  var sc = [startA, startB];
+  if (lv && lv.v === 1 && Array.isArray(lv.s) && lv.s.length === 2 && lv.status === 'live'){
+    sc = [Math.max(0, parseInt(lv.s[0], 10) || 0), Math.max(0, parseInt(lv.s[1], 10) || 0)];
+  }
+  fsbMirrorOff();
+  FSB_LINK = { court:true, compId:cur.compId, matchId:cur.matchId, mid:cur.matchId,
+    target:inf.target, startA:startA, startB:startB, mirror:false, ready:true,
+    courtName:court.name || '코트', label:inf.label || '', lastPushAt:0 };
+  FSB = { names:[String(inf.nmA || 'A팀').slice(0, FSB_NAME_MAX), String(inf.nmB || 'B팀').slice(0, FSB_NAME_MAX)],
+    s:sc, flip:false, games:[], rot:false };
+  try{ FSB.rot = (sessionStorage.getItem(FSB_ROT_KEY) === '1'); }catch(e){ FSB.rot = false; }
+  COURT_ACTIVE_KEY = cid + '|' + cur.compId + '|' + cur.matchId;
+  courtBusy = false; courtBusyKey = '';
+  fsbShow();
+  fsbLivePush('live');
+}
+function renderCourt(){
+  if (!courtMode) return;
+  courtEnterModeBody();
+  var wrap = document.getElementById('courtWrap'); if (!wrap) return;
+  var cid = courtSelId();
+  var d = courtsData();
+  var court = (cid && d.courts && d.courts[cid]) ? d.courts[cid] : null;
+  if (!court){
+    courtLeaveBoard();
+    wrap.innerHTML = '<div class="cw-in">' + courtPickHtml(cid || '') + '</div>';
+    return;
+  }
+  var cur = court.current || null;
+  var inf = cur ? courtMatchInfo(cur) : null;
+  if (cur && inf && inf.done && !courtBusy){ courtReconcileDone(cid, cur.compId, cur.matchId); }
+  if (cur && cur.started && inf && !inf.missing){
+    var key = cid + '|' + cur.compId + '|' + cur.matchId;
+    if (COURT_ACTIVE_KEY !== key){
+      courtEnterMatch(cid, court, cur, inf);
+      return;
+    }
+    if (FSB_LINK && FSB_LINK.court){
+      FSB_LINK.target = inf.target;
+      FSB_LINK.courtName = court.name || '코트';
+      if (inf.nmA) FSB.names[0] = String(inf.nmA).slice(0, FSB_NAME_MAX);
+      if (inf.nmB) FSB.names[1] = String(inf.nmB).slice(0, FSB_NAME_MAX);
+    }
+    if (!fsbOpenFlag) fsbShow(); else if (!courtBusy) fsbRenderSoon();
+    return;
+  }
+  courtLeaveBoard();
+  wrap.innerHTML = '<div class="cw-in">' + (cur ? courtNextHtml(court, cur, inf) : courtWaitHtml(court)) + '</div>';
+}
+function courtStartMatch(){
+  if (!courtMode) return;
+  var cid = courtSelId(), d = courtsData(), c = d.courts && d.courts[cid];
+  if (!c || !c.current) return;
+  var cp = c.current.compId, mid = c.current.matchId;
+  courtsMutate(function(dd){
+    var cc = dd.courts && dd.courts[cid];
+    if (!cc || !cc.current || cc.current.compId !== cp || cc.current.matchId !== mid) return;
+    cc.current.started = true; cc.current.startedAt = Date.now();
+  });
+}
+function courtClearSelf(){
+  if (!courtMode) return;
+  var cid = courtSelId();
+  courtsMutate(function(dd){
+    var cc = dd.courts && dd.courts[cid]; if (!cc) return;
+    cc.current = courtTakeNextFromQueue(cc);
+  });
+}
+function courtSwitchSheet(){
+  if (!FSB_LINK || !FSB_LINK.court) return;
+  var d = courtsData(), ids = courtSortedIds(d);
+  var html = '<div class="fsb-sh-t">↩ 코트 바꾸기<span class="fsb-sh-n">' + esc(FSB_LINK.courtName || '') + '</span></div>';
+  if (!ids.length) html += '<div class="fsb-sh-empty">열린 코트가 없습니다</div>';
+  else html += '<div class="ct-picklist">' + ids.map(function(id){
+    var c = d.courts[id];
+    return '<button class="ct-pick" data-act="ct-pick-board" data-id="' + esc(id) + '"><span class="pnm">' + esc(c.name || '코트') + '</span>' +
+      '<span class="pst">' + esc(courtStatusText(c)) + '</span><span class="pgo">' + (id === courtSelId() ? '지금 코트' : '선택 →') + '</span></button>';
+  }).join('') + '</div>';
+  html += '<div class="fsb-sh-btns"><button class="fsb-cta fin" onclick="fsbSheetHide()">닫기</button></div>';
+  fsbSheet(html);
+}
+function courtAskExit(){
+  openSheet('<div class="sh-head"><div class="t"><div class="k">ADMIN</div><h3>운영진 PIN</h3></div>' +
+    '<button class="sh-x" data-act="close">' + icon('close') + '</button></div>' +
+    '<div class="sh-body"><input id="courtPinIn" class="pinin" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••" aria-label="운영진 PIN"></div>' +
+    '<div class="sh-act"><button class="btn" data-act="close">닫기</button><button class="btn pri" data-act="ct-pin-ok">확인</button></div>');
+  var el = document.getElementById('courtPinIn');
+  if (el){
+    el.focus();
+    el.addEventListener('keydown', function(ev){ if (ev.key === 'Enter'){ ev.preventDefault(); COURT_ACTS['ct-pin-ok'](); } });
+  }
+}
+function courtPinCheck(){
+  var el = document.getElementById('courtPinIn');
+  var v = el ? String(el.value || '').replace(/[^0-9]/g, '') : '';
+  if (v !== ADMIN_PIN){ toast('PIN이 맞지 않습니다'); if (el){ el.value = ''; el.focus(); } return; }
+  try{ localStorage.setItem(ADMIN_KEY, '1'); }catch(e){}
+  try{ sessionStorage.removeItem(QR_KEY); }catch(e){}
+  try{ sessionStorage.removeItem(COURT_KEY + '_mode'); }catch(e){}
+  location.href = location.pathname;   /* PIN 성공 → 일반 운영진 화면으로 */
+}
+
+/* ---------- 코트 폰: 경기 종료 · 자동 저장 ---------- */
+function courtFinishAsk(errMsg){
+  if (!FSB_LINK || !FSB_LINK.court || courtBusy) return;
+  var t = FSB_LINK.target;
+  var head = errMsg
+    ? '<div class="fsb-sh-t">⚠️ 저장하지 못했습니다' + (t ? '<span class="fsb-sh-n">목표 ' + esc(t) + '점</span>' : '') + '</div>'
+    : '<div class="fsb-sh-t">🏁 경기 종료 확인<span class="fsb-sh-n">목표 ' + esc(t) + '점</span></div>';
+  var msg = (errMsg === 'deleted') ? '대회가 삭제되어 저장할 수 없습니다.'
+          : (errMsg === 'missing') ? '경기 정보를 찾을 수 없습니다.'
+          : (errMsg ? '네트워크를 확인하고 다시 눌러 주세요.' : '이 점수로 경기를 종료하고 저장할까요?');
+  var canRetry = (errMsg !== 'deleted' && errMsg !== 'missing');
+  fsbSheet(head + fsbSheetScore() +
+    '<div class="fsb-sh-r">' + msg + '</div>' +
+    '<div class="fsb-sh-btns">' +
+      '<button class="fsb-cta" onclick="fsbSheetHide()">계속하기</button>' +
+      (canRetry ? '<button class="fsb-cta fin" onclick="courtFinishDo(true)">' + (errMsg ? '다시 저장' : '경기 종료 · 저장') + '</button>' : '') +
+    '</div>');
+}
+function courtFinishFail(reason){
+  courtBusy = false; courtBusyKey = '';
+  if (!FSB_LINK || !FSB_LINK.court) return;
+  courtFinishAsk(reason || 'failed');
+}
+function courtFinishSuccess(compId, matchId, sa, sb){
+  var nmA = (FSB.names[0] || 'A'), nmB = (FSB.names[1] || 'B');
+  var cid = courtSelId();
+  try{ fsbLivePush('ended'); }catch(e){}
+  courtsMutate(function(d){
+    var c = d.courts && d.courts[cid]; if (!c) return;
+    if (!c.current || c.current.compId !== compId || c.current.matchId !== matchId) return;
+    c.current = courtTakeNextFromQueue(c);
+  }, function(){
+    courtBusy = false; courtBusyKey = '';
+    if (courtMode){ curId = null; state = null; }
+    renderCourt();
+    toast('🏁 ' + nmA + ' ' + sa + ':' + sb + ' ' + nmB + ' 저장 완료');
+  });
+}
+function courtFinishDo(isRetry){
+  fsbSheetHide();
+  if (!FSB_LINK || !FSB_LINK.court || courtBusy) return;
+  var L = FSB_LINK;
+  var sa = FSB.s[0], sb = FSB.s[1];
+  if (sa === sb){ toast('동점은 저장할 수 없습니다'); return; }
+  if (sa < L.startA || sb < L.startB){ toast('시작 점수보다 낮출 수 없습니다'); return; }
+  var compId = L.compId, matchId = L.matchId;
+  courtBusy = true; courtBusyKey = compId + ':' + matchId;
+  fsbSheet('<div class="fsb-sh-t">저장하는 중…</div>' + fsbSheetScore() + '<div class="fsb-sh-r">경기 결과를 대회 기록에 저장하고 있습니다…</div>');
+  var key = K.comp + compId;
+  var raw = FBDATA[key];
+  var sameState = (state && state.id === compId && _compBase[compId] && curId === compId);
+  if (!sameState){
+    var baseRaw = null;
+    if (state && state.id === compId && _compBase[compId] && curId === compId) baseRaw = _compBase[compId];
+    else if (raw && typeof raw === 'object') baseRaw = raw;
+    if (!baseRaw || typeof baseRaw !== 'object'){
+      courtBusy = false; courtBusyKey = '';
+      courtFinishFail('missing');
+      return;
+    }
+    curId = compId;
+    _compBase[compId] = fbDeepClone(baseRaw);
+    state = normalizeState(fbDeepClone(baseRaw));
+  }
+  var f = null;
+  try{ f = findMatch(matchId); }catch(e){ f = null; }
+  if (!f || !f.m || !f.m.a || !f.m.b){
+    courtBusy = false; courtBusyKey = '';
+    curId = null; state = null;
+    courtFinishFail('missing');
+    return;
+  }
+  var m = f.m;
+  m.sa = sa; m.sb = sb; m.done = true; m.hA = L.startA; m.hB = L.startB;
+  var pr = afterScoreChange({ retryFn: function(){ courtFinishDo(true); } });
+  Promise.resolve(pr).then(function(res){
+    if (!res || res.ok === false){
+      courtFinishFail((res && res.reason) || 'failed');
+      return;
+    }
+    courtFinishSuccess(compId, matchId, sa, sb);
+  }, function(){ courtFinishFail('failed'); });
+}
+
+/* ---------- 코트 액션 (이벤트 위임 — click 핸들러에서 호출) ---------- */
+var COURT_FREE_ACTS = { 'ct-open':1, 'ct-pick':1, 'ct-goto':1 };
+var COURT_PHONE_ACTS = { 'ct-start':1, 'ct-finish':1, 'ct-exit':1, 'ct-pin-ok':1, 'ct-pick-overlay':1, 'ct-pick-board':1, 'ct-clear-self':1 };
+function courtActAllowed(act){
+  if (COURT_FREE_ACTS[act]) return true;
+  if (COURT_PHONE_ACTS[act]) return courtMode;
+  return canEdit();
+}
+var COURT_ACTS = {
+  'ct-open': function(){ if (canEdit()) openCourtPanel(); else courtOpenPickerSheet(); },
+  'ct-pick': function(el){ courtSelect(el.getAttribute('data-id')); },
+  'ct-pick-board': function(el){ try{ fsbSheetHide(); }catch(e){} courtSelect(el.getAttribute('data-id')); },
+  'ct-goto': function(el){ location.href = courtUrl(el.getAttribute('data-id')); },
+  'ct-pick-overlay': function(){ courtOpenPickerOverlay(); },
+  'ct-start': function(){ courtStartMatch(); },
+  'ct-clear-self': function(){ courtClearSelf(); },
+  'ct-finish': function(){ courtFinishAsk(); },
+  'ct-exit': function(){ courtAskExit(); },
+  'ct-pin-ok': function(){ courtPinCheck(); },
+  'ct-add': function(){ courtsAddCourt(); },
+  'ct-rename-ask': function(el){ courtRenameAsk(el.getAttribute('data-court')); },
+  'ct-rename-save': function(){ courtRenameSave(); },
+  'ct-del-ask': function(el){ courtDelAsk(el.getAttribute('data-court')); },
+  'ct-del-yes': function(){ courtDelYes(); },
+  'ct-clear-ask': function(el){ courtClearAsk(el.getAttribute('data-court')); },
+  'ct-clear-yes': function(){ courtClearYes(); },
+  'ct-q-up': function(el){ courtQueueMove(el.getAttribute('data-court'), parseInt(el.getAttribute('data-idx'), 10) || 0, -1); },
+  'ct-q-down': function(el){ courtQueueMove(el.getAttribute('data-court'), parseInt(el.getAttribute('data-idx'), 10) || 0, 1); },
+  'ct-q-del': function(el){ courtQueueRemove(el.getAttribute('data-court'), parseInt(el.getAttribute('data-idx'), 10) || 0); },
+  'ct-q-clear': function(el){ courtQueueClear(el.getAttribute('data-court')); },
+  'ct-link': function(el){ courtCopyLink(el.getAttribute('data-court')); },
+  'ct-assign': function(el){ if (state) courtOpenAssignSheet({ compId:state.id, matchId:el.getAttribute('data-id'), from:'score' }); },
+  'ct-assign-open': function(el){ courtOpenMatchPicker(el.getAttribute('data-court')); },
+  'ct-item-open': function(el){ courtOpenAssignSheet({ compId:el.getAttribute('data-comp'), matchId:el.getAttribute('data-mid'), from:'court' }); },
+  'ct-assign-to': function(el){ courtAssignTo(el.getAttribute('data-court'), el.getAttribute('data-mode')); },
+  'ct-unassign': function(el){ courtUnassign(el.getAttribute('data-court')); },
+  'ct-assign-new': function(){ courtAssignNew(); },
+  'ct-pick-assign': function(el){ courtPickAssign(el.getAttribute('data-court'), el.getAttribute('data-comp'), el.getAttribute('data-mid')); }
+};
 
 /* ============================================================
    📺 독립 점수판 (자유 점수판) — 대회 데이터와 연결 없음
@@ -8077,10 +9410,14 @@ function fsbLivePayload(status){
 }
 function fsbLivePush(status){
   if (!FSB_LINK || FSB_LINK.mirror) return;   /* 거울 모드는 절대 쓰지 않는다 */
-  if (!fbDb || !state || !state.id) return;
+  if (!fbDb) return;
   if (!canScore()) return;                     /* 관람 모드에서는 송출하지 않는다 */
-  var key = fsbLiveKey(state.id, FSB_LINK.mid);
+  var compId = FSB_LINK.compId || (state && state.id);
+  var mid = FSB_LINK.mid || FSB_LINK.matchId;
+  if (!compId || !mid) return;
+  var key = fsbLiveKey(compId, mid);
   if (!key) return;
+  FSB_LINK.lastPushAt = Date.now();
   try { fbDb.child(key).set(fsbLivePayload(status)); } catch(e) {}
 }
 /* 대회 지우기·전날 자동 정리 때 그 대회의 임시 실시간 키도 함께 정리 */
@@ -8189,7 +9526,10 @@ function fsbPoint(team, d){
   if (FSB_LINK) fsbLivePush('live');   /* 심판 → 거울 실시간 송출 */
   /* 경기 연동 모드: 목표 점수에 처음 닿는 순간(동점 제외) 경기 종료 확인창을 띄운다.
      듀스로 목표 점수를 넘긴 뒤(v > target)에는 묻지 않고, −1 뒤 다시 목표 점수에 닿으면 또 묻는다. */
-  if (FSB_LINK && FSB_LINK.target > 0 && d > 0 && v === FSB_LINK.target && FSB.s[0] !== FSB.s[1]) fsbTargetAsk();
+  if (FSB_LINK && FSB_LINK.target > 0 && d > 0 && v === FSB_LINK.target && FSB.s[0] !== FSB.s[1]){
+    if (FSB_LINK.court) courtFinishAsk();
+    else fsbTargetAsk();
+  }
 }
 /* 목표 점수 도달 확인창 — [계속하기]는 저장 없이 점수판에 남고,
    [경기 종료 · 반영]은 기존 saveScoreNow() 저장 흐름(afterScoreChange → closeSheet → fsbClose)으로 바로 반영한다. */
@@ -8424,12 +9764,16 @@ function fsbRender(){
     : '';
   var linked = !!FSB_LINK;
   var mirror = linked && !!FSB_LINK.mirror;
+  var courtLinked = linked && !!FSB_LINK.court;
+  var courtName = courtLinked ? (FSB_LINK.courtName || '코트') : '';
   var mReady = mirror && !!FSB_LINK.ready;
   var mEnded = mirror && mReady && !!FSB_LINK.ended;
   var titleBadge;
   if (mirror){
     titleBadge = '<span class="fsb-count link">🪞 거울 모드' + (mReady ? (mEnded ? ' · 🏁 종료' : ' · 진행 중') : ' · 대기') +
       (mReady ? (FSB_LINK.sameDir ? ' · 같은 방향' : ' · 좌우 반전') : '') + '</span>';
+  } else if (courtLinked){
+    titleBadge = '<span class="fsb-count link">목표 ' + esc(FSB_LINK.target != null ? FSB_LINK.target : '') + '점</span>';
   } else if (linked){
     titleBadge = '<span class="fsb-count link">경기 연동' + (FSB_LINK.target != null ? ' · 목표 ' + esc(FSB_LINK.target) + '점' : '') + '</span>';
   } else {
@@ -8444,6 +9788,14 @@ function fsbRender(){
           '<button class="fsb-cta" onclick="fsbFlipNow()" aria-label="거울 방향 바꾸기 — 같은 방향과 좌우 반전">' + dirLbl + '</button>' +
         '</div>' +
         '<button class="fsb-cta fin" onclick="fsbClose()" aria-label="거울 점수판 닫기">닫기</button>' +
+      '</div>'
+    : courtLinked
+    ? '<div class="fsb-actions">' +
+        '<button class="fsb-cta zero" onclick="fsbZero()" aria-label="이 경기의 시작 점수로 되돌리기">↺ 시작점</button>' +
+        '<div class="fsb-actions-mid">' + rotBtn +
+          '<button class="fsb-cta" onclick="courtSwitchSheet()" aria-label="코트 바꾸기">↩ 코트</button>' +
+        '</div>' +
+        '<button class="fsb-cta fin" onclick="courtFinishAsk()" aria-label="이 점수로 경기 종료하고 저장">🏁 경기 종료</button>' +
       '</div>'
     : linked
     ? '<div class="fsb-actions">' +
@@ -8491,10 +9843,12 @@ function fsbRender(){
     : '';
   box.innerHTML =
     '<div class="fsb-bar">' +
-      '<div class="fsb-title">' + (mirror ? '🪞 거울 점수판' : '📺 점수판') + titleBadge + '</div>' +
+      '<div class="fsb-title">' + (courtLinked ? ('🏟️ ' + esc(courtName)) : (mirror ? '🪞 거울 점수판' : '📺 점수판')) + titleBadge + '</div>' +
       '<span class="fsb-sp"></span>' +
       fsBtn +
-      '<button class="fsb-ico" onclick="fsbClose()" aria-label="점수판 닫기" title="' + (mirror ? '거울 점수판 닫기' : (linked ? '닫기 (저장 안 함)' : '닫기')) + '">✕</button>' +
+      (courtLinked
+        ? '<button class="fsb-ico" onclick="courtAskExit()" aria-label="운영진 PIN" title="운영진 PIN">🔒</button>'
+        : '<button class="fsb-ico" onclick="fsbClose()" aria-label="점수판 닫기" title="' + (mirror ? '거울 점수판 닫기' : (linked ? '닫기 (저장 안 함)' : '닫기')) + '">✕</button>') +
     '</div>' +
     boardHtml +
     endedBar +
@@ -8942,6 +10296,7 @@ document.addEventListener('keydown', function(e){
   if (e.key === 'Escape'){
     var sheet = document.getElementById('fsbSheet');
     if (sheet && !sheet.hidden){ fsbSheetHide(); return; }
+    if (courtMode && FSB_LINK && FSB_LINK.court) return;   /* 코트 모드에서는 실수로 닫히지 않게 */
     fsbClose();
   }
 });
