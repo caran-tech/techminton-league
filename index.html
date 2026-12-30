@@ -1518,11 +1518,14 @@ body.board-on #boardWrap{display:flex}
 .ctb-card.idle.pulse{animation:ctbPulseIdle 1.15s ease-out 2}
 @keyframes ctbPulse{0%{box-shadow:0 0 0 3px rgba(251,191,36,.75),0 0 42px 2px rgba(251,191,36,.55)}100%{box-shadow:0 0 0 1px rgba(251,191,36,.24),0 0 26px -7px rgba(251,191,36,.4)}}
 @keyframes ctbPulseIdle{0%{box-shadow:0 0 0 2px rgba(46,230,166,.55),0 0 30px 0 rgba(46,230,166,.3)}100%{box-shadow:none}}
-.ctb-courtbg{position:absolute;inset:11% 6% 15% 6%;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:0}
-.ctb-card.vert .ctb-courtbg{inset:9% 14% 15% 14%}
+.ctb-courtbg{position:absolute;inset:0;display:block;pointer-events:none;z-index:0}
 .ctb-csvg{width:100%;height:100%;display:block}
-.ctb-csvg .ctb-cl{fill:none;stroke:#5eead4;stroke-opacity:.18;stroke-width:1.25;vector-effect:non-scaling-stroke}
-.ctb-csvg .ctb-net{fill:none;stroke:#5eead4;stroke-opacity:.34;stroke-width:1.4;stroke-dasharray:6 5;vector-effect:non-scaling-stroke}
+.ctb-csvg .ctb-cl{fill:none;stroke:#94a3b8;stroke-opacity:.28;stroke-width:1.25;vector-effect:non-scaling-stroke}
+.ctb-csvg .ctb-net{fill:none;stroke:#94a3b8;stroke-opacity:.44;stroke-width:1.5;stroke-dasharray:8 6;vector-effect:non-scaling-stroke}
+.ctb-card.live .ctb-csvg .ctb-cl{stroke:#5eead4;stroke-opacity:.30}
+.ctb-card.live .ctb-csvg .ctb-net{stroke:#5eead4;stroke-opacity:.48}
+.ctb-card.next .ctb-csvg .ctb-cl{stroke:#fcd34d;stroke-opacity:.30}
+.ctb-card.next .ctb-csvg .ctb-net{stroke:#fcd34d;stroke-opacity:.48}
 .ctb-top{position:relative;z-index:1;display:flex;align-items:flex-start;justify-content:space-between;gap:6px;min-width:0;flex:0 0 auto}
 .ctb-cname{font-size:clamp(14px,1.5vw,29px);font-weight:800;letter-spacing:-.01em;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .ctb-pill{flex:none;display:inline-flex;align-items:center;gap:4px;padding:clamp(2px,.3vw,5px) clamp(6px,.55vw,10px);border-radius:999px;
@@ -12925,13 +12928,13 @@ function boardRenderSoon(){
   boardRenderTimer = setTimeout(function(){ boardRenderTimer = 0; if (boardMode) renderBoard(); }, 55);
 }
 
-/* ---------- BWF 복식 코트 SVG (13.4m × 6.1m, ×10 좌표) ---------- */
+/* ---------- 복식 코트 라인 SVG — 카드 전체를 꽉 채운다(실제 비율 무시, preserveAspectRatio=none)
+   · 카드 테두리가 바깥 복식 경계선 역할 → 바깥 사각형은 그리지 않는다
+   · 복식 롱서비스라인(앞뒤) · 쇼트서비스라인 · 센터라인(쇼트서비스~뒤 경계) · 중앙 점선 넷
+   · 단식 사이드라인은 그리지 않는다(지렌님 지시) ---------- */
 function boardCourtSvg(orient){
   if (orient === 'h'){
-    return '<svg class="ctb-csvg" viewBox="0 0 1340 610" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">' +
-      '<rect class="ctb-cl" x="0" y="0" width="1340" height="610"/>' +
-      '<line class="ctb-cl" x1="0" y1="46" x2="1340" y2="46"/>' +
-      '<line class="ctb-cl" x1="0" y1="564" x2="1340" y2="564"/>' +
+    return '<svg class="ctb-csvg" viewBox="0 0 1340 610" preserveAspectRatio="none" aria-hidden="true" focusable="false">' +
       '<line class="ctb-cl" x1="76" y1="0" x2="76" y2="610"/>' +
       '<line class="ctb-cl" x1="1264" y1="0" x2="1264" y2="610"/>' +
       '<line class="ctb-cl" x1="472" y1="0" x2="472" y2="610"/>' +
@@ -12941,10 +12944,7 @@ function boardCourtSvg(orient){
       '<line class="ctb-net" x1="670" y1="0" x2="670" y2="610"/>' +
       '</svg>';
   }
-  return '<svg class="ctb-csvg" viewBox="0 0 610 1340" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">' +
-    '<rect class="ctb-cl" x="0" y="0" width="610" height="1340"/>' +
-    '<line class="ctb-cl" x1="46" y1="0" x2="46" y2="1340"/>' +
-    '<line class="ctb-cl" x1="564" y1="0" x2="564" y2="1340"/>' +
+  return '<svg class="ctb-csvg" viewBox="0 0 610 1340" preserveAspectRatio="none" aria-hidden="true" focusable="false">' +
     '<line class="ctb-cl" x1="0" y1="76" x2="610" y2="76"/>' +
     '<line class="ctb-cl" x1="0" y1="1264" x2="610" y2="1264"/>' +
     '<line class="ctb-cl" x1="0" y1="472" x2="610" y2="472"/>' +
