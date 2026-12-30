@@ -13,14 +13,15 @@
 window.__QR_HEAD = /(?:^|[?&])qr=1(?:[?&]|$)/.test(String(location.search || ''));
 window.__COURT_HEAD = /(?:^|[?&])court=[^&]*(?:[?&]|$)/.test(String(location.search || ''));
 window.__BOARD_HEAD = /(?:^|[?&])board=1(?:[?&]|$)/.test(String(location.search || ''));
+if (window.__BOARD_HEAD){ var _bdTheme = document.querySelector('meta[name="theme-color"]'); if (_bdTheme) _bdTheme.setAttribute('content', '#0f1318'); }
 document.write('<meta name="apple-mobile-web-app-title" content="' + (window.__BOARD_HEAD ? '코트 전광판' : (window.__COURT_HEAD ? '코트 점수판' : (window.__QR_HEAD ? '점수 입력' : '리그·대회'))) + '">');
 </script>
 <meta name="description" content="태전테크민턴 리그·대회 운영 — 예선 조 편성, 본선 대진표, 점수 기록">
-<script>document.write('<link rel="manifest" href="' + (window.__COURT_HEAD ? 'manifest-court.webmanifest?v=20261230' : (window.__QR_HEAD ? 'manifest-qr.webmanifest?v=20261224' : 'manifest.webmanifest?v=20261218')) + '">');</script>
+<script>document.write('<link rel="manifest" href="' + (window.__BOARD_HEAD ? 'manifest-board.webmanifest?v=20261231' : (window.__COURT_HEAD ? 'manifest-court.webmanifest?v=20261230' : (window.__QR_HEAD ? 'manifest-qr.webmanifest?v=20261224' : 'manifest.webmanifest?v=20261218'))) + '">');</script>
 <link rel="icon" href="favicon.svg?v=20261218" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png?v=20261218" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261218">
-<script>document.write('<title>' + (window.__BOARD_HEAD ? '태전테크민턴 코트 전광판' : (window.__COURT_HEAD ? '테크민턴 코트 점수판' : (window.__QR_HEAD ? '테크민턴 점수 입력' : '테크민턴 리그·대회'))) + '</title>');</script>
+<script>document.write('<title>' + (window.__BOARD_HEAD ? '코트 전광판' : (window.__COURT_HEAD ? '테크민턴 코트 점수판' : (window.__QR_HEAD ? '테크민턴 점수 입력' : '테크민턴 리그·대회'))) + '</title>');</script>
 <style>
 :root{
   --bg:#f1efe8; --surface:#fffefb; --surface-2:#f7f5ee; --surface-3:#efeee5;
@@ -13366,7 +13367,7 @@ function renderBoard(){
     var fv = !!boardFlipV, fh = !!boardFlipH;
     var ibRow = fv ? 2 : 1, sRow = fv ? 1 : 2;
     var infoCol = fh ? 3 : 1, bigCol = fh ? 1 : 3;
-    var sCols = fh ? { s1:1, s2:2, s3:3, s4:4 } : { s4:1, s3:2, s2:3, s1:4 };
+    var sCols = fh ? { s4:1, s3:2, s2:3, s1:4 } : { s1:1, s2:2, s3:3, s4:4 };
     var infoStyle = 'grid-column:' + infoCol + ' / ' + (infoCol + 2) + ';grid-row:' + ibRow + ' / ' + (ibRow + 1);
     var bigStyle = 'grid-column:' + bigCol + ' / ' + (bigCol + 2) + ';grid-row:' + ibRow + ' / ' + (ibRow + 1);
     var slStyle = {};
@@ -13578,7 +13579,7 @@ function boardInit(){
   boardEnsureDom();
   boardUpdateHead({ live:0, wait:0 }, '태전테크민턴 코트 전광판');
   if (!boardClockTimer) boardClockTimer = setInterval(function(){ if (boardMode) boardUpdateClock(); }, 1000);
-  try{ document.title = '태전테크민턴 코트 전광판'; }catch(e){}
+  try{ document.title = '코트 전광판'; }catch(e){}
 }
 if (boardMode) boardInit();
 
