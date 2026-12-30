@@ -12,14 +12,15 @@
 /* ?qr=1 점수 입력 모드 · ?court= 코트 점수판 모드: 즐겨찾기·홈 화면 추가로 다시 열어도 그 모드가 유지되도록 head 의 매니페스트·제목을 나눠 쓴다(localStorage 저장 없음). */
 window.__QR_HEAD = /(?:^|[?&])qr=1(?:[?&]|$)/.test(String(location.search || ''));
 window.__COURT_HEAD = /(?:^|[?&])court=[^&]*(?:[?&]|$)/.test(String(location.search || ''));
-document.write('<meta name="apple-mobile-web-app-title" content="' + (window.__COURT_HEAD ? '코트 점수판' : (window.__QR_HEAD ? '점수 입력' : '리그·대회')) + '">');
+window.__BOARD_HEAD = /(?:^|[?&])board=1(?:[?&]|$)/.test(String(location.search || ''));
+document.write('<meta name="apple-mobile-web-app-title" content="' + (window.__BOARD_HEAD ? '코트 전광판' : (window.__COURT_HEAD ? '코트 점수판' : (window.__QR_HEAD ? '점수 입력' : '리그·대회'))) + '">');
 </script>
 <meta name="description" content="태전테크민턴 리그·대회 운영 — 예선 조 편성, 본선 대진표, 점수 기록">
 <script>document.write('<link rel="manifest" href="' + (window.__COURT_HEAD ? 'manifest-court.webmanifest?v=20261230' : (window.__QR_HEAD ? 'manifest-qr.webmanifest?v=20261224' : 'manifest.webmanifest?v=20261218')) + '">');</script>
 <link rel="icon" href="favicon.svg?v=20261218" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png?v=20261218" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261218">
-<script>document.write('<title>' + (window.__COURT_HEAD ? '테크민턴 코트 점수판' : (window.__QR_HEAD ? '테크민턴 점수 입력' : '테크민턴 리그·대회')) + '</title>');</script>
+<script>document.write('<title>' + (window.__BOARD_HEAD ? '태전테크민턴 코트 전광판' : (window.__COURT_HEAD ? '테크민턴 코트 점수판' : (window.__QR_HEAD ? '테크민턴 점수 입력' : '테크민턴 리그·대회'))) + '</title>');</script>
 <style>
 :root{
   --bg:#f1efe8; --surface:#fffefb; --surface-2:#f7f5ee; --surface-3:#efeee5;
@@ -1461,6 +1462,174 @@ body.court-on #courtWrap{display:flex}
 .cw-pick .ct-pick{padding:16px 14px}
 .cw-pick .pnm{font-size:22px}
 @media (prefers-color-scheme:dark){ .cw-go{color:#04170f} }
+
+/* =====================================================================
+   📺 코트 전광판 (?board=1) — 체육관 TV용 보기 전용 판
+   · 자리(배치)는 CSS Grid 배치만 바꾼다 — 글자에는 transform/rotate 를 쓰지 않는다
+   · 설정값은 모두 localStorage(모니터별) · Firebase에는 절대 쓰지 않는다
+   ===================================================================== */
+body.board-on{padding-bottom:0 !important;overflow:hidden !important;background:#071312}
+body.board-on .top, body.board-on #tabbar, body.board-on #main, body.board-on #compBar, body.board-on #courtBar,
+body.board-on #courtWrap, body.board-on #fsbWrap, body.board-on #modal, body.board-on #netbar, body.board-on #saveerr,
+body.board-on #toast, body.board-on #loading{display:none !important}
+#boardWrap{position:fixed;inset:0;z-index:130;display:none;flex-direction:column;min-width:0;min-height:0;
+  background:#071312;color:#ecf8f4;overflow:hidden;
+  padding:calc(8px + env(safe-area-inset-top)) 16px calc(10px + env(safe-area-inset-bottom))}
+body.board-on #boardWrap{display:flex}
+#boardWrap *{box-sizing:border-box}
+.bd-head{flex:0 0 auto;display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;min-width:0}
+.bd-brand{display:flex;align-items:center;gap:8px;min-width:0;flex:0 1 auto}
+.bd-mark{flex:none;width:clamp(24px,2vw,34px);height:clamp(24px,2vw,34px);border-radius:9px;display:grid;place-items:center;
+  background:rgba(46,230,166,.12);border:1px solid rgba(46,230,166,.28);font-size:clamp(13px,1.1vw,19px)}
+.bd-title{font-size:clamp(15px,1.35vw,23px);font-weight:900;letter-spacing:-.01em;color:#eafaf5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bd-hdinfo{display:flex;align-items:center;gap:12px;min-width:0;flex:0 1 auto;border-left:1px solid rgba(94,234,212,.16);padding-left:12px}
+#boardWrap:not(.gridmode) .bd-hdinfo{display:none}
+.bd-hdcomp{font-size:clamp(13px,1.05vw,19px);font-weight:800;color:#dff3ee;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.bd-hdclock{flex:none;font-family:"Fredoka","Barlow Condensed","JetBrains Mono",ui-monospace,monospace;font-weight:600;
+  font-size:clamp(22px,2.05vw,36px);line-height:1;font-variant-numeric:tabular-nums;color:#f4fbf9;white-space:nowrap}
+.bd-hdright{margin-left:auto;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:5px;min-width:0}
+.bd-pill{display:inline-flex;align-items:center;height:clamp(26px,2.1vw,34px);padding:0 clamp(8px,.7vw,12px);border-radius:999px;
+  font-size:clamp(11px,.9vw,15px);font-weight:800;white-space:nowrap;
+  background:rgba(46,230,166,.09);border:1px solid rgba(46,230,166,.3);color:#6ef0c2}
+.bd-pill.wait{background:rgba(251,191,36,.08);border-color:rgba(251,191,36,.32);color:#fbbf24}
+.bd-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:clamp(28px,2.35vw,36px);
+  padding:0 clamp(8px,.75vw,13px);border-radius:9px;font-size:clamp(11.5px,.95vw,15px);font-weight:800;letter-spacing:-.01em;
+  color:#d9f3ec;background:rgba(255,255,255,.055);border:1px solid rgba(148,163,184,.26);white-space:nowrap;cursor:pointer;line-height:1}
+.bd-btn:active{filter:brightness(1.25)}
+.bd-btn.on{background:rgba(46,230,166,.15);border-color:rgba(46,230,166,.55);color:#8ff2d2}
+#bdFlipBtn.on{background:rgba(251,191,36,.16);border-color:#fbbf24;color:#fbbf24}
+#bdLayoutBtn.on{background:rgba(46,230,166,.12);border-color:rgba(46,230,166,.45);color:#8ff2d2}
+.bd-body{flex:1 1 auto;min-height:0;min-width:0;display:flex;flex-direction:column;gap:8px;padding-top:9px;overflow:hidden}
+.bd-grid{flex:1 1 auto;min-height:0;min-width:0;display:grid;gap:clamp(7px,.75vw,12px)}
+.bd-grid.plan{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:minmax(0,1.45fr) minmax(0,1fr)}
+.bd-grid.grid8{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+.bd-loading{grid-column:1 / -1;display:grid;place-items:center;font-size:18px;font-weight:800;color:#6f8f89}
+
+/* 코트 카드 */
+.ctb-card{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;
+  border-radius:clamp(10px,1vw,17px);padding:clamp(8px,.95vw,16px);
+  background:linear-gradient(155deg,#0d2b26 0%,#09201c 100%);
+  border:1.5px solid rgba(120,150,145,.26);color:#ecf8f4;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.02)}
+.ctb-card.live{border-color:#2ee6a6;box-shadow:0 0 0 1px rgba(46,230,166,.24),0 0 26px -7px rgba(46,230,166,.42),inset 0 0 34px -22px rgba(46,230,166,.55)}
+.ctb-card.next{border-color:#fbbf24;box-shadow:0 0 0 1px rgba(251,191,36,.24),0 0 26px -7px rgba(251,191,36,.4),inset 0 0 34px -22px rgba(251,191,36,.5)}
+.ctb-card.idle{border-color:rgba(120,150,145,.2)}
+.ctb-card.pulse{animation:ctbPulse 1.15s ease-out 2}
+.ctb-card.idle.pulse{animation:ctbPulseIdle 1.15s ease-out 2}
+@keyframes ctbPulse{0%{box-shadow:0 0 0 3px rgba(251,191,36,.75),0 0 42px 2px rgba(251,191,36,.55)}100%{box-shadow:0 0 0 1px rgba(251,191,36,.24),0 0 26px -7px rgba(251,191,36,.4)}}
+@keyframes ctbPulseIdle{0%{box-shadow:0 0 0 2px rgba(46,230,166,.55),0 0 30px 0 rgba(46,230,166,.3)}100%{box-shadow:none}}
+.ctb-courtbg{position:absolute;inset:11% 6% 15% 6%;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:0}
+.ctb-card.vert .ctb-courtbg{inset:9% 14% 15% 14%}
+.ctb-csvg{width:100%;height:100%;display:block}
+.ctb-csvg .ctb-cl{fill:none;stroke:#5eead4;stroke-opacity:.18;stroke-width:1.25;vector-effect:non-scaling-stroke}
+.ctb-csvg .ctb-net{fill:none;stroke:#5eead4;stroke-opacity:.34;stroke-width:1.4;stroke-dasharray:6 5;vector-effect:non-scaling-stroke}
+.ctb-top{position:relative;z-index:1;display:flex;align-items:flex-start;justify-content:space-between;gap:6px;min-width:0;flex:0 0 auto}
+.ctb-cname{font-size:clamp(14px,1.5vw,29px);font-weight:800;letter-spacing:-.01em;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ctb-pill{flex:none;display:inline-flex;align-items:center;gap:4px;padding:clamp(2px,.3vw,5px) clamp(6px,.55vw,10px);border-radius:999px;
+  font-size:clamp(10.5px,.88vw,16px);font-weight:800;line-height:1.25;white-space:nowrap;
+  color:#8aa5a0;background:rgba(148,163,184,.09);border:1px solid rgba(148,163,184,.24)}
+.ctb-pill .ctb-dot{width:.55em;height:.55em;border-radius:50%;background:currentColor;flex:none}
+.ctb-card.live .ctb-pill{color:#5ff0bd;background:rgba(46,230,166,.12);border-color:rgba(46,230,166,.46)}
+.ctb-card.next .ctb-pill{color:#fbbf24;background:rgba(251,191,36,.12);border-color:rgba(251,191,36,.55)}
+.ctb-center{position:relative;z-index:1;flex:1 1 auto;min-height:0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:clamp(2px,.45vw,8px);text-align:center}
+.ctb-card.horiz .ctb-center{flex-direction:row;gap:clamp(6px,1.4vw,26px)}
+.ctb-side{min-width:0;max-width:100%;font-size:clamp(17px,2.25vw,44px);font-weight:800;letter-spacing:-.02em;line-height:1.12;
+  word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ctb-card.horiz .ctb-side{flex:1 1 0}
+.ctb-card.horiz .ctb-side.a{text-align:right}
+.ctb-card.horiz .ctb-side.b{text-align:left}
+.ctb-card.next .ctb-side{color:#f4fffb}
+.ctb-score{flex:none;display:inline-flex;align-items:baseline;gap:.14em;font-family:"Fredoka","JetBrains Mono",ui-monospace,monospace;font-weight:600;
+  font-variant-numeric:tabular-nums;font-size:clamp(28px,4.3vw,84px);line-height:.95;letter-spacing:.005em;
+  color:#2ee6a6;text-shadow:0 0 24px rgba(46,230,166,.34);white-space:nowrap;
+  padding:0 clamp(4px,.55vw,10px);border-radius:clamp(7px,.7vw,13px);background:rgba(5,20,17,.5);border:1px solid rgba(46,230,166,.2)}
+.ctb-card.vert .ctb-score{font-size:clamp(28px,3.9vw,76px)}
+.ctb-score .sc-c{opacity:.85;font-weight:500}
+.ctb-score .sc-wait{font-size:.5em;font-weight:700;letter-spacing:0}
+.ctb-vs{flex:none;font-family:"Fredoka","JetBrains Mono",ui-monospace,monospace;font-weight:600;font-size:clamp(24px,3.4vw,66px);line-height:1;
+  color:#fbbf24;text-shadow:0 0 20px rgba(251,191,36,.3);padding:0 clamp(4px,.7vw,12px);letter-spacing:.02em}
+.ctb-wait{font-size:clamp(17px,2vw,38px);font-weight:800;color:rgba(150,174,169,.72);letter-spacing:-.01em;word-break:keep-all}
+.ctb-wait-sub{font-size:clamp(11px,.95vw,17px);font-weight:700;color:#5d7a74;margin-top:2px}
+.ctb-nextbar{position:relative;z-index:1;flex:0 0 auto;display:flex;align-items:center;gap:clamp(4px,.55vw,9px);min-width:0;
+  margin-top:clamp(4px,.6vw,10px);padding:clamp(4px,.5vw,9px) clamp(6px,.7vw,11px);border-radius:clamp(7px,.6vw,11px);
+  background:rgba(4,16,14,.74);border:1px solid rgba(94,234,212,.1);font-size:clamp(10.5px,.92vw,17px);line-height:1.2}
+.ctb-tag{flex:none;padding:1px clamp(4px,.4vw,7px);border-radius:5px;background:#fbbf24;color:#1b1300;font-size:.86em;font-weight:900;white-space:nowrap}
+.ctb-tag.info{background:rgba(148,163,184,.18);color:#a9bfba}
+.ctb-nextnames{flex:1 1 auto;min-width:0;font-weight:800;color:#e6f6f1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctb-nextmeta{flex:none;max-width:46%;font-weight:700;color:#8aa5a0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctb-nextnames.dim{color:#6f8b85;font-weight:700}
+.ctb-qbadge{flex:none;padding:1px clamp(4px,.4vw,6px);border-radius:5px;font-size:.84em;font-weight:800;white-space:nowrap;
+  color:#fbbf24;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.34)}
+
+/* 정보 패널 (평면도) */
+.ctb-info{position:relative;display:flex;align-items:center;justify-content:space-between;gap:clamp(8px,2vw,36px);min-width:0;min-height:0;overflow:hidden;
+  border-radius:clamp(10px,1vw,17px);padding:clamp(12px,1.9vw,32px);
+  background:linear-gradient(155deg,#0b2622 0%,#081c19 100%);border:1.5px solid rgba(94,234,212,.14)}
+.ctb-info-main{min-width:0;display:flex;flex-direction:column;gap:clamp(5px,.7vw,12px)}
+.ctb-comp{font-size:clamp(19px,2.4vw,48px);font-weight:900;letter-spacing:-.025em;line-height:1.16;color:#f2fbf8;word-break:keep-all;overflow-wrap:anywhere}
+.ctb-sub{font-size:clamp(11.5px,1.05vw,21px);font-weight:800;color:#2ee6a6;letter-spacing:.01em;line-height:1.25}
+.ctb-legend{display:flex;flex-wrap:wrap;gap:clamp(6px,.9vw,18px);font-size:clamp(10.5px,.9vw,17px);font-weight:700;color:#8aa5a0;line-height:1.2}
+.ctb-legend .lg{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.ctb-legend .lg i{font-style:normal}
+.ctb-legend .lg.live i{color:#2ee6a6}
+.ctb-legend .lg.next{color:#fbbf24}
+.ctb-legend .lg.idle i{color:#7f958f}
+.ctb-clock{flex:none;font-family:"Fredoka","Barlow Condensed","JetBrains Mono",ui-monospace,monospace;font-weight:600;
+  font-size:clamp(42px,7.2vw,130px);line-height:.88;letter-spacing:.005em;font-variant-numeric:tabular-nums;color:#f4fbf9;
+  text-shadow:0 0 28px rgba(46,230,166,.15);white-space:nowrap}
+@media (max-width:900px){
+  .ctb-info{flex-direction:column;align-items:flex-start;justify-content:center;gap:8px}
+  .ctb-clock{font-size:clamp(36px,8vw,74px)}
+}
+
+/* 6코트+ 추가 코트 (아래 컴팩트 줄) */
+.bd-extra{flex:0 0 auto;display:flex;gap:8px;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.bd-extra::-webkit-scrollbar{display:none}
+.bd-extra:empty{display:none}
+.ctb-xcard{flex:1 1 0;min-width:160px;display:flex;align-items:center;gap:8px;min-width:0;padding:7px 11px;border-radius:12px;
+  background:linear-gradient(155deg,#0d2b26,#09201c);border:1px solid rgba(120,150,145,.24)}
+.ctb-xcard.live{border-color:rgba(46,230,166,.6)}
+.ctb-xcard.next{border-color:rgba(251,191,36,.65)}
+.ctb-xname{flex:none;font-size:clamp(12px,1.05vw,18px);font-weight:900;white-space:nowrap}
+.ctb-xst{flex:1 1 auto;min-width:0;font-size:clamp(11px,.9vw,15px);font-weight:700;color:#8aa5a0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctb-xcard.live .ctb-xst{color:#5ff0bd}
+.ctb-xcard.next .ctb-xst{color:#fbbf24}
+.ctb-xsc{flex:none;font-family:"Fredoka","JetBrains Mono",ui-monospace,monospace;font-weight:600;font-size:clamp(13px,1.25vw,21px);color:#2ee6a6;white-space:nowrap}
+
+/* ⚙️ 배치 모달 */
+.bd-modal{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:14px;
+  background:rgba(2,10,9,.76);backdrop-filter:blur(3px)}
+.bd-modal[hidden]{display:none}
+.bd-mcard{width:100%;max-width:540px;max-height:92vh;overflow-y:auto;border-radius:18px;padding:16px 18px calc(16px + env(safe-area-inset-bottom));
+  background:#0b211d;border:1px solid rgba(94,234,212,.2);box-shadow:0 20px 60px rgba(0,0,0,.5);color:#ecf8f4}
+.bd-mhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.bd-mtitle{font-size:clamp(18px,1.5vw,22px);font-weight:900;letter-spacing:-.01em}
+.bd-mx{flex:none;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.07);border:1px solid rgba(148,163,184,.25);color:#bcd6cf;font-size:14px;font-weight:800}
+.bd-msec{margin-top:12px}
+.bd-msec.dim .bd-slotrows{opacity:.55}
+.bd-mlbl{font-size:13.5px;font-weight:800;color:#8ff2d2;margin-bottom:6px;letter-spacing:.01em}
+.bd-mlbl span{font-weight:700;color:#7b9a93;margin-left:4px}
+.bd-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.bd-segbtn{height:44px;padding:0 8px;border-radius:11px;font-size:clamp(13px,1.05vw,15.5px);font-weight:800;line-height:1.2;
+  color:#b8d3cc;background:rgba(255,255,255,.05);border:1px solid rgba(148,163,184,.24)}
+.bd-segbtn.on{background:rgba(46,230,166,.16);border-color:#2ee6a6;color:#8ff2d2}
+.bd-slotrows{display:grid;gap:7px}
+.bd-slotrow{display:flex;align-items:center;gap:10px;min-width:0}
+.bd-slotrow label{flex:1 1 auto;min-width:0;font-size:clamp(13px,1.05vw,15.5px);font-weight:800;line-height:1.25}
+.bd-slotrow label span{display:block;font-size:11.5px;font-weight:700;color:#7b9a93;margin-top:1px}
+.bd-slotrow select{flex:0 0 46%;max-width:210px;height:40px;border-radius:10px;border:1px solid rgba(148,163,184,.3);
+  background:#0e2a25;color:#ecf8f4;padding:0 8px;font-size:15px;font-weight:700}
+.bd-mnote{margin-top:6px;font-size:12.5px;font-weight:700;color:#7b9a93}
+.bd-mfoot{display:flex;gap:8px;margin-top:14px}
+.bd-mbtn{flex:1;height:46px;border-radius:12px;font-size:15.5px;font-weight:900;color:#cfe6e0;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.28)}
+.bd-mbtn.pri{background:#2ee6a6;border-color:#2ee6a6;color:#04211a}
+@media (max-width:420px){.bd-slotrow select{flex-basis:48%}.bd-mcard{padding-left:14px;padding-right:14px}}
+
+/* HQ 코트 현황 헤더의 📺 전광판 링크 */
+.sh-head .bd-link{text-decoration:none;color:var(--court-ink);background:var(--court-soft);box-shadow:inset 0 0 0 1px var(--court);cursor:pointer}
+@media (max-width:420px){.sh-head .bd-link{padding:0 8px;font-size:12.5px}}
+
 </style>
 </head>
 <body>
@@ -1508,6 +1677,7 @@ body.court-on #courtWrap{display:flex}
   <div class="fsb-sheet" id="fsbSheet" hidden><div class="fsb-sheet-in" role="dialog" aria-modal="true" aria-label="점수판 팝업"></div></div>
 </div>
 <div id="courtWrap" aria-hidden="true"></div>
+<div id="boardWrap" aria-hidden="true"></div>
 
 <div id="loading"><div class="spin"></div><div>대회 자료를 불러오는 중…</div></div>
 <!-- Firebase Realtime Database (compat SDK) -->
@@ -3884,10 +4054,19 @@ try{
     else { courtPickId = ''; try{ courtPickId = localStorage.getItem(COURT_KEY) || ''; }catch(e){ courtPickId = ''; } }
   }
 }catch(e){}
+/* 코트 전광판(?board=1) — 체육관 TV용 공개 보기 전용. PIN 없이 열리고, 어떤 경우에도 Firebase에 쓰지 않는다. */
+var boardMode = false;
+try{
+  if (/(?:^|[?&])board=1(?:[?&]|$)/.test(String(location.search || ''))){
+    boardMode = true;
+    isAdmin = false; qrMode = false; courtMode = false;   /* 저장된 운영진·QR·코트 모드와 무관하게 전광판은 읽기 전용 */
+  }
+}catch(e){}
+try{ if (boardMode) document.body.classList.add('board-on'); }catch(e){}
 function qrScoreOnly(){ return qrMode && !isAdmin; }
 function courtScoreOnly(){ return courtMode && !isAdmin; }
 function canEdit(){ return isAdmin && !fbOff; }
-function canScore(){ return !fbOff && (isAdmin || qrMode || courtMode); }   /* 점수 입력 권한 — 운영진·QR 점수·코트 폰 모드 */
+function canScore(){ return !fbOff && !boardMode && (isAdmin || qrMode || courtMode); }   /* 점수 입력 권한 — 운영진·QR 점수·코트 폰 모드(전광판은 항상 보기 전용) */
 function lockToast(){
   toast(courtMode
     ? '🏟️ 코트 모드입니다 · 운영진 PIN을 넣으면 전체 화면으로 돌아갑니다'
@@ -6368,6 +6547,7 @@ function renderQrEmpty(){
     '<p>운영진이 대회를 시작하면 이 화면에 예선·본선 경기가 나타나고, 여기서 바로 점수를 입력할 수 있습니다.</p></section>';
 }
 function render(){
+  if (boardMode){ renderBoard(); return; }
   if (courtMode){ renderCourt(); return; }
   if (view!=='prep' && view!=='archive' && !state) view = 'prep';
   if (view!=='prep' && view!=='archive' && state && (!state.groups || !state.groups.length)) view = 'prep';
@@ -10655,6 +10835,7 @@ function courtLiveUiSoon(){
 }
 function courtOnLiveChanged(keys){
   if (!keys || !keys.length) return;
+  if (boardMode){ boardRenderSoon(); return; }
   if (courtMode){
     if (fsbOpenFlag && FSB_LINK && FSB_LINK.court && !courtBusy){
       var lk = fsbLiveKey(FSB_LINK.compId, FSB_LINK.matchId);
@@ -10756,6 +10937,7 @@ function renderCourtBar(){
 function openCourtPanel(){
   if (!canEdit()){ courtOpenPickerSheet(); return; }
   openSheet('<div class="sh-head"><div class="t"><div class="k">COURTS</div><h3>🏟️ 코트 현황</h3></div>' +
+    '<a class="sh-mbtn bd-link" href="' + esc(boardUrl()) + '" target="_blank" rel="noopener" title="코트 전광판 새 창으로 열기">📺 전광판</a>' +
     '<button class="sh-mbtn" data-act="ct-add">+ 코트 추가</button>' +
     '<button class="sh-x" data-act="close">' + icon('close') + '</button></div>' +
     '<div class="sh-body" id="courtPanelBody">' + courtPanelBodyHtml() + '</div>');
@@ -12697,6 +12879,610 @@ document.addEventListener('keydown', function(e){
     fsbClose();
   }
 });
+
+
+/* ============================================================
+   📺 코트 전광판 (?board=1) — 체육관 TV용 보기 전용
+   · Firebase에는 절대 쓰지 않는다(canScore false)
+   · 자리 배치·반전은 CSS Grid 배치만 바꾼다 — 글자 회전/반전 없음
+   · 설정은 모니터별 localStorage (flip · sound · mode · slots)
+   ============================================================ */
+var BD_FLIP_KEY = 'techminton_league_board_flip';
+var BD_SOUND_KEY = 'techminton_league_board_sound';
+var BD_MODE_KEY = 'techminton_league_board_mode';
+var BD_SLOTS_KEY = 'techminton_league_board_slots';
+var BD_SLOT_DEFS = [
+  { key:'big', num:5, label:'큰 자리', def:'5코트' },
+  { key:'s1', num:1, label:'자리 1', def:'1코트' },
+  { key:'s2', num:2, label:'자리 2', def:'2코트' },
+  { key:'s3', num:3, label:'자리 3', def:'3코트' },
+  { key:'s4', num:4, label:'자리 4', def:'4코트' }
+];
+var BD_CUSTOM_FILL_ORDER = ['s1','s2','s3','s4','big'];
+function boardLsGet(k){ try{ var v = localStorage.getItem(k); return v == null ? '' : v; }catch(e){ return ''; } }
+function boardLsSet(k, v){ try{ if (v == null || v === '') localStorage.removeItem(k); else localStorage.setItem(k, v); }catch(e){} }
+var boardFlip = boardLsGet(BD_FLIP_KEY) === '1';
+var boardSound = boardLsGet(BD_SOUND_KEY) !== '0';
+var boardLayout = boardLsGet(BD_MODE_KEY) === 'grid' ? 'grid' : 'plan';
+var boardSlots = {};
+try{ var _bds = JSON.parse(boardLsGet(BD_SLOTS_KEY) || '{}'); if (_bds && typeof _bds === 'object' && !Array.isArray(_bds)) boardSlots = _bds; }catch(e){ boardSlots = {}; }
+var boardPrevStates = {}, boardPulse = {}, boardRenderTimer = 0, boardClockTimer = 0;
+var boardAudioCtx = null, boardChimeCount = 0;
+
+function boardUrl(){ try{ return new URL('?board=1', location.href).href; }catch(e){ return '?board=1'; } }
+function boardClockText(){ var d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function boardSlotsCustom(){
+  for (var i=0;i<BD_SLOT_DEFS.length;i++){ var v = boardSlots[BD_SLOT_DEFS[i].key]; if (v && v !== 'auto') return true; }
+  return false;
+}
+function boardSaveSlots(){
+  if (boardSlotsCustom()){ try{ localStorage.setItem(BD_SLOTS_KEY, JSON.stringify(boardSlots)); }catch(e){} }
+  else { try{ localStorage.removeItem(BD_SLOTS_KEY); }catch(e){} }
+}
+function boardRenderSoon(){
+  if (!boardMode) return;
+  if (boardRenderTimer) return;
+  boardRenderTimer = setTimeout(function(){ boardRenderTimer = 0; if (boardMode) renderBoard(); }, 55);
+}
+
+/* ---------- BWF 복식 코트 SVG (13.4m × 6.1m, ×10 좌표) ---------- */
+function boardCourtSvg(orient){
+  if (orient === 'h'){
+    return '<svg class="ctb-csvg" viewBox="0 0 1340 610" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">' +
+      '<rect class="ctb-cl" x="0" y="0" width="1340" height="610"/>' +
+      '<line class="ctb-cl" x1="0" y1="46" x2="1340" y2="46"/>' +
+      '<line class="ctb-cl" x1="0" y1="564" x2="1340" y2="564"/>' +
+      '<line class="ctb-cl" x1="76" y1="0" x2="76" y2="610"/>' +
+      '<line class="ctb-cl" x1="1264" y1="0" x2="1264" y2="610"/>' +
+      '<line class="ctb-cl" x1="472" y1="0" x2="472" y2="610"/>' +
+      '<line class="ctb-cl" x1="868" y1="0" x2="868" y2="610"/>' +
+      '<line class="ctb-cl" x1="0" y1="305" x2="472" y2="305"/>' +
+      '<line class="ctb-cl" x1="868" y1="305" x2="1340" y2="305"/>' +
+      '<line class="ctb-net" x1="670" y1="0" x2="670" y2="610"/>' +
+      '</svg>';
+  }
+  return '<svg class="ctb-csvg" viewBox="0 0 610 1340" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">' +
+    '<rect class="ctb-cl" x="0" y="0" width="610" height="1340"/>' +
+    '<line class="ctb-cl" x1="46" y1="0" x2="46" y2="1340"/>' +
+    '<line class="ctb-cl" x1="564" y1="0" x2="564" y2="1340"/>' +
+    '<line class="ctb-cl" x1="0" y1="76" x2="610" y2="76"/>' +
+    '<line class="ctb-cl" x1="0" y1="1264" x2="610" y2="1264"/>' +
+    '<line class="ctb-cl" x1="0" y1="472" x2="610" y2="472"/>' +
+    '<line class="ctb-cl" x1="0" y1="868" x2="610" y2="868"/>' +
+    '<line class="ctb-cl" x1="305" y1="0" x2="305" y2="472"/>' +
+    '<line class="ctb-cl" x1="305" y1="868" x2="305" y2="1340"/>' +
+    '<line class="ctb-net" x1="0" y1="670" x2="610" y2="670"/>' +
+    '</svg>';
+}
+
+/* ---------- 코트 목록·이름 번호 매칭 ---------- */
+function boardCourtIndex(){
+  var d = courtsData(), ids = courtSortedIds(d), byNum = {}, custom = [];
+  ids.forEach(function(id){
+    var c = d.courts[id] || {};
+    var n = courtNameNum(c);
+    if (n < 100000){ if (!byNum[n]) byNum[n] = id; }
+    else custom.push(id);
+  });
+  return { d:d, ids:ids, byNum:byNum, custom:custom };
+}
+function boardResolvePlan(idx){
+  var res = {}, used = {};
+  BD_SLOT_DEFS.forEach(function(sl){
+    var v = boardSlots[sl.key];
+    if (v === '__empty__'){ res[sl.key] = { slotKey:sl.key, name:sl.def, empty:true, unregistered:false, courtId:'', court:null }; return; }
+    if (v && v !== 'auto'){
+      if (idx.d.courts[v]){ res[sl.key] = { slotKey:sl.key, courtId:v, court:idx.d.courts[v], name:idx.d.courts[v].name || '코트' }; used[v] = 1; }
+      else res[sl.key] = { slotKey:sl.key, name:sl.def, empty:true, unregistered:true, courtId:'', court:null };
+      return;
+    }
+    res[sl.key] = null;
+  });
+  BD_SLOT_DEFS.forEach(function(sl){
+    if (res[sl.key]) return;
+    var id = idx.byNum[sl.num];
+    if (id){ res[sl.key] = { slotKey:sl.key, courtId:id, court:idx.d.courts[id], name:idx.d.courts[id].name || '코트' }; used[id] = 1; }
+  });
+  var rem = idx.custom.filter(function(id){ return !used[id]; });
+  BD_CUSTOM_FILL_ORDER.forEach(function(key){
+    if (res[key] || !rem.length) return;
+    var id = rem.shift();
+    res[key] = { slotKey:key, courtId:id, court:idx.d.courts[id], name:idx.d.courts[id].name || '코트' };
+    used[id] = 1;
+  });
+  BD_SLOT_DEFS.forEach(function(sl){
+    if (!res[sl.key]) res[sl.key] = { slotKey:sl.key, name:sl.def, empty:true, unregistered:true, courtId:'', court:null };
+  });
+  return { res:res, used:used };
+}
+function boardResolveGrid(idx){
+  var cells = [], used = {};
+  for (var n=1; n<=8; n++){
+    var id = idx.byNum[n] || '';
+    if (id){ cells.push({ key:'n'+n, num:n, courtId:id, court:idx.d.courts[id], name:idx.d.courts[id].name || '코트' }); used[id] = 1; }
+    else cells.push({ key:'n'+n, num:n, courtId:'', court:null, name:n + '코트', empty:true, unregistered:true });
+  }
+  var rem = idx.custom.filter(function(id){ return !used[id]; });
+  cells.forEach(function(cell){
+    if (!cell.court && rem.length){
+      var id = rem.shift();
+      cell.courtId = id; cell.court = idx.d.courts[id]; cell.name = idx.d.courts[id].name || '코트';
+      cell.empty = false; cell.unregistered = false; used[id] = 1;
+    }
+  });
+  return { cells:cells, used:used };
+}
+
+/* ---------- 카드 상태 ---------- */
+function boardValidQueue(c){
+  var out = [];
+  (Array.isArray(c && c.queue) ? c.queue : []).forEach(function(it){
+    if (!it) return;
+    var inf = courtMatchInfo(it);
+    if (inf && !inf.missing && !inf.done) out.push({ ref:it, inf:inf });
+  });
+  return out;
+}
+function boardEntryState(entry){
+  if (!entry || !entry.court){
+    return { phase: (entry && entry.unregistered) ? 'empty' : 'idle', empty:true, unregistered:!!(entry && entry.unregistered),
+      name: entry ? entry.name : '', courtId:'', cur:null, inf:null, lv:null, score:null, next:null, qn:0, ended:false, ref:'' };
+  }
+  var c = entry.court;
+  var cur = c.current || null;
+  var inf = cur ? courtMatchInfo(cur) : null;
+  var q = boardValidQueue(c);
+  var next = q.length ? { nmA:q[0].inf.nmA, nmB:q[0].inf.nmB, label:q[0].inf.label || q[0].inf.compName || '', target:q[0].inf.target } : null;
+  var st = { phase:'idle', name: entry.name || c.name || '코트', courtId: entry.courtId || c.id || '', cur:cur, inf:inf, lv:null,
+    score:null, next:next, qn:q.length, ended:false, ref:'' };
+  if (cur && inf && !inf.missing){
+    var lv = courtLiveOf(cur);
+    st.lv = lv;
+    st.ended = !!(lv && lv.status === 'ended');
+    st.ref = cur.compId + ':' + cur.matchId;
+    if (cur.started){
+      st.phase = 'live';
+      if (lv && Array.isArray(lv.s) && lv.s.length === 2) st.score = [parseInt(lv.s[0], 10) || 0, parseInt(lv.s[1], 10) || 0];
+      else st.score = [inf.startA || 0, inf.startB || 0];
+    } else {
+      st.phase = 'next';
+    }
+  } else if (cur){
+    st.missingInfo = true;
+    st.ref = cur.compId + ':' + cur.matchId;
+  }
+  return st;
+}
+function boardStats(idx){
+  var live = 0, wait = 0;
+  idx.ids.forEach(function(id){
+    var c = idx.d.courts[id] || {};
+    if (c.current){
+      var inf = courtMatchInfo(c.current);
+      if (inf && !inf.missing && !inf.done && c.current.started) live++;
+    }
+    wait += boardValidQueue(c).length;
+  });
+  return { live:live, wait:wait };
+}
+function boardPickCompId(idx){
+  for (var i=0;i<idx.ids.length;i++){
+    var c = idx.d.courts[idx.ids[i]] || {};
+    var refs = [];
+    if (c.current) refs.push(c.current);
+    (c.queue || []).forEach(function(it){ if (it) refs.push(it); });
+    for (var j=0;j<refs.length;j++){
+      var cid = refs[j] && refs[j].compId;
+      if (cid && FBDATA[K.comp + cid]) return cid;
+    }
+  }
+  var ix = compsIndex();
+  if (ix.order && ix.order.length){
+    if (ix.active && ix.order.some(function(o){ return o.id === ix.active; })) return ix.active;
+    return ix.order[0].id;
+  }
+  return '';
+}
+function boardCompTitle(compId){
+  if (compId){
+    var st = courtCompOf(compId);
+    if (st && st.name){
+      var nm = String(st.name);
+      return nm.indexOf('태전테크민턴') === 0 ? nm : ('태전테크민턴 ' + nm);
+    }
+  }
+  return '태전테크민턴 코트 전광판';
+}
+
+/* ---------- HTML 조각 ---------- */
+function boardInfoHtml(title, style){
+  return '<div class="ctb-info" data-bd-slot="info" data-bd-info="1" data-bd-phase="info" style="' + style + '">' +
+    '<div class="ctb-info-main">' +
+      '<div class="ctb-comp">' + esc(title) + '</div>' +
+      '<div class="ctb-sub">실시간 코트 · 다음 경기 대기판</div>' +
+      '<div class="ctb-legend"><span class="lg live"><i>●</i> 경기 중</span><span class="lg next"><i>★</i> 다음 입장</span><span class="lg idle"><i>●</i> 대기</span></div>' +
+    '</div>' +
+    '<div class="ctb-clock" data-bd-clock>' + esc(boardClockText()) + '</div>' +
+  '</div>';
+}
+function boardCardHtml(entry, opts){
+  opts = opts || {};
+  var st = boardEntryState(entry);
+  var slotKey = opts.slotKey || '';
+  var stateKey = st.courtId ? ('c:' + st.courtId) : (slotKey ? ('slot:' + slotKey) : ('num:' + (opts.num || 0)));
+  if (opts.nowStates) opts.nowStates[stateKey] = { phase: st.phase, ref: st.ref || '' };
+  var orient = opts.orient === 'h' ? 'h' : 'v';
+  var cls = 'ctb-card ' + (orient === 'h' ? 'horiz' : 'vert') + ' ' +
+    (st.phase === 'live' ? 'live' : (st.phase === 'next' ? 'next' : (st.phase === 'empty' ? 'idle empty' : 'idle')));
+  var attrs = ' class="' + cls + '" data-bd-card="1" data-bd-slot="' + esc(slotKey) + '" data-bd-num="' + esc(opts.num || '') + '" data-bd-court="' + esc(st.courtId) + '" data-bd-phase="' + esc(st.phase) + '" data-bd-statekey="' + esc(stateKey) + '" data-court-name="' + esc(st.name) + '" data-bd-orient="' + orient + '"' +
+    (opts.style ? ' style="' + opts.style + '"' : '') + (opts.autoOrient ? ' data-bd-auto-orient="1"' : '');
+  var pill;
+  if (st.phase === 'live') pill = '<span class="ctb-pill"><span class="ctb-dot"></span>경기 중</span>';
+  else if (st.phase === 'next') pill = '<span class="ctb-pill">★ 다음 입장!</span>';
+  else pill = '<span class="ctb-pill">대기 중</span>';
+  var center = '';
+  if (st.phase === 'live'){
+    var s0 = st.score ? st.score[0] : 0, s1 = st.score ? st.score[1] : 0;
+    center = '<div class="ctb-side a">' + esc(st.inf.nmA || 'A') + '</div>' +
+      '<div class="ctb-score"><span class="sc-a">' + esc(s0) + '</span><span class="sc-c">:</span><span class="sc-b">' + esc(s1) + '</span>' + (st.ended ? '<span class="sc-wait">🏁</span>' : '') + '</div>' +
+      '<div class="ctb-side b">' + esc(st.inf.nmB || 'B') + '</div>';
+  } else if (st.phase === 'next'){
+    center = '<div class="ctb-side a">' + esc(st.inf.nmA || 'A') + '</div>' +
+      '<div class="ctb-vs">VS</div>' +
+      '<div class="ctb-side b">' + esc(st.inf.nmB || 'B') + '</div>';
+  } else if (st.missingInfo){
+    center = '<div class="ctb-wait">경기 정보 없음</div>';
+  } else if (st.phase === 'empty'){
+    center = '<div class="ctb-wait">미등록</div><div class="ctb-wait-sub">배정 대기</div>';
+  } else {
+    center = '<div class="ctb-wait">배정 대기</div>';
+  }
+  var bar = '';
+  if (st.next){
+    bar = '<div class="ctb-nextbar"><span class="ctb-tag">다음</span>' +
+      '<span class="ctb-nextnames">' + esc(st.next.nmA) + ' vs ' + esc(st.next.nmB) + '</span>' +
+      (st.qn >= 2 ? '<span class="ctb-qbadge">+' + (st.qn - 1) + '경기 대기</span>' : '') +
+      (st.next.label ? '<span class="ctb-nextmeta">' + esc(st.next.label) + '</span>' : '') +
+      '</div>';
+  } else if (st.phase !== 'live' && st.phase !== 'next'){
+    bar = '<div class="ctb-nextbar"><span class="ctb-tag info">안내</span><span class="ctb-nextnames dim">본부석 배정 시 자동 표시</span></div>';
+  }
+  return '<div' + attrs + '>' +
+    '<div class="ctb-courtbg">' + boardCourtSvg(orient) + '</div>' +
+    '<div class="ctb-top"><div class="ctb-cname">' + esc(st.name) + '</div>' + pill + '</div>' +
+    '<div class="ctb-center">' + center + '</div>' +
+    bar +
+  '</div>';
+}
+function boardExtraHtml(courtId, idx, nowStates){
+  var c = idx.d.courts[courtId]; if (!c) return '';
+  var entry = { courtId:courtId, court:c, name:c.name || '코트' };
+  var st = boardEntryState(entry);
+  var stateKey = 'c:' + courtId;
+  if (nowStates) nowStates[stateKey] = { phase: st.phase, ref: st.ref || '' };
+  var cls = 'ctb-xcard' + (st.phase === 'live' ? ' live' : (st.phase === 'next' ? ' next' : ''));
+  var txt = '', sc = '';
+  if (st.phase === 'live'){ txt = (st.inf.nmA || 'A') + ' vs ' + (st.inf.nmB || 'B'); sc = st.score[0] + ' : ' + st.score[1]; }
+  else if (st.phase === 'next'){ txt = '다음 입장 · ' + (st.inf.nmA || 'A') + ' vs ' + (st.inf.nmB || 'B'); }
+  else if (st.next){ txt = '대기 · 다음 ' + st.next.nmA + ' vs ' + st.next.nmB; }
+  else { txt = '대기 중'; }
+  return '<div class="' + cls + '" data-bd-x="1" data-bd-court="' + esc(courtId) + '" data-bd-statekey="' + esc(stateKey) + '" data-court-name="' + esc(st.name) + '">' +
+    '<span class="ctb-xname">' + esc(st.name) + '</span><span class="ctb-xst">' + esc(txt) + '</span>' +
+    (sc ? '<span class="ctb-xsc">' + esc(sc) + '</span>' : '') + '</div>';
+}
+
+/* ---------- 헤더 · 시계 ---------- */
+function boardUpdateClock(){
+  var t = boardClockText();
+  var els = document.querySelectorAll('[data-bd-clock]');
+  Array.prototype.forEach.call(els, function(el){ if (el.textContent !== t) el.textContent = t; });
+}
+function boardUpdateFsBtn(){
+  var b = document.getElementById('bdFsBtn'); if (!b) return;
+  var on = false; try{ on = fsbFsActive(); }catch(e){}
+  b.classList.toggle('on', on);
+  b.innerHTML = on ? '⛶ 전체화면 끄기' : '⛶ 전체화면';
+}
+function boardUpdateHead(stats, title){
+  var pl = document.getElementById('bdPillLive'); if (pl) pl.textContent = '진행 ' + stats.live + '코트';
+  var pw = document.getElementById('bdPillWait'); if (pw) pw.textContent = '대기 ' + stats.wait + '경기';
+  var sb = document.getElementById('bdSoundBtn');
+  if (sb){
+    sb.innerHTML = boardSound ? '🔔 알림음 ON' : '🔕 알림음 OFF';
+    sb.classList.toggle('on', boardSound);
+    sb.setAttribute('aria-pressed', boardSound ? 'true' : 'false');
+  }
+  var fb = document.getElementById('bdFlipBtn');
+  if (fb){ fb.innerHTML = '🔄 반전'; fb.classList.toggle('on', !!boardFlip); fb.setAttribute('aria-pressed', boardFlip ? 'true' : 'false'); }
+  var lb = document.getElementById('bdLayoutBtn');
+  if (lb) lb.classList.toggle('on', boardLayout === 'grid' || boardSlotsCustom());
+  var hd = document.getElementById('bdHdInfo');
+  if (hd){
+    if (boardLayout === 'grid'){
+      hd.innerHTML = '<span class="bd-hdcomp">' + esc(title) + '</span><span class="bd-hdclock" data-bd-clock>' + esc(boardClockText()) + '</span>';
+    } else hd.innerHTML = '';
+  }
+}
+function boardRefreshHead(){
+  var idx = boardCourtIndex();
+  boardUpdateHead(boardStats(idx), boardCompTitle(boardPickCompId(idx)));
+  boardUpdateClock();
+}
+
+/* ---------- 알림음 (Web Audio · 자동재생 차단은 조용히 넘어감) ---------- */
+function boardAudioUnlock(){
+  try{
+    if (!boardAudioCtx){
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      boardAudioCtx = new AC();
+    }
+    if (boardAudioCtx.state === 'suspended' && boardAudioCtx.resume){ try{ boardAudioCtx.resume(); }catch(e){} }
+    return boardAudioCtx;
+  }catch(e){ return null; }
+}
+function boardChime(){
+  boardChimeCount++;
+  var w = document.getElementById('boardWrap');
+  if (w) w.setAttribute('data-bd-chime-count', String(boardChimeCount));
+  try{
+    var ctx = boardAudioUnlock();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') return;   /* 사용자가 아직 화면을 만지지 않아 막힌 상태 */
+    var t0 = (typeof ctx.currentTime === 'number' ? ctx.currentTime : 0) + 0.02;
+    var notes = [880, 1174.66, 1567.98];
+    for (var i=0;i<notes.length;i++){
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine';
+      try{ o.frequency.setValueAtTime(notes[i], t0 + i*0.11); }catch(e){}
+      try{
+        g.gain.setValueAtTime(0.0001, t0 + i*0.11);
+        g.gain.exponentialRampToValueAtTime(0.12, t0 + i*0.11 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + i*0.11 + 0.42);
+      }catch(e){}
+      o.connect(g); g.connect(ctx.destination);
+      o.start(t0 + i*0.11); o.stop(t0 + i*0.11 + 0.45);
+    }
+  }catch(e){}
+}
+
+/* ---------- 그리기 ---------- */
+function boardApplyGridOrient(){
+  var cards = document.querySelectorAll('.ctb-card[data-bd-auto-orient]');
+  Array.prototype.forEach.call(cards, function(el){
+    var r = el.getBoundingClientRect();
+    var want = r.width >= r.height * 1.05 ? 'h' : 'v';
+    var have = el.getAttribute('data-bd-orient');
+    if (want !== have){
+      var bg = el.querySelector('.ctb-courtbg');
+      if (bg) bg.innerHTML = boardCourtSvg(want);
+      el.setAttribute('data-bd-orient', want);
+      el.classList.toggle('horiz', want === 'h');
+      el.classList.toggle('vert', want === 'v');
+    }
+  });
+}
+function renderBoard(){
+  if (!boardMode) return;
+  boardEnsureDom();
+  var wrap = document.getElementById('boardWrap');
+  var gridEl = document.getElementById('bdGrid'), extraEl = document.getElementById('bdExtra');
+  if (!wrap || !gridEl || !extraEl) return;
+  var idx = boardCourtIndex();
+  wrap.classList.toggle('gridmode', boardLayout === 'grid');
+  wrap.classList.toggle('flipped', !!boardFlip);
+  var stats = boardStats(idx);
+  var title = boardCompTitle(boardPickCompId(idx));
+  var nowStates = {};
+  var html = '';
+  if (boardLayout === 'plan'){
+    var rp = boardResolvePlan(idx);
+    var res = rp.res, used = rp.used;
+    var place = boardFlip ? {
+      s1:'grid-column:1 / 2;grid-row:1 / 2', s2:'grid-column:2 / 3;grid-row:1 / 2',
+      s3:'grid-column:3 / 4;grid-row:1 / 2', s4:'grid-column:4 / 5;grid-row:1 / 2',
+      info:'grid-column:1 / 3;grid-row:2 / 3', big:'grid-column:3 / 5;grid-row:2 / 3'
+    } : {
+      big:'grid-column:1 / 3;grid-row:1 / 2', info:'grid-column:3 / 5;grid-row:1 / 2',
+      s4:'grid-column:1 / 2;grid-row:2 / 3', s3:'grid-column:2 / 3;grid-row:2 / 3',
+      s2:'grid-column:3 / 4;grid-row:2 / 3', s1:'grid-column:4 / 5;grid-row:2 / 3'
+    };
+    html += boardCardHtml(res.big, { slotKey:'big', orient:'h', style:place.big, nowStates:nowStates });
+    html += boardInfoHtml(title, place.info);
+    html += boardCardHtml(res.s1, { slotKey:'s1', orient:'v', style:place.s1, nowStates:nowStates });
+    html += boardCardHtml(res.s2, { slotKey:'s2', orient:'v', style:place.s2, nowStates:nowStates });
+    html += boardCardHtml(res.s3, { slotKey:'s3', orient:'v', style:place.s3, nowStates:nowStates });
+    html += boardCardHtml(res.s4, { slotKey:'s4', orient:'v', style:place.s4, nowStates:nowStates });
+    gridEl.className = 'bd-grid plan';
+    gridEl.innerHTML = html;
+    var extras = idx.ids.filter(function(id){ return !used[id]; });
+    extraEl.innerHTML = extras.map(function(id){ return boardExtraHtml(id, idx, nowStates); }).join('');
+    extraEl.style.display = extras.length ? '' : 'none';
+  } else {
+    var rg = boardResolveGrid(idx);
+    var cells = rg.cells.slice();
+    if (boardFlip) cells.reverse();
+    gridEl.className = 'bd-grid grid8';
+    gridEl.innerHTML = cells.map(function(cell){
+      return boardCardHtml(cell, { num:cell.num, orient:'v', style:'', nowStates:nowStates, autoOrient:true });
+    }).join('');
+    var extrasG = idx.ids.filter(function(id){ return !rg.used[id]; });
+    extraEl.innerHTML = extrasG.map(function(id){ return boardExtraHtml(id, idx, nowStates); }).join('');
+    extraEl.style.display = extrasG.length ? '' : 'none';
+  }
+  /* 상태 전이: 경기 중 → 다음 입장(승격)/비움 → 펄스 + 알림음 */
+  var trans = [];
+  Object.keys(nowStates).forEach(function(key){
+    var prev = boardPrevStates[key], now = nowStates[key];
+    if (prev && prev.phase === 'live' && !(now.phase === 'live' && now.ref === prev.ref)){
+      boardPulse[key] = Date.now();
+      trans.push(key);
+    }
+  });
+  boardPrevStates = nowStates;
+  if (trans.length){
+    if (boardSound) boardChime();
+    setTimeout(function(){ if (boardMode) boardRenderSoon(); }, 2600);
+  }
+  /* 방금 그린 카드에 펄스 클래스 적용 */
+  var now = Date.now();
+  var pulseEls = document.querySelectorAll('#bdBody [data-bd-statekey]');
+  Array.prototype.forEach.call(pulseEls, function(el){
+    var k = el.getAttribute('data-bd-statekey');
+    if (boardPulse[k]){
+      if (now - boardPulse[k] <= 2600) el.classList.add('pulse');
+      else delete boardPulse[k];
+    }
+  });
+  boardUpdateHead(stats, title);
+  boardApplyGridOrient();
+  boardUpdateClock();
+}
+
+/* ---------- 설정 동작 ---------- */
+function boardToggleFlip(){
+  boardFlip = !boardFlip;
+  boardLsSet(BD_FLIP_KEY, boardFlip ? '1' : '0');
+  renderBoard();
+}
+function boardToggleSound(){
+  boardSound = !boardSound;
+  boardLsSet(BD_SOUND_KEY, boardSound ? '1' : '0');
+  if (boardSound) boardAudioUnlock();
+  boardRefreshHead();
+}
+function boardToggleFs(){
+  try{
+    var active = false; try{ active = fsbFsActive(); }catch(e){}
+    if (active){ try{ fsbExitFullscreen(); }catch(e){} }
+    else {
+      var el = document.documentElement;
+      var req = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+      if (req){ var p = req.call(el); if (p && p.then) p.catch(function(){}); }
+    }
+  }catch(e){}
+  setTimeout(boardUpdateFsBtn, 300);
+}
+function boardSetLayoutMode(mode){
+  boardLayout = (mode === 'grid') ? 'grid' : 'plan';
+  boardLsSet(BD_MODE_KEY, boardLayout);
+  renderBoard();
+  boardBuildModalContent();
+}
+function boardSetSlot(key, val){
+  if (val == null || val === '' || val === 'auto') delete boardSlots[key];
+  else boardSlots[key] = String(val);
+  boardSaveSlots();
+  renderBoard();
+}
+function boardResetSlots(){
+  boardSlots = {};
+  boardSaveSlots();
+  renderBoard();
+  boardBuildModalContent();
+}
+function boardBuildModalContent(){
+  var m = document.getElementById('bdMcard'); if (!m) return;
+  var idx = boardCourtIndex();
+  var modeBtns = '<button type="button" class="bd-segbtn' + (boardLayout === 'plan' ? ' on' : '') + '" data-bd="mode" data-mode="plan">평면도 (기본 · 5코트)</button>' +
+    '<button type="button" class="bd-segbtn' + (boardLayout === 'grid' ? ' on' : '') + '" data-bd="mode" data-mode="grid">2줄 격자 (1~4 / 5~8)</button>';
+  var rows = BD_SLOT_DEFS.map(function(sl){
+    var cur = boardSlots[sl.key] || '';
+    if (cur === 'auto') cur = '';
+    var opts = '<option value=""' + (cur === '' ? ' selected' : '') + '>자동 (기본)</option>';
+    idx.ids.forEach(function(id){
+      var c = idx.d.courts[id] || {};
+      opts += '<option value="' + esc(id) + '"' + (cur === id ? ' selected' : '') + '>' + esc(c.name || '코트') + '</option>';
+    });
+    if (cur && cur !== '__empty__' && !idx.d.courts[cur]){
+      opts += '<option value="' + esc(cur) + '" selected>없어진 코트</option>';
+    }
+    opts += '<option value="__empty__"' + (cur === '__empty__' ? ' selected' : '') + '>비워 두기</option>';
+    return '<div class="bd-slotrow"><label for="bdSlot-' + sl.key + '">' + esc(sl.label) + ' <span>(기본 ' + esc(sl.def) + ')</span></label>' +
+      '<select id="bdSlot-' + sl.key + '" data-bd-slot="' + sl.key + '">' + opts + '</select></div>';
+  }).join('');
+  m.innerHTML = '<div class="bd-mhead"><div class="bd-mtitle">⚙️ 전광판 배치</div>' +
+      '<button type="button" class="bd-mx" data-bd="modal-close" aria-label="닫기">✕</button></div>' +
+    '<div class="bd-msec"><div class="bd-mlbl">화면 모드</div><div class="bd-seg">' + modeBtns + '</div></div>' +
+    '<div class="bd-msec' + (boardLayout === 'grid' ? ' dim' : '') + '"><div class="bd-mlbl">평면도 자리 <span>코트를 자리에 직접 지정할 수 있어요</span></div>' +
+      '<div class="bd-slotrows">' + rows + '</div>' +
+      (boardLayout === 'grid' ? '<div class="bd-mnote">2줄 격자에서는 1~8코트를 순서대로 표시합니다.</div>' : '') +
+    '</div>' +
+    '<div class="bd-mfoot"><button type="button" class="bd-mbtn" data-bd="reset">기본으로 되돌리기</button>' +
+      '<button type="button" class="bd-mbtn pri" data-bd="modal-close">닫기</button></div>';
+}
+function boardOpenLayout(){
+  var m = document.getElementById('bdModal'); if (!m) return;
+  boardBuildModalContent();
+  m.hidden = false;
+}
+function boardCloseLayout(){
+  var m = document.getElementById('bdModal'); if (m) m.hidden = true;
+}
+
+/* ---------- DOM · 이벤트 ---------- */
+function boardEnsureDom(){
+  var wrap = document.getElementById('boardWrap'); if (!wrap) return;
+  if (wrap.__bdBuilt) return;
+  wrap.__bdBuilt = true;
+  wrap.setAttribute('aria-hidden', 'false');
+  wrap.innerHTML =
+    '<header class="bd-head">' +
+      '<div class="bd-brand"><span class="bd-mark" aria-hidden="true">🏸</span><span class="bd-title">태전테크민턴 코트 전광판</span></div>' +
+      '<div class="bd-hdinfo" id="bdHdInfo"></div>' +
+      '<div class="bd-hdright">' +
+        '<span class="bd-pill" id="bdPillLive">진행 0코트</span>' +
+        '<span class="bd-pill wait" id="bdPillWait">대기 0경기</span>' +
+        '<button type="button" class="bd-btn on" id="bdSoundBtn" data-bd="sound" aria-pressed="true">🔔 알림음 ON</button>' +
+        '<button type="button" class="bd-btn" id="bdFlipBtn" data-bd="flip" aria-pressed="false">🔄 반전</button>' +
+        '<button type="button" class="bd-btn" id="bdLayoutBtn" data-bd="layout">⚙️ 배치</button>' +
+        '<button type="button" class="bd-btn" id="bdFsBtn" data-bd="fs">⛶ 전체화면</button>' +
+      '</div>' +
+    '</header>' +
+    '<div class="bd-body" id="bdBody">' +
+      '<div class="bd-grid plan" id="bdGrid"><div class="bd-loading">불러오는 중…</div></div>' +
+      '<div class="bd-extra" id="bdExtra" style="display:none"></div>' +
+    '</div>' +
+    '<div class="bd-modal" id="bdModal" hidden><div class="bd-mcard" id="bdMcard" role="dialog" aria-modal="true" aria-label="전광판 배치"></div></div>';
+  boardBind();
+}
+function boardBind(){
+  var wrap = document.getElementById('boardWrap');
+  if (!wrap || wrap.__bdBound) return;
+  wrap.__bdBound = true;
+  wrap.addEventListener('click', function(ev){
+    var el = ev.target && ev.target.closest ? ev.target.closest('[data-bd]') : null;
+    if (!el){
+      if (ev.target && ev.target.id === 'bdModal') boardCloseLayout();
+      return;
+    }
+    var act = el.getAttribute('data-bd');
+    if (act === 'flip') boardToggleFlip();
+    else if (act === 'sound') boardToggleSound();
+    else if (act === 'layout') boardOpenLayout();
+    else if (act === 'fs') boardToggleFs();
+    else if (act === 'modal-close') boardCloseLayout();
+    else if (act === 'reset') boardResetSlots();
+    else if (act === 'mode') boardSetLayoutMode(el.getAttribute('data-mode'));
+  });
+  wrap.addEventListener('change', function(ev){
+    var el = ev.target;
+    if (el && el.getAttribute && el.getAttribute('data-bd-slot')) boardSetSlot(el.getAttribute('data-bd-slot'), el.value);
+  });
+  wrap.addEventListener('pointerdown', function(){ if (boardSound) boardAudioUnlock(); }, { passive:true });
+  document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape' && boardMode) boardCloseLayout(); });
+  document.addEventListener('fullscreenchange', function(){ if (boardMode) boardUpdateFsBtn(); });
+  window.addEventListener('resize', function(){ if (boardMode) boardRenderSoon(); });
+  window.addEventListener('orientationchange', function(){ if (boardMode) boardRenderSoon(); });
+}
+function boardInit(){
+  if (!boardMode) return;
+  boardEnsureDom();
+  boardUpdateHead({ live:0, wait:0 }, '태전테크민턴 코트 전광판');
+  if (!boardClockTimer) boardClockTimer = setInterval(function(){ if (boardMode) boardUpdateClock(); }, 1000);
+  try{ document.title = '태전테크민턴 코트 전광판'; }catch(e){}
+}
+if (boardMode) boardInit();
 
 </script>
 </body>
