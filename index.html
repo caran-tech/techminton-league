@@ -6415,9 +6415,19 @@ function arcGroupLabel(s){
   return ((s.groups || []).length || 0) + '개 조';
 }
 
+/* 영구 기록 자동 저장 대상은 체육관 게임만 (2026-12-30 지렌님: "리그대회 저장은 체육관 게임만 저장해, 학교꺼는 하지마") */
+function arcIsGym(s){
+  if (!s) return false;
+  var aff = String(s.affil == null ? '' : s.affil).trim();
+  if (aff && aff !== '체육관') return false;   /* 학교 소속(용전초·상인초·달서초·태현초·매천초 등)은 저장하지 않는다 */
+  var ps = s.participants || [];
+  if (ps.length && ps.every(function(p){ return !!(p && String(p.school == null ? '' : p.school).trim()); })) return false;   /* 전원이 학교 명단이면 학교 게임 */
+  return true;
+}
+
 /* 대회 상태 → 아카이브 페이로드 (index / detail / players) */
 function arcBuild(s){
-  if (!s || !s.id || !s.result) return null;
+  if (!s || !s.id || !s.result || !arcIsGym(s)) return null;
   return arcWithState(s, function(){
     var completedAt = (s.archive && s.archive.completedAt) || s.result.at || new Date().toISOString();
     var day = (s.archive && s.archive.day) || compDayOf(s, null) || kstDayOfValue(completedAt) || todayKST();
@@ -6566,7 +6576,7 @@ function ensureArchiveMeta(){
    같은 태스크 안의 저장이 끝난 다음(다음 틱) 최종 상태로 한 번만 보낸다. */
 var ARC_Q = [], ARC_Q_TIMER = null;
 function arcQueueArchive(s){
-  if (!s || !s.finished) return;
+  if (!s || !s.finished || !arcIsGym(s)) return;
   if (ARC_Q.indexOf(s) < 0) ARC_Q.push(s);
   if (ARC_Q_TIMER) return;
   ARC_Q_TIMER = setTimeout(function(){
@@ -6578,6 +6588,7 @@ function arcQueueArchive(s){
 function arcMaybeSave(s){
   try{
     if (!s || !s.id || !s.finished || !s.result) return;
+    if (!arcIsGym(s)) return;
     if (!canScore()) return;
     var payload = arcBuild(s);
     if (!payload) return;

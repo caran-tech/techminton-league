@@ -51,13 +51,14 @@ Firebase(`league_state`)와 섞이지 않고, 그 기기의 `localStorage`(`tech
 | `techminton_league_grades` / `_gender:<id>` | 급수·성별 |
 | `techminton_league_adj` / `_h2h` | 개인 핸디 보정·맞대결 핸디 |
 | `techminton_league_history` | 지난 대회 결과 |
-| `zz_league_archive` | **영구 기록**(`기록` 탭): `index/{YYYY-MM}/{compId}`·`detail/{YYYY-MM}/{compId}`·`players/{YYYY-MM}/{이름}/{compId}`. 대회가 완료되면 자동 저장되고, 기록 탭을 열 때만 REST 로 읽습니다(부팅 실시간 동기화에서는 제외). |
+| `zz_league_archive` | **영구 기록**(`기록` 탭): `index/{YYYY-MM}/{compId}`·`detail/{YYYY-MM}/{compId}`·`players/{YYYY-MM}/{이름}/{compId}`. **체육관 게임만** 완료되면 자동 저장하고(학교 소속·전원 학교 명단 대회는 저장하지 않음), 기록 탭을 열 때만 REST 로 읽습니다(부팅 실시간 동기화에서는 제외). |
 
 ### 🗂️ 기록 탭
 
 상단 아래 탭 막대의 **기록**에서 끝난 대회의 시상대·전원 순위·전체 경기 점수를 다시 봅니다.
 `📅 대회별`(연·월 필터, 카드 눌러 상세)과 `👤 선수별`(이름 검색 → 역대 경기·승/패)이 있습니다.
 `?qr=1` 학생 화면에서도 열람만 가능하고, 삭제(대회 1건·연도 전체)는 운영진 PIN을 넣은 기기에서만 보입니다.
+자동 저장 대상은 `체육관` 게임만입니다 — `affil`이 `체육관`(또는 빈 값)이 아니거나 참가자 전원에게 `school`이 있으면 학교 게임으로 보고 저장하지 않습니다.
 
 ## 파일
 
