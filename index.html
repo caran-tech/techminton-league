@@ -1451,14 +1451,28 @@ body.court-on #courtWrap{display:flex}
 .cw-big{font-size:clamp(22px,6vw,36px);font-weight:900;letter-spacing:-.025em;line-height:1.22;word-break:keep-all;overflow-wrap:anywhere}
 .cw-sub{font-size:clamp(15px,3.8vw,20px);font-weight:800;color:var(--ink2);line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}
 .cw-subl{font-size:clamp(13.5px,3.2vw,16px);font-weight:700;color:var(--ink3);line-height:1.4}
-.cw-vs{margin:4px 0;display:flex;flex-direction:column;gap:4px;width:100%;max-width:560px}
-.cw-team{padding:10px 12px;border-radius:14px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);font-size:clamp(20px,5.4vw,30px);font-weight:900;letter-spacing:-.02em;line-height:1.25;overflow-wrap:anywhere}
-.cw-team.a{border-left:6px solid #fa4a52}
-.cw-team.b{border-right:6px solid #3397ff;text-align:right}
-.cw-mid{font-size:clamp(14px,3.4vw,18px);font-weight:900;color:var(--ink3)}
+.cw-vs{margin:4px 0;display:flex;flex-direction:column;align-items:stretch;gap:6px;width:100%;max-width:560px}
+/* v17 — A·B 이름 모두 박스 정중앙(이전 .cw-team.b 의 text-align:right 로 '김태은'이 오른쪽으로 쏠리던 버그 수정).
+   좌우 색 띠(테두리 6px)는 같은 쪽 padding 을 6px 로 줄여 상쇄 → 글자 중심 = 박스 테두리 중심 */
+.cw-team{display:flex;align-items:center;justify-content:center;text-align:center;min-width:0;padding:10px 12px;border-radius:14px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);font-size:clamp(20px,5.4vw,30px);font-weight:900;letter-spacing:-.02em;line-height:1.25;overflow-wrap:anywhere}
+.cw-team.a{border-left:6px solid #fa4a52;padding-left:6px}
+.cw-team.b{border-right:6px solid #3397ff;padding-right:6px}
+.cw-mid{display:flex;align-items:center;justify-content:center;font-size:clamp(14px,3.4vw,18px);font-weight:900;color:var(--ink3);line-height:1}
 .cw-go{width:100%;max-width:560px;height:clamp(58px,12vh,84px);border-radius:20px;background:var(--court);color:#fff;
   font-size:clamp(21px,5.6vw,30px);font-weight:900;letter-spacing:-.01em;box-shadow:0 10px 24px -12px rgba(15,112,80,.8);display:flex;align-items:center;justify-content:center}
 .cw-go:active{transform:scale(.99)}
+/* v17 — 코트 폰 '다음 경기'(#courtNext) 가로 모드: [안휘 A(빨강)]  VS  [김태은 B(파랑)] 좌우 3칸 나란히,
+   아래에 목표·시작하기·그다음이 스크롤 없이 한눈에 들어오게 크기·여백을 화면 높이(vh)에 맞춘다 */
+@media (orientation: landscape){
+  .cw-body.cw-ready{gap:clamp(4px,1.4vh,12px);padding:clamp(2px,.8vh,12px) 2px clamp(4px,1.4vh,16px);justify-content:center}
+  .cw-ready .cw-vs{flex-direction:row;align-items:stretch;gap:clamp(8px,1.8vw,24px);max-width:780px;margin:0}
+  .cw-ready .cw-team{flex:1 1 0;padding:clamp(6px,1.8vh,16px) 10px;font-size:clamp(22px,7.6vh,40px)}
+  .cw-ready .cw-team.a{padding-left:4px}
+  .cw-ready .cw-team.b{padding-right:4px}
+  .cw-ready .cw-mid{flex:0 0 auto;align-self:center;font-size:clamp(18px,5.6vh,32px)}
+  .cw-ready .cw-subl{font-size:clamp(12px,2.9vh,17px);line-height:1.3}
+  .cw-ready .cw-go{max-width:520px;height:clamp(46px,15.5vh,76px);font-size:clamp(20px,5.8vh,30px);border-radius:16px}
+}
 .cw-pick{display:grid;gap:10px;width:100%;max-width:420px}
 .cw-pick .ct-pick{padding:16px 14px}
 .cw-pick .pnm{font-size:22px}
@@ -1920,16 +1934,12 @@ body.board-on #boardWrap{display:flex}
 .ctb-card.next.hold .ctb-pill{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .ctb-card.half.hold .ctb-top{flex-direction:column;align-items:flex-start;gap:1px}
 .ctb-card.half.hold .ctb-pill{display:inline-flex;max-width:100%}
-.ctb-confnote{display:block;margin-top:1px;font-size:.4em;font-weight:800;letter-spacing:-.01em;line-height:1.15;color:#d3dcff;text-shadow:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ctb-card.half .ctb-confnote{font-size:.46em}
 @media (max-width:560px){
   .ctb-card.next.hold .ctb-pill{font-size:8px;padding:1px 4px}
-  .ctb-confnote{font-size:.46em}
 }
 @media (max-height:640px){
   .ctb-card.next.hold .ctb-pill{font-size:clamp(7.5px,min(.78vw,1.9cqh),13.5px);padding:1px clamp(3px,min(.45vw,1cqh),7px)}
   .ctb-card.half.hold .ctb-pill{font-size:clamp(7px,min(.62vw,1.6cqh),11px);padding:1px 3px}
-  .ctb-card.half .ctb-confnote{font-size:.52em}
 }
 
 /* ⚡ 자동 배정 (예선 → 본선 오토파일럿) — 코트 현황 패널 버튼 · 자동 배정 시트 */
@@ -1983,6 +1993,39 @@ body.board-on #boardWrap{display:flex}
 .bd-grid.preset.dense .ctb-card .ctb-wait{font-size:clamp(11px,calc(var(--bd-ch) * .08),18px)}
 .bd-grid.preset.dense .ctb-card .ctb-wait-sub{display:none}
 .bd-grid.preset.dense .ctb-card .ctb-score{padding:1px clamp(5px,calc(var(--bd-ch) * .045),12px) 2px;border-width:1.5px}
+
+/* =====================================================================
+   v17 — 전광판 ⏳ 충돌 선수 큰 컬러 알약 + 'N코트 끝나면 입장' 안내
+   · 충돌 선수 이름 바로 위: 앞 코트가 ● 경기 중이면 민트 '● 1코트 경기 중', ★ 대기 중이면 앰버 '★ 1코트 대기'
+   · VS 아래 중앙 보조 줄: '1코트 끝나면 입장' (반코트면 '2코트A 끝나면 입장')
+   · 좁은 세로(≤560px)·낮은 가로(≤640px)·½ 반코트·3×3 밀집(dense)에서도 잘림 0 이 되도록 크기를 줄 맞춤
+   ===================================================================== */
+.ctb-team{display:flex;flex-direction:column;align-items:center;min-width:0;max-width:100%;gap:clamp(2px,.32vw,6px)}
+.ctb-holdpill{display:inline-flex;align-items:center;justify-content:center;max-width:100%;min-width:0;
+  padding:clamp(2px,.3vw,5px) clamp(8px,.8vw,14px);border-radius:999px;
+  font-size:clamp(12px,1.22vw,21px);font-weight:900;letter-spacing:-.015em;line-height:1.15;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;text-shadow:none;box-shadow:0 3px 14px -4px rgba(0,0,0,.5)}
+.ctb-holdpill.live{background:#2ee6a6;color:#04211a;border:1.5px solid rgba(255,255,255,.35)}
+.ctb-holdpill.wait{background:#fbbf24;color:#1b1300;border:1.5px solid rgba(255,255,255,.35)}
+.ctb-guide{flex:none;max-width:100%;font-size:clamp(10.5px,.95vw,16px);font-weight:800;letter-spacing:-.01em;line-height:1.2;
+  color:#eef3ff;text-shadow:0 1px 8px rgba(0,0,0,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctb-card.half .ctb-holdpill{font-size:clamp(9px,.82vw,15px);padding:1px clamp(4px,.45vw,8px)}
+.ctb-card.half .ctb-guide{font-size:clamp(8px,.7vw,13px)}
+.bd-grid.preset.dense .ctb-card .ctb-holdpill{font-size:clamp(7px,min(calc(var(--bd-ch) * .052),2.15vw),13px);padding:0 clamp(4px,calc(var(--bd-ch) * .035),8px)}
+.bd-grid.preset.dense .ctb-card .ctb-guide{font-size:clamp(7px,min(calc(var(--bd-ch) * .045),1.95vw),12px)}
+@media (max-width:560px){
+  .ctb-holdpill{font-size:clamp(7px,2.15vw,12px);padding:1px 3px}
+  .ctb-guide{font-size:clamp(7px,1.9vw,11px)}
+  /* 좁은 세로 ½ 반코트(카드 안쪽 ~35px): 한 줄에 들어가지 않으므로 단어 단위 줄바꿈으로 잘림만 막는다 */
+  .ctb-card.half .ctb-holdpill{display:block;font-size:clamp(6px,1.6vw,10px);padding:1px 2px;border-width:1px;border-radius:7px;white-space:normal;word-break:keep-all;line-height:1.12;text-align:center}
+  .ctb-card.half .ctb-guide{font-size:clamp(6px,1.55vw,10px);white-space:normal;word-break:keep-all;line-height:1.12;text-align:center}
+}
+@media (max-height:640px){
+  .ctb-holdpill{font-size:clamp(8.5px,min(1.15vw,3.1cqh),17px);padding:clamp(1px,min(.2vw,.5cqh),4px) clamp(5px,min(.5vw,1.3cqh),11px)}
+  .ctb-guide{font-size:clamp(8px,min(.95vw,2.5cqh),14px)}
+  .ctb-card.half .ctb-holdpill{font-size:clamp(6.5px,min(.82vw,2.2cqh),12px);padding:0 clamp(3px,min(.35vw,.9cqh),6px)}
+  .ctb-card.half .ctb-guide{font-size:clamp(6.5px,min(.72vw,1.9cqh),11px)}
+}
 </style>
 </head>
 <body>
@@ -12070,12 +12113,12 @@ function courtNextHtml(court, cur, inf, lane){
   return '<div class="cw-top"><div class="cw-title">🏟️ ' + ttl + '</div>' +
       '<button class="cw-ico" onclick="courtOpenPickerOverlay()" aria-label="코트 바꾸기">↩</button>' +
       '<button class="cw-ico" onclick="courtAskExit()" aria-label="운영진 PIN">🔒</button></div>' +
-    '<div class="cw-body" id="courtNext">' +
-      '<div class="cw-subl">다음 경기' + (inf.compName ? ' · ' + esc(inf.compName) : '') + (inf.label ? ' · ' + esc(inf.label) : '') + '</div>' +
-      '<div class="cw-vs"><div class="cw-team a">' + esc(inf.nmA) + '</div><div class="cw-mid">vs</div><div class="cw-team b">' + esc(inf.nmB) + '</div></div>' +
-      '<div class="cw-subl">' + ((inf.startA > 0 || inf.startB > 0) ? ('시작 ' + inf.startA + ' : ' + inf.startB + ' · ') : '') + '목표 ' + esc(inf.target) + '점</div>' +
+    '<div class="cw-body cw-ready" id="courtNext">' +
+      '<div class="cw-subl cw-meta">다음 경기' + (inf.compName ? ' · ' + esc(inf.compName) : '') + (inf.label ? ' · ' + esc(inf.label) : '') + '</div>' +
+      '<div class="cw-vs"><div class="cw-team a"><span class="cw-nm">' + esc(inf.nmA) + '</span></div><div class="cw-mid">VS</div><div class="cw-team b"><span class="cw-nm">' + esc(inf.nmB) + '</span></div></div>' +
+      '<div class="cw-subl cw-goal">' + ((inf.startA > 0 || inf.startB > 0) ? ('시작 ' + inf.startA + ' : ' + inf.startB + ' · ') : '') + '목표 ' + esc(inf.target) + '점</div>' +
       '<button class="cw-go" data-act="ct-start" id="courtStartBtn">시작하기</button>' +
-      (nxt ? '<div class="cw-subl">그다음: ' + esc(nxt.nmA) + ' vs ' + esc(nxt.nmB) + '</div>' : '') +
+      (nxt ? '<div class="cw-subl cw-nextline">그다음: ' + esc(nxt.nmA) + ' vs ' + esc(nxt.nmB) + '</div>' : '') +
     '</div>';
 }
 function courtOpenPickerOverlay(){
@@ -14492,14 +14535,18 @@ function boardComputeHolds(idx){
 }
 /* 잠긴 자리 선수 이름 옆 작은 안내 — '(2코트 중)' / '(2코트 대기)' */
 function boardHoldNoteFor(sidePids, hold){
-  if (!hold || !hold.players) return '';
+  var h = boardHoldInfoFor(sidePids, hold);
+  return h ? ('(' + h.tag + (h.live ? ' 중' : ' 대기') + ')') : '';
+}
+/* v17 — 그 자리에서 가장 우선인 충돌 정보 { tag:'1코트', live:true } (경기 중 우선 · 없으면 null) */
+function boardHoldInfoFor(sidePids, hold){
+  if (!hold || !hold.players) return null;
   var best = null;
   (sidePids || []).forEach(function(pid){
     var pl = hold.players[pid]; if (!pl) return;
     if (!best || (pl.live && !best.live)) best = pl;
   });
-  if (!best) return '';
-  return '(' + best.tag + (best.live ? ' 중' : ' 대기') + ')';
+  return best ? { tag: best.tag, live: !!best.live } : null;
 }
 function boardStats(idx){
   var live = 0, wait = 0;
@@ -14619,12 +14666,22 @@ function boardCardHtml(entry, opts){
       '</div>';
     }
   } else if (st.phase === 'next'){
-    var noteA = hold ? boardHoldNoteFor(st.pidsA, hold) : '';
-    var noteB = hold ? boardHoldNoteFor(st.pidsB, hold) : '';
+    /* v17 — 충돌 선수(⏳ N코트 끝난 뒤)는 이름 바로 위에 큰 컬러 알약:
+       앞 코트 ● 경기 중 → 민트 '● 1코트 경기 중' / ★ 대기 중 → 앰버 '★ 1코트 대기'.
+       VS 아래 중앙 보조 줄에 'N코트 끝나면 입장'. 상대 선수(안 겹치는 선수)는 이름만 깔끔하게. */
+    var hiA = hold ? boardHoldInfoFor(st.pidsA, hold) : null;
+    var hiB = hold ? boardHoldInfoFor(st.pidsB, hold) : null;
+    var hiAny = hiA || hiB;
+    var holdPillHtml = function(hi){
+      if (!hi) return '';
+      return '<span class="ctb-holdpill ' + (hi.live ? 'live' : 'wait') + '" data-bd-holdpill="' + (hi.live ? 'live' : 'wait') + '" data-bd-hold-tag="' + esc(hi.tag) + '">' +
+        (hi.live ? '● ' : '★ ') + esc(hi.tag) + (hi.live ? ' 경기 중' : ' 대기') + '</span>';
+    };
     center = '<div class="ctb-center">' +
-      '<div class="ctb-side a">' + esc(st.labelA || st.inf.nmA || 'A') + (noteA ? '<span class="ctb-confnote">' + esc(noteA) + '</span>' : '') + '</div>' +
+      '<div class="ctb-team a">' + holdPillHtml(hiA) + '<div class="ctb-side a">' + esc(st.labelA || st.inf.nmA || 'A') + '</div></div>' +
       '<div class="ctb-vs">VS</div>' +
-      '<div class="ctb-side b">' + esc(st.labelB || st.inf.nmB || 'B') + (noteB ? '<span class="ctb-confnote">' + esc(noteB) + '</span>' : '') + '</div>' +
+      (hiAny ? '<div class="ctb-guide" data-bd-guide="' + esc(hiAny.tag) + '">' + esc(hiAny.tag) + ' 끝나면 입장</div>' : '') +
+      '<div class="ctb-team b">' + holdPillHtml(hiB) + '<div class="ctb-side b">' + esc(st.labelB || st.inf.nmB || 'B') + '</div></div>' +
       '</div>';
   } else if (st.missingInfo){
     center = '<div class="ctb-center"><div class="ctb-wait">경기 정보 없음</div></div>';
