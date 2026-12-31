@@ -13,7 +13,12 @@
 window.__QR_HEAD = /(?:^|[?&])qr=1(?:[?&]|$)/.test(String(location.search || ''));
 window.__COURT_HEAD = /(?:^|[?&])court=[^&]*(?:[?&]|$)/.test(String(location.search || ''));
 window.__BOARD_HEAD = /(?:^|[?&])board=1(?:[?&]|$)/.test(String(location.search || ''));
-if (window.__BOARD_HEAD){ var _bdTheme = document.querySelector('meta[name="theme-color"]'); if (_bdTheme) _bdTheme.setAttribute('content', '#0f1318'); }
+if (window.__BOARD_HEAD){ var _bdTheme = document.querySelector('meta[name="theme-color"]'); if (_bdTheme) _bdTheme.setAttribute('content', '#0f1318');
+  /* v23 — 전광판만 확대 잠금: 안드로이드 Chrome·삼성 인터넷은 뷰포트(maximum-scale·user-scalable=no)로 더블탭·핀치 확대를 막는다.
+     iOS Safari 는 user-scalable=no 를 무시하므로 CSS touch-action:manipulation + gesturestart/touchend 가드로 따로 막는다. */
+  var _bdVp = document.querySelector('meta[name="viewport"]');
+  if (_bdVp) _bdVp.setAttribute('content', 'width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover');
+}
 document.write('<meta name="apple-mobile-web-app-title" content="' + (window.__BOARD_HEAD ? '코트 전광판' : (window.__COURT_HEAD ? '코트 점수판' : (window.__QR_HEAD ? '점수 입력' : '리그·대회'))) + '">');
 </script>
 <meta name="description" content="태전테크민턴 리그·대회 운영 — 예선 조 편성, 본선 대진표, 점수 기록">
@@ -1444,6 +1449,10 @@ body.qrscore #btnCourt .sbt{display:none}
   background:var(--bg);color:var(--ink);overflow:auto;overscroll-behavior:contain;
   padding:calc(12px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom));}
 body.court-on #courtWrap{display:flex}
+/* v23 — 코트 폰 화면(시작 전)도 더블터치 확대 방지 · 점수판 #fsbWrap 은 이미 touch-action:none */
+#courtWrap{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#courtWrap *{touch-action:manipulation}
+#courtWrap .cw-go,#courtWrap .cw-ico,#courtWrap .ct-pick,#courtWrap .ct-b,#courtWrap .ctq-x{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .cw-in{flex:1 1 auto;width:100%;max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:10px;min-height:0}
 .cw-top{display:flex;align-items:center;gap:8px;flex:0 0 auto}
 .cw-title{flex:1;min-width:0;font-size:clamp(19px,4.6vw,26px);font-weight:900;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1498,7 +1507,7 @@ body.court-on #courtWrap{display:flex}
    · 자리(배치)·상하/좌우 반전은 CSS Grid 배치만 바꾼다 — 글자에는 transform/rotate 를 쓰지 않는다
    · 설정값은 모두 localStorage(모니터별) · Firebase에는 절대 쓰지 않는다
    ===================================================================== */
-body.board-on{padding-bottom:0 !important;overflow:hidden !important;background:#0f1318}
+body.board-on{padding-bottom:0 !important;overflow:hidden !important;background:#0f1318;touch-action:manipulation}
 body.board-on .top, body.board-on #tabbar, body.board-on #main, body.board-on #compBar, body.board-on #courtBar,
 body.board-on #courtWrap, body.board-on #fsbWrap, body.board-on #modal, body.board-on #netbar, body.board-on #saveerr,
 body.board-on #toast, body.board-on #loading{display:none !important}
@@ -1508,6 +1517,17 @@ body.board-on #toast, body.board-on #loading{display:none !important}
   padding:calc(8px + env(safe-area-inset-top)) clamp(10px,.95vw,18px) calc(10px + env(safe-area-inset-bottom))}
 body.board-on #boardWrap{display:flex}
 #boardWrap *{box-sizing:border-box}
+/* v23 — 더블터치 확대 방지
+   · touch-action:manipulation: 버튼·카드·모달 어디를 두 번 빨리 눌러도 더블탭 확대가 생기지 않는다(연타 click 은 그대로).
+     핀치 확대는 gesturestart 가드(아래 boardBind)와 전광판 한정 viewport maximum-scale·user-scalable=no 가 막는다.
+   · user-select:none 과 tap-highlight 제거: 연타 시 글자가 선택되거나 하이라이트가 번쩍이지 않는다. */
+#boardWrap{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#boardWrap *{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#boardWrap button,#boardWrap .bd-btn,#boardWrap .bd-mbtn,#boardWrap .bd-segbtn,#boardWrap .bd-chip,#boardWrap .bd-vfchip,
+#boardWrap .ctb-card,#boardWrap .ctb-xcard,#boardWrap .ctb-side,#boardWrap .ctb-score,#boardWrap .ctb-nextbar,
+#boardWrap .bd-step,#boardWrap .bd-smbtn,#boardWrap .bd-smx,#boardWrap .bd-big,#boardWrap .bd-mcard,#boardWrap .bd-smcard{
+  touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#boardWrap input,#boardWrap select,#boardWrap textarea{touch-action:manipulation;-webkit-user-select:text;user-select:text}
 
 /* 헤더 */
 .bd-head{flex:0 0 auto;display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;min-width:0;min-height:clamp(32px,2.4vw,40px)}
@@ -15665,6 +15685,25 @@ function boardBind(){
     if (ev.key === 'Enter' && ev.target && ev.target.id === 'bdNameIn'){ ev.preventDefault(); boardNameOk(); }
   });
   wrap.addEventListener('pointerdown', function(){ if (boardSound) boardAudioUnlock(); }, { passive:true });
+  /* v23 — iOS Safari 더블터치 확대 방지 가드 (Safari 는 viewport user-scalable=no 를 무시한다)
+     · gesturestart/gesturechange: 두 손가락 핀치로 페이지가 커지는 것만 취소(iOS Safari 전용 이벤트).
+     · touchend: 300ms 안에 같은 자리를 두 번 탭했을 때 '버튼·카드·입력 같은 조작 요소가 아닌 곳'만 기본 동작(더블탭 확대)을 취소한다.
+       조작 요소 위 touchend 의 preventDefault 는 click 을 죽여 +/− 연타가 씹히므로 절대 부르지 않는다 — 조작 요소는 CSS touch-action:manipulation 이 확대를 막는다. */
+  ['gesturestart','gesturechange'].forEach(function(evt){
+    wrap.addEventListener(evt, function(ev){ if (ev.cancelable) ev.preventDefault(); }, { passive:false });
+  });
+  var bdTzLast = 0, bdTzX = 0, bdTzY = 0, bdTzCtl = false;
+  wrap.addEventListener('touchend', function(ev){
+    var t = (ev.changedTouches && ev.changedTouches[0]) || null; if (!t) return;
+    var tg = ev.target, ctl = false;
+    try{ ctl = !!(tg && tg.closest && tg.closest('button,a,input,select,textarea,label,[data-bd],[data-bd-tap],[role="button"]')); }catch(e){ ctl = false; }
+    var now = Date.now(), dt = now - bdTzLast, dx = Math.abs(t.clientX - bdTzX), dy = Math.abs(t.clientY - bdTzY);
+    var dbl = dt > 0 && dt <= 300 && dx < 32 && dy < 32 && !ctl && !bdTzCtl;   /* 조작 요소가 낀 두 번째 탭은 건드리지 않는다(click 유지) */
+    bdTzLast = now; bdTzX = t.clientX; bdTzY = t.clientY; bdTzCtl = ctl;
+    if (!dbl) return;
+    if (ev.cancelable) ev.preventDefault();   /* 두 번째 탭의 기본 동작(더블탭 확대)만 취소 */
+    bdTzLast = 0;   /* 취소 뒤 다음 탭은 새 첫 탭으로 */
+  }, { passive:false });
   document.addEventListener('keydown', function(ev){
     if (ev.key !== 'Escape' || !boardMode) return;
     var sm = document.getElementById('bdScoreModal');
@@ -15842,6 +15881,8 @@ function boardScoreStep(team, delta){
   var t = team === 'b' ? 'b' : 'a';
   var cur = t === 'a' ? S.sa : S.sb;
   var v = cur + delta;
+  /* v23 — 0점에서 − 를 누르면 목표 점수로 바로 넘어간다(0→목표→목표−1→…→0 → 한 바퀴). 목표가 없으면 0 유지 */
+  if (cur === 0 && delta < 0 && S.target > 0) v = S.target;
   if (v < 0) v = 0;
   if (v > 999) v = 999;
   if (v === cur) return;
