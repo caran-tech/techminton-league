@@ -14711,9 +14711,20 @@ function boardHoldInfoFor(sidePids, hold){
   });
   return best ? { tag: best.tag, live: !!best.live } : null;
 }
+/* 차단 코트(레인)의 board stateKey — exceptKey 'cid:a|b' 와 같은 형식(c:cid / c:cid:a / c:cid:b)으로 맞춘다 */
+function boardLaneStateKey(laneKey, d){
+  var ps = String(laneKey || '').split(':'); var cid = ps[0] || '';
+  if (!cid) return '';
+  var ln = ps[1] === 'b' ? 'b' : 'a';
+  var c = d && d.courts && d.courts[cid];
+  if (c && c.split) return 'c:' + cid + ':' + ln;
+  return 'c:' + cid;
+}
 /* v18 — 시작 차단 판정: 선수 고유 pid 기준으로 '다른 코트/레인에서 현재 ● 경기 중(started:true)'인 선수가 있으면 정보 반환.
    · 동명이인(김서준(4)/(5))은 pid 가 달라 절대 오탐하지 않는다.
-   · ★ 대기(started:false) 코트와의 겹침은 막지 않는다 — 두 코트 다 대기 중이면 먼저 시작한 코트가 이긴다. */
+   · v22 — v18 의 ● 경기 중 차단에 더해, 전광판에 '⏳ N코트 끝난 뒤'로 밀린(대기 우선순위 v21 pending) 코트도 시작을 막는다.
+     경기 중이던(또는 '★ 다음 입장!'으로 먼저 차례인) 코트가 시작·종료되기 전에 밀린 코트가 먼저 시작해 버리면
+     전광판의 대기/경기 중 표시가 실제와 뒤집히기 때문(2026-12-31 2부 남자부 3·4코트 사례). */
 function boardStartBlock(pids, exceptKey){
   if (!pids || !pids.length) return null;
   var d = courtsData(), ids = courtSortedIds(d), out = null;
@@ -14730,15 +14741,36 @@ function boardStartBlock(pids, exceptKey){
       var hit = [];
       courtMatchPlayerIds(inf).forEach(function(pid){ if (pids.indexOf(pid) >= 0 && hit.indexOf(pid) < 0) hit.push(pid); });
       if (!hit.length) return;
-      out = { tag: boardCourtTag(c, L.lane), courtName: courtLaneName(c, L.lane), byKey: key,
+      out = { tag: boardCourtTag(c, L.lane), courtName: courtLaneName(c, L.lane), byKey: key, live: true,
         compId: cur.compId, matchId: cur.matchId, pids: hit,
         labels: hit.map(function(pid){ return boardPlayerLabel(cur.compId, pid, (inf.pNames || {})[pid] || pid); }) };
     });
   });
-  return out;
+  if (out) return out;
+  /* v22 — 대기 코트끼리 겹칠 때 우선순위가 높은(★ 다음 입장!) 코트가 아직 시작 전이어도 그 코트 차례를 지킨다.
+     boardComputeHolds 가 이 자리를 '⏳ N코트 끝난 뒤'로 잡으면(byLive=false) 그 N코트도 시작 차단 사유. */
+  try{
+    var myKey = boardLaneStateKey(exceptKey, d);
+    if (!myKey) return null;
+    var h = boardComputeHolds(boardCourtIndex())[myKey];
+    if (!h || !h.players) return null;
+    var hitP = [];
+    (pids || []).forEach(function(pid){ if (h.players[pid] && hitP.indexOf(pid) < 0) hitP.push(pid); });
+    if (!hitP.length) return null;
+    var hby = String(h.byKey || '').replace(/^c:/, '').split(':');
+    var bc = d.courts && d.courts[hby[0]];
+    var bpart = bc ? (hby[1] === 'b' ? (bc.halfB || {}) : bc) : null;
+    var bcur = bpart && bpart.current;
+    var binfo = bcur ? courtMatchInfo(bcur) : null;
+    var bcomp = (binfo && !binfo.missing) ? bcur.compId : '';
+    return { tag: h.byTag, courtName: h.byTag, byKey: hby[0] + ':' + (hby[1] === 'b' ? 'b' : 'a'), waiting: true, live: false,
+      compId: bcomp, matchId: (binfo && !binfo.missing) ? bcur.matchId : '', pids: hitP,
+      labels: hitP.map(function(pid){ return boardPlayerLabel(bcomp, pid, (binfo && binfo.pNames && binfo.pNames[pid]) || pid); }) };
+  }catch(e){ return null; }
 }
 function boardStartBlockMsg(blk){
   if (!blk) return '';
+  if (blk.waiting) return (blk.labels.join('·') || '선수') + ' 선수는 ' + blk.tag + ' 차례라 아직 시작할 수 없어요!';
   return (blk.labels.join('·') || '선수') + ' 선수가 ' + blk.tag + ' 경기 중이라 아직 시작할 수 없어요!';
 }
 function boardStats(idx){
@@ -14820,7 +14852,7 @@ function boardCardHtml(entry, opts){
     (effFlip ? ' data-bd-viewflip="1"' : '') +
     ((st.phase === 'live' || st.phase === 'next') ? ' data-bd-tap="1"' : '') +
     (hold ? ' data-bd-hold="1" data-bd-hold-by="' + esc(hold.byTag) + '" data-bd-hold-live="' + (hold.byLive ? '1' : '0') + '"' : '') +
-    (hold && hold.byLive ? ' data-bd-blocked="1"' : '') +
+    (hold ? ' data-bd-blocked="1"' : '') +
     (opts.gridKey ? ' data-bd-key="' + esc(opts.gridKey) + '"' : '') +
     (opts.style ? ' style="' + opts.style + '"' : '') + (opts.autoOrient && !isHalf ? ' data-bd-auto-orient="1"' : '');
   var pill;
