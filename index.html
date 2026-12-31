@@ -1461,6 +1461,10 @@ body.court-on #courtWrap{display:flex}
 .cw-go{width:100%;max-width:560px;height:clamp(58px,12vh,84px);border-radius:20px;background:var(--court);color:#fff;
   font-size:clamp(21px,5.6vw,30px);font-weight:900;letter-spacing:-.01em;box-shadow:0 10px 24px -12px rgba(15,112,80,.8);display:flex;align-items:center;justify-content:center}
 .cw-go:active{transform:scale(.99)}
+/* v18 — 다른 코트/레인에서 같은 선수가 ● 경기 중이면 시작 잠금 버튼(⏳ N코트 끝나면 시작) */
+.cw-gowrap{width:100%;max-width:560px;display:flex}
+.cw-gowrap .cw-go{max-width:100%}
+.cw-go.locked{background:#5b6470;color:#eef3f1;box-shadow:none;opacity:.95;pointer-events:none;font-size:clamp(17px,4.6vw,25px);letter-spacing:-.03em;white-space:nowrap}
 /* v17 — 코트 폰 '다음 경기'(#courtNext) 가로 모드: [안휘 A(빨강)]  VS  [김태은 B(파랑)] 좌우 3칸 나란히,
    아래에 목표·시작하기·그다음이 스크롤 없이 한눈에 들어오게 크기·여백을 화면 높이(vh)에 맞춘다 */
 @media (orientation: landscape){
@@ -1472,6 +1476,8 @@ body.court-on #courtWrap{display:flex}
   .cw-ready .cw-mid{flex:0 0 auto;align-self:center;font-size:clamp(18px,5.6vh,32px)}
   .cw-ready .cw-subl{font-size:clamp(12px,2.9vh,17px);line-height:1.3}
   .cw-ready .cw-go{max-width:520px;height:clamp(46px,15.5vh,76px);font-size:clamp(20px,5.8vh,30px);border-radius:16px}
+  .cw-ready .cw-gowrap{max-width:520px}
+  .cw-ready .cw-go.locked{font-size:clamp(16px,4.8vh,24px)}
 }
 .cw-pick{display:grid;gap:10px;width:100%;max-width:420px}
 .cw-pick .ct-pick{padding:16px 14px}
@@ -12110,14 +12116,21 @@ function courtNextHtml(court, cur, inf, lane){
     var qi = courtMatchInfo(q[i]);
     if (qi && !qi.done && !qi.missing && !(q[i].compId === cur.compId && q[i].matchId === cur.matchId)){ nxt = qi; break; }
   }
+  /* v18 — 이 경기 선수(pid) 중 다른 코트/레인에서 ● 경기 중이면 시작 버튼 잠금 */
+  var blk = null;
+  try{ blk = boardStartBlock(courtMatchPlayerIds(inf), courtLaneKey(court.id || courtSelId(), ln)); }catch(e){ blk = null; }
+  var startBtn = blk
+    ? ('<div class="cw-gowrap" data-cw-lock="1" data-cw-lock-tag="' + esc(blk.tag) + '" onclick="courtStartMatch()">' +
+        '<button class="cw-go locked" type="button" data-act="ct-start" id="courtStartBtn" disabled aria-disabled="true">⏳ ' + esc(blk.tag) + ' 끝나면 시작</button></div>')
+    : '<button class="cw-go" data-act="ct-start" id="courtStartBtn">시작하기</button>';
   return '<div class="cw-top"><div class="cw-title">🏟️ ' + ttl + '</div>' +
       '<button class="cw-ico" onclick="courtOpenPickerOverlay()" aria-label="코트 바꾸기">↩</button>' +
       '<button class="cw-ico" onclick="courtAskExit()" aria-label="운영진 PIN">🔒</button></div>' +
-    '<div class="cw-body cw-ready" id="courtNext">' +
+    '<div class="cw-body cw-ready" id="courtNext"' + (blk ? ' data-cw-blocked="1"' : '') + '>' +
       '<div class="cw-subl cw-meta">다음 경기' + (inf.compName ? ' · ' + esc(inf.compName) : '') + (inf.label ? ' · ' + esc(inf.label) : '') + '</div>' +
       '<div class="cw-vs"><div class="cw-team a"><span class="cw-nm">' + esc(inf.nmA) + '</span></div><div class="cw-mid">VS</div><div class="cw-team b"><span class="cw-nm">' + esc(inf.nmB) + '</span></div></div>' +
       '<div class="cw-subl cw-goal">' + ((inf.startA > 0 || inf.startB > 0) ? ('시작 ' + inf.startA + ' : ' + inf.startB + ' · ') : '') + '목표 ' + esc(inf.target) + '점</div>' +
-      '<button class="cw-go" data-act="ct-start" id="courtStartBtn">시작하기</button>' +
+      startBtn +
       (nxt ? '<div class="cw-subl cw-nextline">그다음: ' + esc(nxt.nmA) + ' vs ' + esc(nxt.nmB) + '</div>' : '') +
     '</div>';
 }
@@ -12190,6 +12203,14 @@ function courtStartMatch(){
   var part = courtLanePart(c, ln);
   if (!part || !part.current) return;
   var cp = part.current.compId, mid = part.current.matchId;
+  /* v18 — 시작 실행 함수 가드: 다른 코트/레인에서 같은 선수가 ● 경기 중이면 시작하지 않고 안내 토스트 */
+  if (!part.current.started){
+    var inf0 = courtMatchInfo(part.current);
+    if (inf0 && !inf0.missing && !inf0.done){
+      var blk = boardStartBlock(courtMatchPlayerIds(inf0), courtLaneKey(cid, ln));
+      if (blk){ toast(boardStartBlockMsg(blk)); return; }
+    }
+  }
   courtsMutate(function(dd){
     var cc = dd.courts && dd.courts[cid]; if (!cc) return;
     var pp = courtLanePart(cc, ln); if (!pp) return;
@@ -14548,6 +14569,36 @@ function boardHoldInfoFor(sidePids, hold){
   });
   return best ? { tag: best.tag, live: !!best.live } : null;
 }
+/* v18 — 시작 차단 판정: 선수 고유 pid 기준으로 '다른 코트/레인에서 현재 ● 경기 중(started:true)'인 선수가 있으면 정보 반환.
+   · 동명이인(김서준(4)/(5))은 pid 가 달라 절대 오탐하지 않는다.
+   · ★ 대기(started:false) 코트와의 겹침은 막지 않는다 — 두 코트 다 대기 중이면 먼저 시작한 코트가 이긴다. */
+function boardStartBlock(pids, exceptKey){
+  if (!pids || !pids.length) return null;
+  var d = courtsData(), ids = courtSortedIds(d), out = null;
+  ids.forEach(function(cid){
+    if (out) return;
+    var c = d.courts[cid]; if (!c) return;
+    courtLaneList(c).forEach(function(L){
+      if (out) return;
+      var key = courtLaneKey(cid, L.lane);
+      if (exceptKey && key === exceptKey) return;
+      var cur = L.part && L.part.current; if (!cur || !cur.started) return;
+      var inf = courtMatchInfo(cur);
+      if (!inf || inf.missing || inf.done) return;
+      var hit = [];
+      courtMatchPlayerIds(inf).forEach(function(pid){ if (pids.indexOf(pid) >= 0 && hit.indexOf(pid) < 0) hit.push(pid); });
+      if (!hit.length) return;
+      out = { tag: boardCourtTag(c, L.lane), courtName: courtLaneName(c, L.lane), byKey: key,
+        compId: cur.compId, matchId: cur.matchId, pids: hit,
+        labels: hit.map(function(pid){ return boardPlayerLabel(cur.compId, pid, (inf.pNames || {})[pid] || pid); }) };
+    });
+  });
+  return out;
+}
+function boardStartBlockMsg(blk){
+  if (!blk) return '';
+  return (blk.labels.join('·') || '선수') + ' 선수가 ' + blk.tag + ' 경기 중이라 아직 시작할 수 없어요!';
+}
 function boardStats(idx){
   var live = 0, wait = 0;
   idx.ids.forEach(function(id){
@@ -14624,6 +14675,7 @@ function boardCardHtml(entry, opts){
     ' data-bd-phase="' + esc(st.phase) + '" data-bd-statekey="' + esc(stateKey) + '" data-court-name="' + esc(st.name) + '" data-bd-orient="' + orient + '"' +
     ((st.phase === 'live' || st.phase === 'next') ? ' data-bd-tap="1"' : '') +
     (hold ? ' data-bd-hold="1" data-bd-hold-by="' + esc(hold.byTag) + '" data-bd-hold-live="' + (hold.byLive ? '1' : '0') + '"' : '') +
+    (hold && hold.byLive ? ' data-bd-blocked="1"' : '') +
     (opts.gridKey ? ' data-bd-key="' + esc(opts.gridKey) + '"' : '') +
     (opts.style ? ' style="' + opts.style + '"' : '') + (opts.autoOrient && !isHalf ? ' data-bd-auto-orient="1"' : '');
   var pill;
@@ -15486,6 +15538,11 @@ function boardOpenScoreFromCard(el){
   if (!cur) return;
   var inf = courtMatchInfo(cur);
   if (!inf || inf.missing || inf.done) return;
+  /* v18 — 다른 코트/레인에서 ● 경기 중인 선수가 있으면 모달을 열지 않고 차단 토스트 */
+  if (!cur.started){
+    var blk0 = boardStartBlock(courtMatchPlayerIds(inf), courtLaneKey(cid, lane));
+    if (blk0){ boardToast(boardStartBlockMsg(blk0)); return; }
+  }
   var lv = courtLiveOf(cur);
   var sA = inf.startA || 0, sB = inf.startB || 0, flip = false;
   if (lv && Array.isArray(lv.s) && lv.s.length === 2 && (lv.status === 'live' || lv.status === 'ended')){
@@ -15552,16 +15609,35 @@ function boardScoreRender(){
       '<button type="button" class="bd-smbtn pri" id="bdScFinish" data-bd="sc-finish"' + (S.busy ? ' disabled' : '') + '>🏁 경기 종료 · 저장</button>' +
     '</div>';
 }
-function boardStartCurrent(S){
-  if (!S || S.started) return;
-  S.started = true;
-  courtsMutate(function(d){
-    var c = d.courts && d.courts[S.courtId]; if (!c) return;
-    if (S.lane === 'b' && !c.split) return;
-    var part = courtLanePart(c, S.lane); if (!part) return;
-    if (!part.current || part.current.compId !== S.compId || part.current.matchId !== S.matchId) return;
-    if (!part.current.started){ part.current.started = true; part.current.startedAt = Date.now(); }
+/* v18 — 전광판 경기 시작(실행 함수 가드). 다른 코트/레인에서 같은 선수가 ● 경기 중이면
+   started:true 로 바꾸지 않고 안내 토스트만 띄운다. 시작했으면 true, 막혔으면 false. */
+function bdStartMatch(cid, lane){
+  var d = courtsData(), c = d.courts && d.courts[cid];
+  if (!c) return false;
+  var ln = (c.split && lane === 'b') ? 'b' : 'a';
+  var part = courtLanePart(c, ln);
+  var cur = part && part.current;
+  if (!cur) return false;
+  var inf = courtMatchInfo(cur);
+  if (!inf || inf.missing || inf.done) return false;
+  if (cur.started) return true;
+  var blk = boardStartBlock(courtMatchPlayerIds(inf), courtLaneKey(cid, ln));
+  if (blk){ boardToast(boardStartBlockMsg(blk)); return false; }
+  if (!boardInputWrites()) return false;
+  courtsMutate(function(dd){
+    var cc = dd.courts && dd.courts[cid]; if (!cc) return;
+    if (ln === 'b' && !cc.split) return;
+    var pp = courtLanePart(cc, ln); if (!pp) return;
+    if (!pp.current || pp.current.compId !== cur.compId || pp.current.matchId !== cur.matchId) return;
+    if (!pp.current.started){ pp.current.started = true; pp.current.startedAt = Date.now(); }
   });
+  return true;
+}
+function boardStartCurrent(S){
+  if (!S || S.started) return true;
+  if (!bdStartMatch(S.courtId, S.lane)) return false;
+  S.started = true;
+  return true;
 }
 function boardScoreStep(team, delta){
   var S = boardSc; if (!S || S.busy) return;
@@ -15571,17 +15647,18 @@ function boardScoreStep(team, delta){
   if (v < 0) v = 0;
   if (v > 999) v = 999;
   if (v === cur) return;
+  /* v18 — 시작 전 다른 코트 ● 경기 중 충돌이면 시작·점수 반영 모두 차단 */
+  if (!S.started && !boardStartCurrent(S)) return;
   if (t === 'a') S.sa = v; else S.sb = v;
   S.err = '';
-  boardStartCurrent(S);
   boardLivePush(S, 'live');
   boardScoreRender();
 }
 function boardScoreFlip(){
   var S = boardSc; if (!S || S.busy) return;
+  if (!S.started && !boardStartCurrent(S)) return;
   S.flip = !S.flip;
   S.err = '';
-  boardStartCurrent(S);
   boardLivePush(S, 'live');
   boardScoreRender();
 }
