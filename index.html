@@ -7,7 +7,9 @@
 <meta name="theme-color" content="#0f7050">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>/* v25 — 코트 전광판(?board=1)은 불투명 검은 상태바(black)로 iPadOS 홈 화면 웹앱 상태바 흐림이 상단 버튼을 덮지 않게 한다. iOS 가 파싱 시점에 읽으므로 가장 먼저 동기로 쓴다. 일반 화면은 기존 black-translucent 유지. */
+document.write('<meta name="apple-mobile-web-app-status-bar-style" content="' + (/(?:^|[?&])board=1(?:[?&]|$)/.test(String(location.search || '')) ? 'black' : 'black-translucent') + '">');
+</script>
 <script>
 /* ?qr=1 점수 입력 모드 · ?court= 코트 점수판 모드: 즐겨찾기·홈 화면 추가로 다시 열어도 그 모드가 유지되도록 head 의 매니페스트·제목을 나눠 쓴다(localStorage 저장 없음). */
 window.__QR_HEAD = /(?:^|[?&])qr=1(?:[?&]|$)/.test(String(location.search || ''));
@@ -22,10 +24,11 @@ if (window.__BOARD_HEAD){ var _bdTheme = document.querySelector('meta[name="them
 document.write('<meta name="apple-mobile-web-app-title" content="' + (window.__BOARD_HEAD ? '코트 전광판' : (window.__COURT_HEAD ? '코트 점수판' : (window.__QR_HEAD ? '점수 입력' : '리그·대회'))) + '">');
 </script>
 <meta name="description" content="태전테크민턴 리그·대회 운영 — 예선 조 편성, 본선 대진표, 점수 기록">
-<script>document.write('<link rel="manifest" href="' + (window.__BOARD_HEAD ? 'manifest-board.webmanifest?v=20261231' : (window.__COURT_HEAD ? 'manifest-court.webmanifest?v=20261230' : (window.__QR_HEAD ? 'manifest-qr.webmanifest?v=20261224' : 'manifest.webmanifest?v=20261218'))) + '">');</script>
-<link rel="icon" href="favicon.svg?v=20261218" type="image/svg+xml">
-<link rel="icon" href="favicon-32.png?v=20261218" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261218">
+<script>document.write('<link rel="manifest" href="' + (window.__BOARD_HEAD ? 'manifest-board.webmanifest?v=20270101' : (window.__COURT_HEAD ? 'manifest-court.webmanifest?v=20261230' : (window.__QR_HEAD ? 'manifest-qr.webmanifest?v=20261224' : 'manifest.webmanifest?v=20261218'))) + '">');</script>
+<script>/* v25 — 코트 전광판은 전용 아이콘(icon-board-192/512.png)으로 홈 화면 추가 · 일반 화면은 기존 아이콘 유지 */
+document.write(window.__BOARD_HEAD
+  ? '<link rel="icon" type="image/png" sizes="192x192" href="icon-board-192.png?v=20270101"><link rel="icon" type="image/png" sizes="512x512" href="icon-board-512.png?v=20270101"><link rel="apple-touch-icon" sizes="180x180" href="icon-board-192.png?v=20270101">'
+  : '<link rel="icon" href="favicon.svg?v=20261218" type="image/svg+xml"><link rel="icon" href="favicon-32.png?v=20261218" sizes="32x32" type="image/png"><link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261218">');</script>
 <script>document.write('<title>' + (window.__BOARD_HEAD ? '코트 전광판' : (window.__COURT_HEAD ? '테크민턴 코트 점수판' : (window.__QR_HEAD ? '테크민턴 점수 입력' : '테크민턴 리그·대회'))) + '</title>');</script>
 <style>
 :root{
@@ -1544,7 +1547,7 @@ body.board-on #toast, body.board-on #loading{display:none !important}
 #boardWrap{position:fixed;inset:0;z-index:130;display:none;flex-direction:column;min-width:0;min-height:0;
   container-type:size;
   background:#0f1318;color:#eef6f4;overflow:hidden;
-  padding:calc(8px + env(safe-area-inset-top)) clamp(10px,.95vw,18px) calc(10px + env(safe-area-inset-bottom))}
+  padding:calc(10px + env(safe-area-inset-top)) clamp(10px,.95vw,18px) calc(10px + env(safe-area-inset-bottom))}
 body.board-on #boardWrap{display:flex}
 #boardWrap *{box-sizing:border-box}
 /* v23 — 더블터치 확대 방지
@@ -1582,6 +1585,14 @@ body.board-on #boardWrap{display:flex}
 .bd-btn.on{background:rgba(125,245,201,.14);border-color:rgba(125,245,201,.55);color:#9dffdc}
 #bdFlipVBtn.on,#bdFlipHBtn.on{background:rgba(251,191,36,.16);border-color:#fbbf24;color:#fbbf24}
 #bdSoundBtn.on{background:rgba(125,245,201,.14);border-color:rgba(125,245,201,.55);color:#9dffdc}
+/* v25 — 📋 대기 · 🏆 결과 헤더 버튼 (기존 .bd-btn 과 같은 모양 · 대기 N경기 알약은 그대로) */
+.bd-hbtn{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:clamp(28px,2.15vw,34px);
+  padding:0 clamp(8px,.8vw,13px);border-radius:9px;font-size:clamp(11px,.9vw,14px);font-weight:800;letter-spacing:-.01em;
+  color:#dbeef0;background:rgba(255,255,255,.055);border:1px solid rgba(148,163,184,.28);white-space:nowrap;cursor:pointer;line-height:1}
+.bd-hbtn:active{filter:brightness(1.25)}
+#bdQueueBtn{color:#fde68a;border-color:rgba(251,191,36,.5);background:rgba(251,191,36,.1)}
+#bdResultBtn{color:#b9ffe6;border-color:rgba(125,245,201,.5);background:rgba(125,245,201,.1)}
+#bdPillWait[data-bd]{cursor:pointer}
 #bdLayoutBtn.on{background:rgba(125,245,201,.1);border-color:rgba(125,245,201,.42);color:#9dffdc}
 
 /* 본문 · 격자 (기본 위 2fr / 아래 3fr · 상하반전이면 3fr / 2fr) */
@@ -1634,6 +1645,21 @@ body.board-on #boardWrap{display:flex}
   font-size:clamp(10.5px,.92vw,15px);font-weight:700;line-height:1.3;letter-spacing:.01em;white-space:nowrap;
   color:#9dffdc;background:rgba(4,26,20,.55);border:1px solid rgba(125,245,201,.34)}
 .ctb-card.next .ctb-elapsed{color:#dbe8e5;background:rgba(20,26,30,.55);border-color:rgba(148,163,184,.34)}
+/* v25 — 코트 카드 큰 단계 라벨 (예선 1조 3경기 · 8강 · 준결승(4강) · 결승 · 3·4위전) */
+.ctb-stage{position:relative;z-index:2;flex:0 0 auto;align-self:center;max-width:100%;
+  margin-top:clamp(2px,.3vw,5px);padding:clamp(1px,.2vw,3px) clamp(7px,.75vw,12px);
+  border-radius:999px;background:rgba(3,12,14,.55);border:1px solid rgba(255,255,255,.2);
+  font-size:clamp(13px,1.25vw,22px);font-weight:900;line-height:1.15;letter-spacing:-.01em;
+  color:#f6fffc;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-align:center;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+.ctb-card.live .ctb-stage{color:#c4ffe9;border-color:rgba(125,245,201,.48);background:rgba(4,26,20,.58)}
+.ctb-card.next .ctb-stage{color:#fde68a;border-color:rgba(251,191,36,.52);background:rgba(38,25,2,.55)}
+.ctb-card.half .ctb-stage{font-size:clamp(9px,.78vw,14px);padding:1px clamp(4px,.4vw,7px);margin-top:clamp(1px,.2vw,3px);line-height:1.12}
+/* 낮은 가로 반코트(5코트 A·B)는 한 칸 높이가 낮아 단계 라벨을 숨긴다 */
+.ctb-card.half.horiz .ctb-stage{display:none}
+/* 경기 중 세로 코트는 선수 이름이 카드 위쪽까지 차 있어 → 점수판 가운데(넷 선)에 큰 단계 라벨 (이름·점수와 겹침 0)
+   가운데 정렬은 transform 없이 flex 래퍼로 한다(기존 QA 의 'transform none' 규칙 유지). */
+.ctb-stagewrap{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;padding:0 8px;pointer-events:none}
+.ctb-stagewrap .ctb-stage{margin:0;max-width:100%;pointer-events:none}
 
 /* 가운데 — 다음 입장 / 대기 (기본: 넷 주위 가운데 정렬) */
 .ctb-center{position:relative;z-index:1;flex:1 1 auto;min-height:0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -1837,6 +1863,8 @@ body.board-on #boardWrap{display:flex}
   .ctb-pill{padding:1px 5px;font-size:9px;gap:3px;max-width:100%}
   .ctb-card.next .ctb-pill{font-size:8.5px;padding:1px 4px}
   .ctb-elapsed{margin-left:0;padding:1px 5px;font-size:10px}
+  .ctb-stage{font-size:11px;padding:1px 5px;margin-top:1px;line-height:1.12}
+  .ctb-card.half .ctb-stage{font-size:8px;padding:0 3px}
   .ctb-card.half .ctb-elapsed{font-size:8px;padding:1px 3px;line-height:1.2}
   .ctb-card .ctb-cname{font-size:15px;line-height:1.05}
   .ctb-card.vert .ctb-cname{font-size:15px}
@@ -1870,7 +1898,10 @@ body.board-on #boardWrap{display:flex}
   .bd-hdclock{font-size:clamp(16px,min(2.05vw,5.4cqh),36px)}
   .bd-hdright{gap:clamp(3px,min(.45vw,1.1cqh),7px)}
   .bd-pill{height:clamp(18px,min(2.1vw,5.5cqh),34px);padding:0 clamp(5px,min(.85vw,1.9cqh),13px);font-size:clamp(8.5px,min(.9vw,2.5cqh),14.5px)}
-  .bd-btn{height:clamp(19px,min(2.15vw,5.9cqh),34px);padding:0 clamp(5px,min(.8vw,1.9cqh),13px);font-size:clamp(8.5px,min(.9vw,2.5cqh),14px);gap:3px}
+  .bd-btn,.bd-hbtn{height:clamp(19px,min(2.15vw,5.9cqh),34px);padding:0 clamp(5px,min(.8vw,1.9cqh),13px);font-size:clamp(8.5px,min(.9vw,2.5cqh),14px);gap:3px}
+  .ctb-stage{font-size:clamp(9px,min(1.25vw,2.7cqh),22px);padding:1px clamp(4px,min(.5vw,1.2cqh),8px);margin-top:1px}
+  /* 낮은 가로 화면의 경기 중 세로 코트는 점수 사이 간격이 좁아 단계 라벨을 숨긴다 (다음 입장·가로 코트는 유지) */
+  .ctb-card.vert.live:not(.half) .ctb-stage{display:none}
 
   .bd-body{padding-top:clamp(3px,min(.55vw,1.2cqh),10px);gap:5px}
   .bd-grid{gap:clamp(5px,min(.875vw,1.6cqh),14px)}
@@ -1902,6 +1933,65 @@ body.board-on #boardWrap{display:flex}
   .ctb-legend{font-size:clamp(8px,min(.95vw,2.2cqh),15.5px);gap:clamp(4px,min(1.1vw,2.4cqh),18px)}
   .ctb-clock{font-size:clamp(24px,min(6.6vw,10.2cqh),106px)}
 }
+
+/* v25 — 📋 대기 순서 · 🏆 결과 모달 (보기 전용 · Firebase 쓰기 0) */
+.bd-qcard,.bd-rcard{width:100%;max-height:92vh;overflow-y:auto;border-radius:20px;color:#eef6f4;
+  background:#131b24;border:1px solid #2e3745;box-shadow:0 24px 80px rgba(0,0,0,.6);
+  padding:clamp(14px,1.5vw,22px) clamp(14px,1.6vw,24px) calc(16px + env(safe-area-inset-bottom))}
+.bd-qcard{max-width:min(96vw,1020px)}
+.bd-rcard{max-width:min(96vw,1280px)}
+.bd-qmhead,.bd-rmhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:clamp(8px,1vw,14px)}
+.bd-qmtitle,.bd-rmtitle{font-size:clamp(19px,1.7vw,26px);font-weight:900;letter-spacing:-.01em;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bd-qmhead .bd-mx,.bd-rmhead .bd-mx{width:40px;height:40px;font-size:16px;cursor:pointer}
+.bd-qsub{font-size:clamp(12px,.95vw,15px);font-weight:800;color:#8fb3aa}
+.bd-qsec{margin-top:10px;padding:10px 12px 11px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid rgba(148,163,184,.16)}
+.bd-qsec + .bd-qsec{margin-top:8px}
+.bd-qhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.bd-qcourt{font-size:clamp(16px,1.35vw,21px);font-weight:900;color:#9dffdc}
+.bd-qmeta{font-size:clamp(11.5px,.9vw,14px);font-weight:800;color:#9fb7b1}
+.bd-qlist{display:flex;flex-direction:column;gap:5px}
+.bd-qrow{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:7px 9px;border-radius:10px;background:rgba(2,10,14,.5);border:1px solid rgba(255,255,255,.07)}
+.bd-qrow.live{border-color:rgba(125,245,201,.45);background:rgba(10,50,38,.55)}
+.bd-qrow.next{border-color:rgba(251,191,36,.45);background:rgba(54,38,6,.45)}
+.bd-qnum{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 5px;border-radius:999px;background:rgba(255,255,255,.1);font-size:13px;font-weight:900;color:#cfe6e0}
+.bd-qstage{font-size:clamp(13px,1.1vw,17px);font-weight:900;color:#fde68a;white-space:nowrap}
+.bd-qrow.live .bd-qstage{color:#9dffdc}
+.bd-qnames{min-width:0;font-size:clamp(14px,1.2vw,19px);font-weight:800;color:#f2fbf8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bd-qtag{font-size:clamp(10.5px,.85vw,13px);font-weight:900;white-space:nowrap;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.08);color:#b8cfc9}
+.bd-qrow.live .bd-qtag{color:#7df5c9;background:rgba(125,245,201,.12)}
+.bd-qrow.next .bd-qtag{color:#fbbf24;background:rgba(251,191,36,.12)}
+.bd-qempty{padding:24px 8px;text-align:center;font-size:16px;font-weight:800;color:#8fb3aa}
+@media (max-width:560px){
+  .bd-qrow{grid-template-columns:auto minmax(0,1fr) auto;row-gap:3px}
+  .bd-qstage{grid-column:2 / 4;grid-row:1;white-space:normal}
+  .bd-qnum{grid-row:1 / 3}
+  .bd-qnames{grid-column:2;grid-row:2;white-space:normal;overflow-wrap:anywhere}
+  .bd-qtag{grid-column:3;grid-row:2}
+}
+/* 결과 카드 — 대회(부서)별 나란히 · 코트 좌우 위치 순서대로 */
+.bd-rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:clamp(8px,1vw,14px);align-items:stretch}
+.bd-rcomp{display:flex;flex-direction:column;gap:8px;min-width:0;padding:clamp(12px,1.15vw,18px);border-radius:16px;
+  background:linear-gradient(165deg,#1d2836 0%,#141d28 100%);border:1.5px solid #33445a}
+.bd-rcomp.done{border-color:rgba(251,191,36,.5);box-shadow:0 0 0 1px rgba(251,191,36,.14)}
+.bd-rchead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.bd-rname{font-size:clamp(18px,1.5vw,24px);font-weight:900;color:#f6fbfa;word-break:keep-all}
+.bd-rfmt{font-size:clamp(11px,.85vw,13px);font-weight:800;color:#9fb7b1;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.07)}
+.bd-rbadge{margin-left:auto;font-size:clamp(11px,.9vw,14px);font-weight:900;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.bd-rbadge.done{color:#04211a;background:#2ee6a6}
+.bd-rbadge.prog{color:#1b1300;background:#fbbf24}
+.bd-rprog{font-size:clamp(12px,.95vw,15px);font-weight:900;color:#fde68a}
+.bd-rpodium{display:flex;flex-direction:column;gap:6px}
+.bd-rrow{display:flex;align-items:center;gap:8px;padding:clamp(7px,.7vw,11px) clamp(8px,.75vw,12px);border-radius:12px;background:rgba(2,10,14,.45);border:1px solid rgba(255,255,255,.07);min-width:0}
+.bd-rrow .medal{flex:none;font-size:clamp(20px,1.7vw,28px);line-height:1}
+.bd-rrow .pos{flex:none;font-size:clamp(12px,.95vw,15px);font-weight:900;color:#b8cfc9;min-width:2.4em}
+.bd-rrow .nm{min-width:0;font-size:clamp(16px,1.4vw,22px);font-weight:900;color:#f6fbfa;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bd-rrow.p1{background:linear-gradient(160deg,rgba(251,191,36,.2),rgba(251,191,36,.07));border-color:rgba(251,191,36,.55)}
+.bd-rrow.p1 .nm{font-size:clamp(18px,1.65vw,26px);color:#fde68a}
+.bd-rrow.p2{border-color:rgba(203,213,225,.4)}
+.bd-rrow.p2 .nm{color:#e8f1f5}
+.bd-rrow.p3{border-color:rgba(251,146,60,.36)}
+.bd-rrow.p3 .nm{color:#fdba74}
+.bd-rrow.empty{opacity:.55}
 
 /* HQ 코트 현황 헤더의 📺 전광판 링크 */
 .sh-head .bd-link{text-decoration:none;color:var(--court-ink);background:var(--court-soft);box-shadow:inset 0 0 0 1px var(--court);cursor:pointer}
@@ -1973,6 +2063,7 @@ body.board-on #boardWrap{display:flex}
   .ctb-card.half .ctb-wait-sub{font-size:clamp(8px,min(.75vw,1.8cqh),13px)}
   .ctb-card.half .ctb-elapsed{font-size:clamp(7.5px,min(.7vw,1.8cqh),12px);padding:1px clamp(2px,min(.35vw,.8cqh),5px)}
   .ctb-card.half .ctb-nextbar{font-size:clamp(7.5px,min(.72vw,1.7cqh),13.5px);padding:1px clamp(3px,min(.45vw,1cqh),7px);gap:clamp(2px,min(.3vw,.8cqh),6px);margin-top:clamp(1px,min(.3vw,.8cqh),6px);border-radius:clamp(4px,min(.45vw,1cqh),8px)}
+  .ctb-card.half .ctb-stage{font-size:clamp(7px,min(.7vw,1.7cqh),13px);padding:0 clamp(2px,min(.35vw,.8cqh),5px);margin-top:0;display:none}
   /* 가로 반코트(5코트 위·아래 두 칸)는 한 칸 높이가 낮아 배지·다음 줄을 숨겨 점수 영역을 확보 */
   .ctb-card.half.horiz .ctb-nextbar{display:none}
   .ctb-card.half.horiz .ctb-pill{display:none}
@@ -2093,6 +2184,7 @@ body.board-on #boardWrap{display:flex}
 .bd-grid.preset.dense .ctb-card .ctb-vhalf.dn{padding-top:clamp(1px,calc(var(--bd-ch) * .015),4px);padding-bottom:clamp(18px,calc(var(--bd-ch) * .15),48px)}
 .bd-grid.preset.dense .ctb-card .ctb-nextbar{font-size:clamp(7.5px,calc(var(--bd-ch) * .05),13px);padding:clamp(1px,calc(var(--bd-ch) * .012),4px) clamp(4px,calc(var(--bd-ch) * .03),8px);margin-top:clamp(1px,calc(var(--bd-ch) * .015),4px);gap:clamp(2px,calc(var(--bd-ch) * .02),5px)}
 .bd-grid.preset.dense .ctb-card .ctb-nextmeta{display:none}
+.bd-grid.preset.dense .ctb-card .ctb-stage{display:none}
 .bd-grid.preset.dense .ctb-card .ctb-vs{font-size:clamp(12px,calc(var(--bd-ch) * .12),26px)}
 .bd-grid.preset.dense .ctb-card .ctb-wait{font-size:clamp(11px,calc(var(--bd-ch) * .08),18px)}
 .bd-grid.preset.dense .ctb-card .ctb-wait-sub{display:none}
@@ -2130,6 +2222,20 @@ body.board-on #boardWrap{display:flex}
   .ctb-guide{font-size:clamp(8px,min(.95vw,2.5cqh),14px)}
   .ctb-card.half .ctb-holdpill{font-size:clamp(6.5px,min(.82vw,2.2cqh),12px);padding:0 clamp(3px,min(.35vw,.9cqh),6px)}
   .ctb-card.half .ctb-guide{font-size:clamp(6.5px,min(.72vw,1.9cqh),11px)}
+}
+/* v25 — 좁은 폰(≤560) 헤더 컴팩트: 새 📋 대기·🏆 결과 버튼이 들어가도 기존과 같은 줄 수 유지 */
+@media (max-width:560px){
+  .bd-head{gap:4px 8px}
+  .bd-hdright{gap:4px}
+  .bd-pill{height:24px;padding:0 6px;font-size:10px}
+  .bd-btn,.bd-hbtn{height:26px;padding:0 5px;font-size:10px;gap:2px}
+}
+/* v25 — 낮은 가로 화면: 버튼 좌우 여백을 줄여 헤더가 한 줄에 유지되게 (9코트 밀집 카드 높이 보호) */
+@media (max-height:640px){
+  .bd-hdright{gap:3px}
+  .bd-hdinfo{gap:8px;padding-left:8px}
+  .bd-pill{padding:0 clamp(4px,min(.6vw,1.5cqh),9px)}
+  .bd-btn,.bd-hbtn{padding:0 clamp(2px,min(.4vw,1cqh),9px);gap:2px;font-size:clamp(8px,min(.9vw,2.5cqh),13px)}
 }
 </style>
 </head>
@@ -15021,6 +15127,39 @@ function boardBuildLabels(ps){
   });
   return { byId:byId, labels:labels };
 }
+/* v25 — 코트 카드에 보여 줄 큰 한글 단계 라벨 (예선 1조 3경기 · 스위스 3라운드 · 8강 · 준결승(4강) · 결승 · 3·4위전)
+   대회 상태(FBDATA)에서 경기 id → 라벨 맵을 한 번 만들어 캐시한다(대회 객체가 바뀌면 다시 계산). */
+var boardStageCache = {};
+var BD_ROUND_LABEL = { '4강':'준결승(4강)', '8강':'8강', '6강':'6강', '16강':'16강', '결승':'결승' };
+function boardStageMap(compId){
+  if (!compId) return null;
+  var raw = FBDATA[K.comp + compId];
+  if (!raw || typeof raw !== 'object') return null;
+  var hit = boardStageCache[compId];
+  if (hit && hit.raw === raw) return hit.map;
+  var s = normalizeState(fbDeepClone(raw));
+  var map = {};
+  (s.matches || []).forEach(function(m){
+    if (!m || m.id == null) return;
+    if (m.stage === 'swiss') map[m.id] = '스위스 ' + (m.r || 1) + '라운드';
+    else if (m.g != null) map[m.id] = '예선 ' + groupLabel(m.g) + ' ' + (m.r || 1) + '경기';
+  });
+  var br = s.bracket;
+  if (br){
+    (br.rounds || []).forEach(function(rd){
+      var nm = String((rd && rd.name) || '');
+      var lab = BD_ROUND_LABEL[nm] || nm || '본선';
+      (rd.matches || []).forEach(function(m){ if (m && m.id != null) map[m.id] = lab; });
+    });
+    if (br.third && br.third.id != null) map[br.third.id] = '3·4위전';
+  }
+  boardStageCache[compId] = { raw: raw, map: map };
+  return map;
+}
+function boardStageText(compId, matchId){
+  if (!compId || matchId == null) return '';
+  try{ var mp = boardStageMap(compId); return (mp && mp[matchId]) ? mp[matchId] : ''; }catch(e){ return ''; }
+}
 function boardCompMeta(compId){
   if (!compId) return null;
   var raw = FBDATA[K.comp + compId];
@@ -15097,7 +15236,7 @@ function boardEntryState(entry){
   var q = boardValidQueue(part);
   var next = q.length ? { nmA:q[0].inf.nmA, nmB:q[0].inf.nmB,
     labelA: boardSideLabel(q[0].inf.compId, q[0].inf.pidsA, q[0].inf.nmA), labelB: boardSideLabel(q[0].inf.compId, q[0].inf.pidsB, q[0].inf.nmB),
-    label:q[0].inf.label || q[0].inf.compName || '', target:q[0].inf.target } : null;
+    label:q[0].inf.label || q[0].inf.compName || '', stage: boardStageText(q[0].inf.compId, q[0].inf.matchId) || (q[0].inf.label || q[0].inf.compName || ''), target:q[0].inf.target } : null;
   var cid = entry.courtId || c.id || '';
   var st = { phase:'idle', name: split && lane ? (baseName + ' ' + (lane === 'b' ? 'B' : 'A')) : baseName,
     courtId: cid, lane: lane, laneSplit: split, splitCourt: split,
@@ -15330,7 +15469,13 @@ function boardCardHtml(entry, opts){
   if (opts.nowStates) opts.nowStates[stateKey].hold = !!hold;
   var cls = 'ctb-card ' + (orient === 'h' ? 'horiz' : 'vert') + (isHalf ? ' half' : '') + ' ' +
     (st.phase === 'live' ? 'live' : (st.phase === 'next' ? ('next' + (hold ? ' hold' : '')) : (st.phase === 'empty' ? 'idle empty' : 'idle')));
+  /* v25 — 현재 경기(경기 중·다음 입장)의 큰 한글 단계 라벨: 예선 1조 3경기 / 준결승(4강) / 결승 / 3·4위전 */
+  var stageTxt = '';
+  if (st.cur && !st.missingInfo && (st.phase === 'live' || st.phase === 'next')){
+    stageTxt = boardStageText(st.cur.compId, st.cur.matchId) || (st.inf && st.inf.label) || '';
+  }
   var attrs = ' class="' + cls + '" data-bd-card="1" data-bd-slot="' + esc(slotKey) + '" data-bd-num="' + esc(opts.num || '') + '" data-bd-court="' + esc(st.courtId) + '"' +
+    (stageTxt ? ' data-bd-hasstage="1" data-bd-stage-label="' + esc(stageTxt) + '"' : '') +
     (st.lane ? ' data-bd-lane="' + esc(opts.lane || st.lane) + '"' : '') +
     ' data-bd-phase="' + esc(st.phase) + '" data-bd-statekey="' + esc(stateKey) + '" data-court-name="' + esc(st.name) + '" data-bd-orient="' + orient + '"' +
     (effFlip ? ' data-bd-viewflip="1"' : '') +
@@ -15417,7 +15562,7 @@ function boardCardHtml(entry, opts){
     bar = '<div class="ctb-nextbar"><span class="ctb-tag">다음</span>' +
       '<span class="ctb-nextnames">' + esc(st.next.labelA || st.next.nmA) + ' vs ' + esc(st.next.labelB || st.next.nmB) + '</span>' +
       (st.qn >= 2 ? '<span class="ctb-qbadge">+' + (st.qn - 1) + '경기 대기</span>' : '') +
-      (st.next.label ? '<span class="ctb-nextmeta">' + esc(st.next.label) + '</span>' : '') +
+      ((st.next.stage || st.next.label) ? '<span class="ctb-nextmeta">' + esc(st.next.stage || st.next.label) + '</span>' : '') +
       '</div>';
   } else if (st.phase !== 'live' && st.phase !== 'next'){
     bar = '<div class="ctb-nextbar"><span class="ctb-tag info">안내</span><span class="ctb-nextnames dim">본부석 배정 시 자동 표시</span></div>';
@@ -15443,9 +15588,16 @@ function boardCardHtml(entry, opts){
       elapsedHtml = '<span class="ctb-elapsed" data-bd-elapsed="' + elBase + '" aria-label="경과 시간">' + boardElapsedText(ems) + '</span>';
     }
   }
+  var stageHtml = '';
+  if (stageTxt){
+    var stageEl = '<div class="ctb-stage" data-bd-stage="1">' + esc(stageTxt) + '</div>';
+    /* 경기 중 세로 코트(반코트 제외) — 선수 이름과 겹치지 않게 점수판 가운데(넷 선)에 띄운다 */
+    stageHtml = (st.phase === 'live' && orient === 'v' && !isHalf) ? ('<div class="ctb-stagewrap">' + stageEl + '</div>') : stageEl;
+  }
   return '<div' + attrs + '>' +
     '<div class="ctb-courtbg">' + (isHalf ? boardHalfCourtSvg(orient) : boardCourtSvg(orient)) + '</div>' +
     '<div class="ctb-top"><div class="ctb-cname">' + esc(st.name) + '</div>' + elapsedHtml + pill + '</div>' +
+    stageHtml +
     center + spacer + bar +
   '</div>';
 }
@@ -15776,6 +15928,11 @@ function renderCourtBoard(){
   boardUpdateHead(stats, title);
   boardApplyGridOrient();
   boardUpdateClock();
+  /* v25 — 열려 있는 📋 대기/🏆 결과 모달은 새 데이터로만 다시 채운다(스크롤 유지 · 쓰기 0) */
+  try{
+    if (boardQueueOpen){ var _qc = document.getElementById('bdQcard'); if (_qc){ var _qs = _qc.scrollTop; _qc.innerHTML = boardQueueHtml(); _qc.scrollTop = _qs; } }
+    if (boardResultOpen){ var _rc = document.getElementById('bdRcard'); if (_rc){ var _rs = _rc.scrollTop; _rc.innerHTML = boardResultHtml(); _rc.scrollTop = _rs; } }
+  }catch(e){}
 }
 
 /* ---------- 설정 동작 ---------- */
@@ -16117,7 +16274,9 @@ function boardEnsureDom(){
       '<div class="bd-hdinfo" id="bdHdInfo"></div>' +
       '<div class="bd-hdright">' +
         '<span class="bd-pill" id="bdPillLive">진행 0코트</span>' +
-        '<span class="bd-pill wait" id="bdPillWait">대기 0경기</span>' +
+        '<span class="bd-pill wait" id="bdPillWait" data-bd="queue" role="button" tabindex="0" title="남은 경기 순서 보기">대기 0경기</span>' +
+        '<button type="button" class="bd-hbtn" id="bdQueueBtn" data-bd="queue" aria-haspopup="dialog">📋 대기</button>' +
+        '<button type="button" class="bd-hbtn" id="bdResultBtn" data-bd="results" aria-haspopup="dialog">🏆 결과</button>' +
         '<button type="button" class="bd-btn on" id="bdSoundBtn" data-bd="sound" aria-pressed="true">🔔 알림음 ON</button>' +
         '<button type="button" class="bd-btn" id="bdInputBtn" data-bd="input" aria-pressed="false">✏️ 입력 OFF</button>' +
         '<button type="button" class="bd-btn" id="bdFlipVBtn" data-bd="flipv" aria-pressed="false">↕ 상하반전</button>' +
@@ -16132,6 +16291,8 @@ function boardEnsureDom(){
     '</div>' +
     '<div class="bd-modal" id="bdModal" hidden><div class="bd-mcard" id="bdMcard" role="dialog" aria-modal="true" aria-label="전광판 배치"></div></div>' +
     '<div class="bd-modal" id="bdScoreModal" hidden><div class="bd-smcard" id="bdScard" role="dialog" aria-modal="true" aria-label="전광판 점수 입력"></div></div>' +
+    '<div class="bd-modal" id="bdQueueModal" hidden><div class="bd-qcard" id="bdQcard" role="dialog" aria-modal="true" aria-label="남은 경기 순서"></div></div>' +
+    '<div class="bd-modal" id="bdResultModal" hidden><div class="bd-rcard" id="bdRcard" role="dialog" aria-modal="true" aria-label="오늘의 결과"></div></div>' +
     '<div class="bd-btoast" id="bdToast" role="status" aria-live="polite"></div>' +
     '<div class="bdundo" id="bdUndo" role="status" aria-live="polite" hidden></div>';
   boardBind();
@@ -16145,6 +16306,8 @@ function boardBind(){
     if (!el){
       if (ev.target && ev.target.id === 'bdScoreModal'){ boardScoreClose(); return; }
       if (ev.target && ev.target.id === 'bdModal'){ boardCloseLayout(); return; }
+      if (ev.target && ev.target.id === 'bdQueueModal'){ boardCloseQueue(); return; }
+      if (ev.target && ev.target.id === 'bdResultModal'){ boardCloseResults(); return; }
       if (boardInputOn && ev.target && ev.target.closest){
         var card = ev.target.closest('[data-bd-tap]');
         if (card) boardOpenScoreFromCard(card);
@@ -16177,6 +16340,10 @@ function boardBind(){
     else if (act === 'sc-flip') boardScoreFlip();
     else if (act === 'sc-finish') boardScoreFinish();
     else if (act === 'sc-close') boardScoreClose();
+    else if (act === 'queue') boardOpenQueue();
+    else if (act === 'results') boardOpenResults();
+    else if (act === 'queue-close') boardCloseQueue();
+    else if (act === 'result-close') boardCloseResults();
     else if (act === 'vf-court') boardToggleViewFlipCourt(el.getAttribute('data-court'));
     else if (act === 'undo') undoClick('board');
     else if (act === 'undo-x') undoClear();
@@ -16216,11 +16383,252 @@ function boardBind(){
     if (ev.key !== 'Escape' || !boardMode) return;
     var sm = document.getElementById('bdScoreModal');
     if (sm && !sm.hidden){ boardScoreClose(); return; }
+    var qm = document.getElementById('bdQueueModal');
+    if (qm && !qm.hidden){ boardCloseQueue(); return; }
+    var rm = document.getElementById('bdResultModal');
+    if (rm && !rm.hidden){ boardCloseResults(); return; }
     boardCloseLayout();
   });
   document.addEventListener('fullscreenchange', function(){ if (boardMode) boardUpdateFsBtn(); });
   window.addEventListener('resize', function(){ if (boardMode) boardRenderSoon(); });
   window.addEventListener('orientationchange', function(){ if (boardMode) boardRenderSoon(); });
+}
+/* ============================================================
+   v25 — 📋 대기 순서 모달 · 🏆 결과 모달 (보기 전용 · Firebase 쓰기 0)
+   · 📋 대기: 현재 배정된 모든 코트/자리의 남은 경기 순서 (경기 중 → 다음 입장 → 대기열 순)
+   · 🏆 결과: 오늘 대회(comps.order)별 1·2·3위 카드를 코트의 전광판상 가로(좌→우) 위치 순으로 나란히
+   · ✏️ 입력 OFF 에서도 열리고, ✕ · 바깥 탭 · ESC 로 닫힌다. 어떤 경로로도 Firebase에 쓰지 않는다.
+   ============================================================ */
+var boardQueueOpen = false, boardResultOpen = false;
+function boardQueueNames(cid, inf, lv){
+  var xf = boardEffectiveFlip(cid, !!(lv && lv.flip === true));
+  var la = boardSideLabel(inf.compId, inf.pidsA, inf.nmA || 'A');
+  var lb = boardSideLabel(inf.compId, inf.pidsB, inf.nmB || 'B');
+  return xf ? (lb + ' vs ' + la) : (la + ' vs ' + lb);
+}
+function boardQueueData(){
+  var idx = boardCourtIndex(), holds = boardComputeHolds(idx), out = [];
+  idx.ids.forEach(function(cid){
+    var c = idx.d.courts[cid]; if (!c) return;
+    courtLaneList(c).forEach(function(L){
+      var part = L.part || {};
+      var hkey = (c.split && L.lane) ? ('c:' + cid + ':' + L.lane) : ('c:' + cid);
+      var hold = holds[hkey] || null;
+      var rows = [], cur = part.current || null;
+      if (cur){
+        var inf = courtMatchInfo(cur);
+        if (inf && !inf.missing && !inf.done){
+          var lv = courtLiveOf(cur);
+          var live = !!cur.started;
+          rows.push({ kind: live ? 'live' : 'next',
+            stage: boardStageText(cur.compId, cur.matchId) || inf.label || '',
+            compName: inf.compName || '',
+            names: boardQueueNames(cid, inf, live ? lv : null),
+            tag: live ? '● 경기 중' : (hold ? hold.badge : '★ 다음 입장') });
+        }
+      }
+      boardValidQueue(part).forEach(function(it){
+        rows.push({ kind:'queue',
+          stage: boardStageText(it.inf.compId, it.inf.matchId) || it.inf.label || '',
+          compName: it.inf.compName || '',
+          names: boardQueueNames(cid, it.inf, null),
+          tag: '대기' });
+      });
+      if (rows.length) out.push({ courtId:cid, lane:L.lane, name: courtLaneName(c, L.lane), rows: rows,
+        live: rows.some(function(r){ return r.kind === 'live'; }) });
+    });
+  });
+  return out;
+}
+function boardQueueHtml(){
+  var groups = boardQueueData();
+  var total = 0, liveN = 0, compNames = {};
+  groups.forEach(function(g){ total += g.rows.length; if (g.live) liveN++; g.rows.forEach(function(r){ if (r.compName) compNames[r.compName] = 1; }); });
+  var multiComp = Object.keys(compNames).length > 1;
+  var body = '';
+  if (!groups.length){
+    body = '<div class="bd-qempty">지금 배정된 경기가 없습니다</div>';
+  } else {
+    body = groups.map(function(g){
+      var rows = g.rows.map(function(r, i){
+        var nm = (multiComp && r.compName ? ('[' + r.compName + '] ') : '') + r.names;
+        return '<div class="bd-qrow ' + r.kind + '" data-bd-qrow="' + r.kind + '">' +
+          '<span class="bd-qnum">' + (i + 1) + '</span>' +
+          '<span class="bd-qstage" data-bd-qstage="1">' + esc(r.stage || '경기') + '</span>' +
+          '<span class="bd-qnames" data-bd-qnames="1">' + esc(nm) + '</span>' +
+          '<span class="bd-qtag">' + esc(r.tag) + '</span>' +
+        '</div>';
+      }).join('');
+      return '<div class="bd-qsec" data-bd-qcourt="' + esc(g.courtId + ':' + g.lane) + '">' +
+        '<div class="bd-qhead"><span class="bd-qcourt">' + esc(g.name) + '</span>' +
+        '<span class="bd-qmeta">' + g.rows.length + '경기</span></div>' +
+        '<div class="bd-qlist">' + rows + '</div></div>';
+    }).join('');
+  }
+  return '<div class="bd-qmhead"><div class="bd-qmtitle">📋 남은 경기 순서 <span class="bd-qsub">남은 ' + total + '경기 · 경기 중 ' + liveN + '자리 · 보기 전용</span></div>' +
+    '<button type="button" class="bd-mx" data-bd="queue-close" aria-label="닫기">✕</button></div>' + body;
+}
+function boardOpenQueue(){
+  if (!boardMode) return;
+  boardEnsureDom();
+  var card = document.getElementById('bdQcard'); if (!card) return;
+  card.innerHTML = boardQueueHtml();
+  card.scrollTop = 0;
+  var m = document.getElementById('bdQueueModal'); if (m) m.hidden = false;
+  boardQueueOpen = true;
+}
+function boardCloseQueue(){
+  var m = document.getElementById('bdQueueModal'); if (m) m.hidden = true;
+  boardQueueOpen = false;
+}
+/* ---------- 🏆 결과 — 대회별 1·2·3위 · 코트 좌우 위치 순 ---------- */
+function boardCourtScreenX(){
+  /* 지금 화면에 그려진 코트 카드의 가로 중심 픽셀 — ↔ 좌우반전·상하반전·학교 프리셋·2줄 격자 모두 실제 화면 기준 */
+  var map = {};
+  try{
+    var els = document.querySelectorAll('#bdGrid [data-bd-court], #bdExtra [data-bd-court]');
+    Array.prototype.forEach.call(els, function(el){
+      var cid = el.getAttribute('data-bd-court'); if (!cid) return;
+      var r = el.getBoundingClientRect(); if (!(r.width > 0 || r.height > 0)) return;
+      var cx = (r.left + r.right) / 2;
+      var m = map[cid] || (map[cid] = { sum:0, n:0 });
+      m.sum += cx; m.n++;
+    });
+  }catch(e){}
+  return map;
+}
+function boardCompCourtIds(compId, s, d){
+  var ids = [], seen = {};
+  function add(cid){ if (cid && !seen[cid]){ seen[cid] = 1; ids.push(cid); } }
+  function addSlot(sl){ var p = String(sl || '').split(':'); if (p[0]) add(p[0]); }
+  var plan = (s && s.courtPlan && typeof s.courtPlan === 'object') ? s.courtPlan : null;
+  if (plan){
+    if (plan.groups && typeof plan.groups === 'object'){
+      Object.keys(plan.groups).forEach(function(k){ (Array.isArray(plan.groups[k]) ? plan.groups[k] : []).forEach(addSlot); });
+    }
+    (Array.isArray(plan.finals) ? plan.finals : []).forEach(addSlot);
+  }
+  /* 지금·대기 중인 이 대회 경기가 놓인 코트도 함께 (courtPlan 이 없거나 수동 배정이면 이쪽이 정확) */
+  Object.keys((d && d.courts) || {}).forEach(function(cid){
+    var c = d.courts[cid]; if (!c) return;
+    courtLaneList(c).forEach(function(L){
+      var p = L.part || {}, refs = [];
+      if (p.current) refs.push(p.current);
+      (p.queue || []).forEach(function(it){ if (it) refs.push(it); });
+      refs.forEach(function(r){ if (r && r.compId === compId) add(cid); });
+    });
+  });
+  return ids;
+}
+function boardResultOrder(){
+  var ix = compsIndex(), d = courtsData();
+  var sx = boardCourtScreenX();
+  var courtIds = courtSortedIds(d), fallback = {};
+  courtIds.forEach(function(cid, i){ fallback[cid] = i; });
+  var items = (ix.order || []).map(function(o, i){
+    var s = courtCompOf(o.id);
+    var cids = s ? boardCompCourtIds(o.id, s, d) : [];
+    var xs = [], fb = [];
+    cids.forEach(function(cid){
+      if (sx[cid] && sx[cid].n) xs.push(sx[cid].sum / sx[cid].n);
+      else if (fallback[cid] != null) fb.push(fallback[cid]);
+    });
+    var has = xs.length > 0 || fb.length > 0;
+    var score = xs.length ? (xs.reduce(function(a, b){ return a + b; }, 0) / xs.length)
+      : (fb.length ? (fb.reduce(function(a, b){ return a + b; }, 0) / fb.length) : 1e9);
+    return { id:o.id, idx:i, score:score, has:has };
+  });
+  items.sort(function(a, b){
+    if (a.has && b.has && Math.abs(a.score - b.score) > 0.5) return a.score - b.score;
+    if (a.has !== b.has) return a.has ? -1 : 1;
+    return a.idx - b.idx;
+  });
+  return items;
+}
+function boardCompSummary(compId){
+  var s = courtCompOf(compId);
+  if (!s) return null;
+  var out = { compId:compId, name:s.name || '대회', format:s.format || 'singles', done:false,
+    matchesDone:0, matchesTotal:0, first:'', second:'', third:[] };
+  try{
+    arcWithState(s, function(){
+      var prog = matchProgress();
+      var total = prog.total || 0, done = prog.done || 0;
+      var br = s.bracket;
+      if (br){
+        (br.rounds || []).forEach(function(rd){
+          (rd.matches || []).forEach(function(m){
+            if (!m) return;
+            if (m.a || m.b || m.srcA || m.srcB){ total++; if (m.done) done++; }
+          });
+        });
+        if (br.third && (br.third.a || br.third.b || br.third.srcA)){ total++; if (br.third.done) done++; }
+      }
+      out.matchesDone = done; out.matchesTotal = total;
+      var res = null;
+      if (s.swiss){
+        if (s.bracket) res = computeResult();
+        else if (swAllDone()){
+          var rows = swStandings();
+          if (rows.length) res = { first:rows[0].id, second:(rows[1] ? rows[1].id : null), third:(rows[2] ? [rows[2].id] : []) };
+        }
+      } else {
+        res = computeResult();
+      }
+      if (!res && s.result && (s.result.first || s.result.second)) res = s.result;
+      if (res && res.first){
+        out.done = true;
+        out.first = entryName(res.first) || '—';
+        out.second = res.second ? (entryName(res.second) || '—') : '—';
+        out.third = (res.third || []).map(function(id){ return entryName(id) || ''; }).filter(Boolean);
+      }
+    });
+  }catch(e){}
+  return out;
+}
+function boardResultRow(cls, medal, pos, name){
+  return '<div class="bd-rrow ' + cls + '"><span class="medal">' + medal + '</span><span class="pos">' + pos + '</span><span class="nm">' + esc(name || '—') + '</span></div>';
+}
+function boardResultHtml(){
+  var order = boardResultOrder();
+  var cards = order.map(function(it){
+    var sm = boardCompSummary(it.id);
+    if (!sm) return '';
+    var head = '<div class="bd-rchead"><span class="bd-rname">' + esc(sm.name) + '</span>' +
+      '<span class="bd-rfmt">' + esc(fmtName(sm.format)) + '</span>' +
+      (sm.done ? '<span class="bd-rbadge done">완료 ✓</span>' : '<span class="bd-rbadge prog">진행 중</span>') + '</div>';
+    var body;
+    if (sm.done){
+      var third = sm.third.length ? sm.third.join(' · ') : '—';
+      body = '<div class="bd-rpodium">' +
+        boardResultRow('p1', '🥇', '1위', sm.first) +
+        boardResultRow('p2', '🥈', '2위', sm.second) +
+        boardResultRow('p3', '🥉', '3위', third) +
+      '</div>';
+    } else {
+      body = '<div class="bd-rpodium">' +
+        '<div class="bd-rrow empty" data-bd-rprog="1"><span class="medal">⏳</span><span class="pos">진행</span><span class="nm">완료 ' + sm.matchesDone + '경기' + (sm.matchesTotal ? ' / ' + sm.matchesTotal + '경기' : '') + '</span></div>' +
+      '</div>';
+    }
+    return '<div class="bd-rcomp' + (sm.done ? ' done' : '') + '" data-bd-rcomp="' + esc(it.id) + '" data-bd-rdone="' + (sm.done ? '1' : '0') + '" data-bd-rx="' + (Math.round(it.score * 10) / 10) + '">' + head + body + '</div>';
+  }).filter(Boolean).join('');
+  if (!cards) cards = '<div class="bd-qempty">오늘 등록된 대회가 없습니다</div>';
+  return '<div class="bd-rmhead"><div class="bd-rmtitle">🏆 오늘의 결과 <span class="bd-qsub">코트 위치 순 · 보기 전용</span></div>' +
+    '<button type="button" class="bd-mx" data-bd="result-close" aria-label="닫기">✕</button></div>' +
+    '<div class="bd-rgrid" id="bdRGrid">' + cards + '</div>';
+}
+function boardOpenResults(){
+  if (!boardMode) return;
+  boardEnsureDom();
+  var card = document.getElementById('bdRcard'); if (!card) return;
+  card.innerHTML = boardResultHtml();
+  card.scrollTop = 0;
+  var m = document.getElementById('bdResultModal'); if (m) m.hidden = false;
+  boardResultOpen = true;
+}
+function boardCloseResults(){
+  var m = document.getElementById('bdResultModal'); if (m) m.hidden = true;
+  boardResultOpen = false;
 }
 /* ============================================================
    ✏️ 전광판 입력 ON/OFF (v11) — 아이패드 1대로 조 편성 → 결승까지
