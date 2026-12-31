@@ -785,6 +785,8 @@ body.qrscore #scr-prep{padding-bottom:110px}
      · 점수 제한 없음(0 아래로는 내려가지 않음) · 이 기기 localStorage 에만 저장
      ===================================================================== */
   @font-face{font-family:"Fredoka";src:url("fredoka.woff") format("woff");font-weight:400 700;font-display:swap}
+  /* v19 — 👁 시선 반전(코트 폰 이 기기만) 활성 알약 버튼 */
+  .fsb-ico.fsb-vf{font-size:clamp(12.5px,2vh,15px);letter-spacing:-.02em}
   #fsbWrap{
     --fsb-card:var(--surface); --fsb-line:var(--line2); --fsb-sub:var(--ink2);
     --fsb-chip:var(--surface-3); --fsb-tri:var(--court); --fsb-tri-soft:var(--court-soft);
@@ -1457,6 +1459,11 @@ body.court-on #courtWrap{display:flex}
 .cw-team{display:flex;align-items:center;justify-content:center;text-align:center;min-width:0;padding:10px 12px;border-radius:14px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);font-size:clamp(20px,5.4vw,30px);font-weight:900;letter-spacing:-.02em;line-height:1.25;overflow-wrap:anywhere}
 .cw-team.a{border-left:6px solid #fa4a52;padding-left:6px}
 .cw-team.b{border-right:6px solid #3397ff;padding-right:6px}
+/* v19 — 👁 시선 반전(이 폰 화면만): B(파랑)가 먼저/위, A(빨강)가 나중/아래 — 띠 색은 팀을 따라간다 */
+.cw-vs.swap .cw-team.a{border-left:0;border-right:6px solid #fa4a52;padding-left:12px;padding-right:6px}
+.cw-vs.swap .cw-team.b{border-right:0;border-left:6px solid #3397ff;padding-right:12px;padding-left:6px}
+.cw-ico.cw-vf{font-size:clamp(12.5px,3.2vw,15px);white-space:nowrap;padding:0 10px}
+.cw-ico.cw-vf.on{background:var(--court);color:#fff;box-shadow:inset 0 0 0 1px var(--court)}
 .cw-mid{display:flex;align-items:center;justify-content:center;font-size:clamp(14px,3.4vw,18px);font-weight:900;color:var(--ink3);line-height:1}
 .cw-go{width:100%;max-width:560px;height:clamp(58px,12vh,84px);border-radius:20px;background:var(--court);color:#fff;
   font-size:clamp(21px,5.6vw,30px);font-weight:900;letter-spacing:-.01em;box-shadow:0 10px 24px -12px rgba(15,112,80,.8);display:flex;align-items:center;justify-content:center}
@@ -1473,6 +1480,8 @@ body.court-on #courtWrap{display:flex}
   .cw-ready .cw-team{flex:1 1 0;padding:clamp(6px,1.8vh,16px) 10px;font-size:clamp(22px,7.6vh,40px)}
   .cw-ready .cw-team.a{padding-left:4px}
   .cw-ready .cw-team.b{padding-right:4px}
+  .cw-ready .cw-vs.swap .cw-team.a{padding-left:10px;padding-right:4px}
+  .cw-ready .cw-vs.swap .cw-team.b{padding-right:10px;padding-left:4px}
   .cw-ready .cw-mid{flex:0 0 auto;align-self:center;font-size:clamp(18px,5.6vh,32px)}
   .cw-ready .cw-subl{font-size:clamp(12px,2.9vh,17px);line-height:1.3}
   .cw-ready .cw-go{max-width:520px;height:clamp(46px,15.5vh,76px);font-size:clamp(20px,5.8vh,30px);border-radius:16px}
@@ -1699,6 +1708,19 @@ body.board-on #boardWrap{display:flex}
 .bd-mbtn{flex:1;height:46px;border-radius:12px;font-size:15.5px;font-weight:900;color:#cfe6e0;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.28)}
 .bd-mbtn.pri{background:#2ee6a6;border-color:#2ee6a6;color:#04211a}
 .bd-mbtn,.bd-segbtn,.bd-chip{display:inline-flex;align-items:center;justify-content:center;text-align:center}
+/* v19 — 👁 내 화면 A/B 반전 (전광판 모니터별 · localStorage 전용) */
+.bd-vfbtn{display:inline-flex;align-items:center;gap:10px;height:46px;padding:0 14px;border-radius:12px;font-size:clamp(14px,1.1vw,16px);font-weight:900;
+  color:#b8d3cc;background:rgba(255,255,255,.05);border:1px solid rgba(148,163,184,.24);cursor:pointer;white-space:nowrap}
+.bd-vfbtn .bd-vfsw{flex:none;width:38px;height:22px;border-radius:999px;background:rgba(148,163,184,.35);position:relative;transition:background .12s ease}
+.bd-vfbtn .bd-vfsw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#eef6f4;transition:left .12s ease}
+.bd-vfbtn.on{background:rgba(125,245,201,.16);border-color:#2ee6a6;color:#9dffdc}
+.bd-vfbtn.on .bd-vfsw{background:#2ee6a6}
+.bd-vfbtn.on .bd-vfsw::after{left:19px;background:#04211a}
+.bd-vfchips{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:8px}
+.bd-vfchips-l{flex:none;font-size:12.5px;font-weight:800;color:#7b9a93;margin-right:2px}
+.bd-vfchip{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 12px;border-radius:10px;font-size:14px;font-weight:900;
+  color:#b8d3cc;background:rgba(255,255,255,.05);border:1px solid rgba(148,163,184,.24);cursor:pointer}
+.bd-vfchip.on{background:rgba(125,245,201,.16);border-color:#2ee6a6;color:#9dffdc}
 @media (max-width:420px){.bd-slotrow select{flex-basis:48%}.bd-mcard{padding-left:14px;padding-right:14px}}
 
 /* ✏️ 전광판 입력 ON/OFF (v11) — 아이패드 1대로 조 편성 → 결승까지 */
@@ -12080,6 +12102,13 @@ function courtLeaveBoard(){
   }
   COURT_ACTIVE_KEY = '';
 }
+/* v19 — 코트 폰 상단 줄: 👁 시선 반전(이 폰만) · ↩ 코트 바꾸기 · 🔒 운영진 PIN */
+function courtTopHtml(ttl){
+  return '<div class="cw-top"><div class="cw-title">🏟️ ' + ttl + '</div>' +
+      '<button class="cw-ico cw-vf' + (FSB_VIEWFLIP ? ' on' : '') + '" id="courtViewFlipBtn" onclick="fsbViewFlipToggle(event)" aria-pressed="' + (FSB_VIEWFLIP ? 'true' : 'false') + '" aria-label="이 폰 화면만 A/B 위치 바꾸기 — 시선 반전" title="이 폰 화면만 A/B 위치 바꾸기">' + (FSB_VIEWFLIP ? '👁 시선 ON' : '👁 시선') + '</button>' +
+      '<button class="cw-ico" onclick="courtOpenPickerOverlay()" aria-label="코트 바꾸기">↩</button>' +
+      '<button class="cw-ico" onclick="courtAskExit()" aria-label="운영진 PIN">🔒</button></div>';
+}
 function courtWaitHtml(court, lane){
   var ln = lane === 'b' ? 'b' : 'a';
   var part = courtLanePart(court, ln) || {};
@@ -12090,22 +12119,20 @@ function courtWaitHtml(court, lane){
     if (inf && !inf.done && !inf.missing){ next = inf; break; }
   }
   var ttl = esc(courtPhoneTitle(court, ln));
-  return '<div class="cw-top"><div class="cw-title">🏟️ ' + ttl + '</div>' +
-      '<button class="cw-ico" onclick="courtOpenPickerOverlay()" aria-label="코트 바꾸기">↩</button>' +
-      '<button class="cw-ico" onclick="courtAskExit()" aria-label="운영진 PIN">🔒</button></div>' +
+  var vf = !!FSB_VIEWFLIP;
+  var nn1 = next ? (vf ? next.nmB : next.nmA) : '', nn2 = next ? (vf ? next.nmA : next.nmB) : '';
+  return courtTopHtml(ttl) +
     '<div class="cw-body" id="courtWait">' +
       '<div class="cw-emoji" aria-hidden="true">🏸</div>' +
       '<div class="cw-big">' + ttl + ' · 다음 경기 대기 중</div>' +
-      (next ? '<div class="cw-sub">다음 경기 예정: ' + esc(next.nmA) + ' vs ' + esc(next.nmB) + '</div>' : '') +
+      (next ? '<div class="cw-sub">다음 경기 예정: ' + esc(nn1) + ' vs ' + esc(nn2) + '</div>' : '') +
     '</div>';
 }
 function courtNextHtml(court, cur, inf, lane){
   var ln = lane === 'b' ? 'b' : 'a';
   var ttl = esc(courtPhoneTitle(court, ln));
   if (!inf || inf.missing){
-    return '<div class="cw-top"><div class="cw-title">🏟️ ' + ttl + '</div>' +
-        '<button class="cw-ico" onclick="courtOpenPickerOverlay()" aria-label="코트 바꾸기">↩</button>' +
-        '<button class="cw-ico" onclick="courtAskExit()" aria-label="운영진 PIN">🔒</button></div>' +
+    return courtTopHtml(ttl) +
       '<div class="cw-body"><div class="cw-emoji" aria-hidden="true">🏸</div><div class="cw-big">' + ttl + ' · 경기를 찾을 수 없습니다</div>' +
       '<button class="cw-go" data-act="ct-clear-self" style="max-width:280px">다음 경기 대기</button></div>';
   }
@@ -12123,15 +12150,22 @@ function courtNextHtml(court, cur, inf, lane){
     ? ('<div class="cw-gowrap" data-cw-lock="1" data-cw-lock-tag="' + esc(blk.tag) + '" onclick="courtStartMatch()">' +
         '<button class="cw-go locked" type="button" data-act="ct-start" id="courtStartBtn" disabled aria-disabled="true">⏳ ' + esc(blk.tag) + ' 끝나면 시작</button></div>')
     : '<button class="cw-go" data-act="ct-start" id="courtStartBtn">시작하기</button>';
-  return '<div class="cw-top"><div class="cw-title">🏟️ ' + ttl + '</div>' +
-      '<button class="cw-ico" onclick="courtOpenPickerOverlay()" aria-label="코트 바꾸기">↩</button>' +
-      '<button class="cw-ico" onclick="courtAskExit()" aria-label="운영진 PIN">🔒</button></div>' +
+  /* v19 — 👁 시선 반전 ON: 다음 경기 좌우 3칸도 B(파랑) 먼저 · A(빨강) 나중 (시작 뒤 점수판과 같은 시선) */
+  var vf = !!FSB_VIEWFLIP;
+  var boxA = '<div class="cw-team a"><span class="cw-nm">' + esc(inf.nmA) + '</span></div>';
+  var boxB = '<div class="cw-team b"><span class="cw-nm">' + esc(inf.nmB) + '</span></div>';
+  var vsHtml = '<div class="cw-vs' + (vf ? ' swap' : '') + '"' + (vf ? ' data-cw-viewflip="1"' : '') + '>' +
+      (vf ? (boxB + '<div class="cw-mid">VS</div>' + boxA) : (boxA + '<div class="cw-mid">VS</div>' + boxB)) + '</div>';
+  var stA = inf.startA || 0, stB = inf.startB || 0;
+  var stTxt = vf ? (stB + ' : ' + stA) : (stA + ' : ' + stB);
+  var nx1 = nxt ? (vf ? nxt.nmB : nxt.nmA) : '', nx2 = nxt ? (vf ? nxt.nmA : nxt.nmB) : '';
+  return courtTopHtml(ttl) +
     '<div class="cw-body cw-ready" id="courtNext"' + (blk ? ' data-cw-blocked="1"' : '') + '>' +
       '<div class="cw-subl cw-meta">다음 경기' + (inf.compName ? ' · ' + esc(inf.compName) : '') + (inf.label ? ' · ' + esc(inf.label) : '') + '</div>' +
-      '<div class="cw-vs"><div class="cw-team a"><span class="cw-nm">' + esc(inf.nmA) + '</span></div><div class="cw-mid">VS</div><div class="cw-team b"><span class="cw-nm">' + esc(inf.nmB) + '</span></div></div>' +
-      '<div class="cw-subl cw-goal">' + ((inf.startA > 0 || inf.startB > 0) ? ('시작 ' + inf.startA + ' : ' + inf.startB + ' · ') : '') + '목표 ' + esc(inf.target) + '점</div>' +
+      vsHtml +
+      '<div class="cw-subl cw-goal">' + ((stA > 0 || stB > 0) ? ('시작 ' + stTxt + ' · ') : '') + '목표 ' + esc(inf.target) + '점</div>' +
       startBtn +
-      (nxt ? '<div class="cw-subl cw-nextline">그다음: ' + esc(nxt.nmA) + ' vs ' + esc(nxt.nmB) + '</div>' : '') +
+      (nxt ? '<div class="cw-subl cw-nextline">그다음: ' + esc(nx1) + ' vs ' + esc(nx2) + '</div>' : '') +
     '</div>';
 }
 function courtOpenPickerOverlay(){
@@ -12163,6 +12197,7 @@ function courtEnterMatch(cid, court, cur, inf, lane){
 function renderCourt(){
   if (!courtMode) return;
   courtEnterModeBody();
+  fsbViewFlipLoad();   /* v19 — 이 코트(레인)에 저장된 👁 시선 반전 값 (이 기기 localStorage) */
   var wrap = document.getElementById('courtWrap'); if (!wrap) return;
   var cid = courtSelId();
   var d = courtsData();
@@ -12906,6 +12941,43 @@ var FSB_IS_ANDROID = false;
 try { FSB_IS_ANDROID = /Android/i.test(navigator.userAgent || ''); } catch(e) { FSB_IS_ANDROID = false; }
 try { if (FSB_IS_ANDROID) document.documentElement.classList.add('is-android'); } catch(e) {}
 
+/* ---------- v19 — 👁 시선 반전 (코트 폰 이 기기만) ----------
+   · ⇄ 체인지(Firebase lv.flip · 진짜 경기 방향)와 완전히 별개 — Firebase 쓰기 0, 다른 기기·전광판 영향 0
+   · 원본 FSB.s[0]/s[1] · FSB.flip · 기록 sa/sb · 색(A=빨강/B=파랑) 은 그대로 — 표시 자리만 맞바꾼다
+   · effectiveFlip = Boolean(lv.flip = FSB.flip) XOR Boolean(FSB_VIEWFLIP)
+   · 코트별 localStorage 키 tm_fsb_viewflip_{courtKey} (한 폰이 한 코트에 고정 · 없으면 기본 false) */
+var FSB_VIEWFLIP_PREFIX = 'tm_fsb_viewflip_';
+var FSB_VIEWFLIP = false;
+function fsbViewFlipKey(){
+  var cid = '';
+  try{ cid = courtSelId() || ''; }catch(e){ cid = ''; }
+  if (!cid) return FSB_VIEWFLIP_PREFIX + 'all';
+  var lane = 'a';
+  try{
+    var c = (courtsData().courts || {})[cid] || null;
+    lane = c ? courtPhoneLane(c, courtSelLane()) : ((COURT_LANE === 'b') ? 'b' : 'a');
+  }catch(e){ lane = (typeof COURT_LANE !== 'undefined' && COURT_LANE === 'b') ? 'b' : 'a'; }
+  return FSB_VIEWFLIP_PREFIX + courtLaneKey(cid, lane);
+}
+function fsbViewFlipLoad(){
+  try{ FSB_VIEWFLIP = (localStorage.getItem(fsbViewFlipKey()) === '1'); }catch(e){ FSB_VIEWFLIP = false; }
+  return FSB_VIEWFLIP;
+}
+function fsbViewFlipSave(){
+  try{ if (FSB_VIEWFLIP) localStorage.setItem(fsbViewFlipKey(), '1'); else localStorage.removeItem(fsbViewFlipKey()); }catch(e){}
+}
+function fsbViewFlipActive(){ return !!(FSB_LINK && FSB_LINK.court && FSB_VIEWFLIP); }
+/* 이 기기 점수판이 지금 보여 줄 A/B 방향 — 코트 폰은 (진짜 lv.flip) XOR (👁 시선 반전), 거울·자유 점수판은 FSB.flip 그대로 */
+function fsbDispFlip(){ return (!!FSB.flip) !== fsbViewFlipActive(); }
+function fsbViewFlipToggle(ev){
+  if (ev){ try{ ev.preventDefault(); ev.stopPropagation(); }catch(e){} }
+  FSB_VIEWFLIP = !FSB_VIEWFLIP;
+  fsbViewFlipSave();
+  if (fsbOpenFlag && FSB_LINK && FSB_LINK.court) fsbRender();
+  else if (courtMode) renderCourt();
+  toast(FSB_VIEWFLIP ? '👁 이 폰 화면만 A/B 위치를 바꿨어요 (전광판 영향 없음)' : '👁 이 폰 화면을 원래 A/B 위치로 돌렸어요 (전광판 영향 없음)');
+}
+
 function fsbLoad(){
   var v = null;
   try { v = JSON.parse(localStorage.getItem(FSB_KEY) || 'null'); } catch(e) { v = null; }
@@ -13265,7 +13337,8 @@ function fsbMinus(ev, team){
 }
 /* 지금 화면에 보이는 순서(체인지 반영)대로 두 팀 이름과 점수를 한 줄로 — 확인 팝업에서 한 번 더 보여 준다 */
 function fsbSheetScore(){
-  var L = FSB.flip ? 1 : 0, R = FSB.flip ? 0 : 1;      /* 왼쪽 카드·오른쪽 카드에 실제로 서 있는 팀 */
+  var df = fsbDispFlip();
+  var L = df ? 1 : 0, R = df ? 0 : 1;      /* 왼쪽 카드·오른쪽 카드에 실제로 서 있는 팀 (v19 — 코트 폰은 👁 시선 반전 포함) */
   return '<div class="fsb-sh-sc">' +
     '<span class="fsb-sh-nm">' + esc(FSB.names[L]) + '</span>' +
     '<span class="fsb-sh-a' + (L === 1 ? ' bl' : '') + '">' + FSB.s[L] + '</span>' +
@@ -13326,6 +13399,9 @@ function fsbFlipNow(){
   FSB.flip = !FSB.flip;
   fsbSave(); fsbRender();
   if (FSB_LINK) fsbLivePush('live');
+  if (FSB_LINK && FSB_LINK.court){
+    toast(FSB.flip ? '⇄ 체인지 ON — 실제 경기 방향을 바꿨어요 (전광판도 함께)' : '⇄ 체인지 OFF — 실제 경기 방향을 되돌렸어요 (전광판도 함께)');
+  }
 }
 /* 🏁 경기 종료 — 저장 전에 몇 경기로 어떤 점수가 들어가는지 보여 주고 한 번 더 묻는다 */
 function fsbFinish(){
@@ -13461,7 +13537,8 @@ function fsbCardHtml(team, pos){
 function fsbRender(){
   var box = document.getElementById('fsbIn');
   if (!box) return;
-  var L = FSB.flip ? 1 : 0, R = FSB.flip ? 0 : 1;
+  var df = fsbDispFlip();
+  var L = df ? 1 : 0, R = df ? 0 : 1;
   var fsBtn = fsbFsSupported()
     ? '<button class="fsb-ico' + (fsbFsActive() ? ' on' : '') + '" onclick="fsbFullscreen()" aria-label="전체화면" title="' + (fsbFsActive() ? '전체화면 끄기' : '전체화면 — 주소창·상태바를 숨깁니다') + '">' +
         '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
@@ -13551,6 +13628,9 @@ function fsbRender(){
       '<div class="fsb-title">' + (courtLinked ? ('🏟️ ' + esc(courtName)) : (mirror ? '🪞 거울 점수판' : '📺 점수판')) + titleBadge + '</div>' +
       '<span class="fsb-sp"></span>' +
       fsBtn +
+      (courtLinked
+        ? '<button class="fsb-ico fsb-vf' + (FSB_VIEWFLIP ? ' on' : '') + '" id="fsbViewFlipBtn" onclick="fsbViewFlipToggle(event)" aria-pressed="' + (FSB_VIEWFLIP ? 'true' : 'false') + '" aria-label="이 폰 화면만 A/B 위치 바꾸기 — 시선 반전" title="이 폰 화면만 A/B 위치 바꾸기 (전광판 영향 없음)">' + (FSB_VIEWFLIP ? '👁 시선 ON' : '👁 시선') + '</button>'
+        : '') +
       (courtLinked
         ? '<button class="fsb-ico" onclick="courtAskExit()" aria-label="운영진 PIN" title="운영진 PIN">🔒</button>'
         : '<button class="fsb-ico" onclick="fsbClose()" aria-label="점수판 닫기" title="' + (mirror ? '거울 점수판 닫기' : (linked ? '닫기 (저장 안 함)' : '닫기')) + '">✕</button>') +
@@ -14020,6 +14100,11 @@ var BD_FLIP_OLD_KEY = 'techminton_league_board_flip';
 var BD_SOUND_KEY = 'techminton_league_board_sound';
 var BD_MODE_KEY = 'techminton_league_board_mode';
 var BD_SLOTS_KEY = 'techminton_league_board_slots';
+/* v19 — 👁 내 화면 A/B 반전 (전광판 모니터별 · localStorage 에만 저장 · Firebase 쓰기 0)
+   effectiveFlip = Boolean(lv.flip) ^ Boolean(boardViewFlipFor(courtId))
+   · tm_board_viewflip_all = 1 이면 모든 코트 반전 · tm_board_viewflip_courts 의 코트별 비트는 그 코트만 기본과 반대로 */
+var BD_VIEWFLIP_KEY = 'tm_board_viewflip_all';
+var BD_VIEWFLIP_COURTS_KEY = 'tm_board_viewflip_courts';
 var BD_SLOT_DEFS = [
   { key:'big', num:5, label:'큰 자리', def:'5코트' },
   { key:'s1', num:1, label:'자리 1', def:'1코트' },
@@ -14045,6 +14130,53 @@ function boardLsSet(k, v){ try{ if (v == null || v === '') localStorage.removeIt
 })();
 var boardFlipV = boardLsGet(BD_FLIP_V_KEY) === '1';
 var boardFlipH = boardLsGet(BD_FLIP_H_KEY) === '1';
+var boardViewFlipAll = boardLsGet(BD_VIEWFLIP_KEY) === '1';
+var boardViewFlipCourts = {};
+try{ var _bdvfc = JSON.parse(boardLsGet(BD_VIEWFLIP_COURTS_KEY) || '{}'); if (_bdvfc && typeof _bdvfc === 'object' && !Array.isArray(_bdvfc)) boardViewFlipCourts = _bdvfc; }catch(e){ boardViewFlipCourts = {}; }
+function boardViewFlipFor(cid){
+  var all = !!boardViewFlipAll;
+  var own = !!(cid && boardViewFlipCourts && boardViewFlipCourts[cid]);
+  return all !== own;   /* 전체 스위치 XOR 코트별 비트 */
+}
+function boardEffectiveFlip(cid, lvFlip){ return Boolean(lvFlip) !== boardViewFlipFor(cid); }
+function boardSaveViewFlipCourts(){
+  var keys = Object.keys(boardViewFlipCourts || {}).filter(function(k){ return !!boardViewFlipCourts[k]; });
+  if (!keys.length){ boardLsSet(BD_VIEWFLIP_COURTS_KEY, ''); boardViewFlipCourts = {}; return; }
+  var o = {}; keys.forEach(function(k){ o[k] = 1; });
+  boardViewFlipCourts = o;
+  boardLsSet(BD_VIEWFLIP_COURTS_KEY, JSON.stringify(o));
+}
+function boardToggleViewFlipAll(){
+  boardViewFlipAll = !boardViewFlipAll;
+  boardLsSet(BD_VIEWFLIP_KEY, boardViewFlipAll ? '1' : '0');
+  try{ renderCourtBoard(); }catch(e){}
+  try{ boardBuildModalContent(); }catch(e){}
+  boardToast(boardViewFlipAll ? '👁 모든 코트 A/B 반전 ON · 이 모니터에서만' : '👁 모든 코트 A/B 반전 OFF · 이 모니터에서만');
+}
+function boardToggleViewFlipCourt(cid){
+  if (!cid) return;
+  if (boardViewFlipCourts[cid]) delete boardViewFlipCourts[cid]; else boardViewFlipCourts[cid] = 1;
+  boardSaveViewFlipCourts();
+  try{ renderCourtBoard(); }catch(e){}
+  try{ boardBuildModalContent(); }catch(e){}
+  var d = courtsData(), c = d.courts && d.courts[cid];
+  boardToast('👁 ' + ((c && c.name) || '코트') + ' A/B 반전 ' + (boardViewFlipFor(cid) ? 'ON' : 'OFF') + ' · 이 모니터에서만');
+}
+function boardViewFlipSection(){
+  var idx = boardCourtIndex();
+  var ids = (idx && idx.ids ? idx.ids : []).slice();
+  var chips = ids.map(function(cid){
+    var c = (idx.d && idx.d.courts && idx.d.courts[cid]) || {};
+    var on = boardViewFlipFor(cid);
+    return '<button type="button" class="bd-vfchip' + (on ? ' on' : '') + '" data-bd="vf-court" data-court="' + esc(cid) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(c.name || '코트') + '</button>';
+  }).join('');
+  return '<div class="bd-msec bd-vfsec">' +
+    '<div class="bd-mlbl">👁 내 화면 A/B 반전 (전광판만) <span>이 모니터만 · 다른 기기·점수 그대로</span></div>' +
+    '<button type="button" class="bd-vfbtn' + (boardViewFlipAll ? ' on' : '') + '" id="bdViewFlipAllBtn" data-bd="vf-all" aria-pressed="' + (boardViewFlipAll ? 'true' : 'false') + '">' +
+      '<span class="bd-vfsw" aria-hidden="true"></span><span>👁 모든 코트 A/B 반전</span></button>' +
+    (chips ? '<div class="bd-vfchips" aria-label="코트별 A/B 반전"><span class="bd-vfchips-l">코트별</span>' + chips + '</div>' : '') +
+  '</div>';
+}
 var boardSound = boardLsGet(BD_SOUND_KEY) !== '0';
 var boardLayout = boardLsGet(BD_MODE_KEY) === 'grid' ? 'grid' : 'plan';
 var boardSlots = {};
@@ -14667,12 +14799,15 @@ function boardCardHtml(entry, opts){
   var orient = opts.orient === 'h' ? 'h' : 'v';
   var isHalf = !!opts.half;
   var hold = (st.phase === 'next') ? (boardHolds[stateKey] || null) : null;
+  /* v19 — 이 모니터에서 보는 A/B 순서: ⇄ 체인지(lv.flip) XOR 👁 내 화면 A/B 반전 */
+  var effFlip = boardEffectiveFlip(st.courtId, !!(st.lv && st.lv.flip === true));
   if (opts.nowStates) opts.nowStates[stateKey].hold = !!hold;
   var cls = 'ctb-card ' + (orient === 'h' ? 'horiz' : 'vert') + (isHalf ? ' half' : '') + ' ' +
     (st.phase === 'live' ? 'live' : (st.phase === 'next' ? ('next' + (hold ? ' hold' : '')) : (st.phase === 'empty' ? 'idle empty' : 'idle')));
   var attrs = ' class="' + cls + '" data-bd-card="1" data-bd-slot="' + esc(slotKey) + '" data-bd-num="' + esc(opts.num || '') + '" data-bd-court="' + esc(st.courtId) + '"' +
     (st.lane ? ' data-bd-lane="' + esc(opts.lane || st.lane) + '"' : '') +
     ' data-bd-phase="' + esc(st.phase) + '" data-bd-statekey="' + esc(stateKey) + '" data-court-name="' + esc(st.name) + '" data-bd-orient="' + orient + '"' +
+    (effFlip ? ' data-bd-viewflip="1"' : '') +
     ((st.phase === 'live' || st.phase === 'next') ? ' data-bd-tap="1"' : '') +
     (hold ? ' data-bd-hold="1" data-bd-hold-by="' + esc(hold.byTag) + '" data-bd-hold-live="' + (hold.byLive ? '1' : '0') + '"' : '') +
     (hold && hold.byLive ? ' data-bd-blocked="1"' : '') +
@@ -14688,7 +14823,7 @@ function boardCardHtml(entry, opts){
     var flag = st.ended ? '<span class="sc-wait">🏁</span>' : '';
     /* ⇄ 체인지(코트 폰·심판 점수판 flip) 동기화 — 점수 s[0]=A·s[1]=B 는 그대로 두고 보여 주는 자리만 바꾼다.
        팀 색(v16 — 코트 폰 점수판과 통일: 빨강=A · 파랑=B)은 팀을 따라간다: flip 이면 위/왼쪽이 B(파랑), 아래/오른쪽이 A(빨강). */
-    var flipped = !!(st.lv && st.lv.flip === true);
+    var flipped = effFlip;   /* v19 — ⇄ 체인지(lv.flip) XOR 👁 내 화면 반전 */
     var posL = flipped ? 'b' : 'a', posR = flipped ? 'a' : 'b';
     var nmOf = function(t){ return t === 'a' ? (st.labelA || st.inf.nmA || 'A') : (st.labelB || st.inf.nmB || 'B'); };
     var scOf = function(t){ return t === 'a' ? s0 : s1; };
@@ -14735,6 +14870,15 @@ function boardCardHtml(entry, opts){
       (hiAny ? '<div class="ctb-guide" data-bd-guide="' + esc(hiAny.tag) + '">' + esc(hiAny.tag) + ' 끝나면 입장</div>' : '') +
       '<div class="ctb-team b">' + holdPillHtml(hiB) + '<div class="ctb-side b">' + esc(st.labelB || st.inf.nmB || 'B') + '</div></div>' +
       '</div>';
+    if (effFlip){
+      /* v19 — 👁 내 화면 A/B 반전: 다음 입장 카드도 B(파랑) 위/왼쪽 · A(빨강) 아래/오른쪽 (경기 시작 뒤 이름이 튀지 않게) */
+      center = '<div class="ctb-center">' +
+        '<div class="ctb-team b">' + holdPillHtml(hiB) + '<div class="ctb-side b">' + esc(st.labelB || st.inf.nmB || 'B') + '</div></div>' +
+        '<div class="ctb-vs">VS</div>' +
+        (hiAny ? '<div class="ctb-guide" data-bd-guide="' + esc(hiAny.tag) + '">' + esc(hiAny.tag) + ' 끝나면 입장</div>' : '') +
+        '<div class="ctb-team a">' + holdPillHtml(hiA) + '<div class="ctb-side a">' + esc(st.labelA || st.inf.nmA || 'A') + '</div></div>' +
+        '</div>';
+    }
   } else if (st.missingInfo){
     center = '<div class="ctb-center"><div class="ctb-wait">경기 정보 없음</div></div>';
   } else if (st.phase === 'empty'){
@@ -14792,8 +14936,12 @@ function boardExtraHtml(courtId, idx, nowStates){
     var parts = states.map(function(s){
       var t = (s.lane === 'b' ? 'B ' : 'A ');
       var hh = (s.phase === 'next') ? boardHolds[s.stateKey] : null;
-      if (s.phase === 'live') t += (s.labelA || s.inf.nmA || 'A') + ' vs ' + (s.labelB || s.inf.nmB || 'B') + ' ' + s.score[0] + ':' + s.score[1];
-      else if (s.phase === 'next') t += (hh ? hh.badge + ' · ' : '다음 입장 · ') + (s.labelA || s.inf.nmA || 'A') + ' vs ' + (s.labelB || s.inf.nmB || 'B');
+      var xf = boardEffectiveFlip(courtId, !!(s.lv && s.lv.flip === true));   /* v19 — 👁 내 화면 A/B 반전 */
+      var n1 = xf ? ((s.labelB || (s.inf && s.inf.nmB)) || 'B') : ((s.labelA || (s.inf && s.inf.nmA)) || 'A');
+      var n2 = xf ? ((s.labelA || (s.inf && s.inf.nmA)) || 'A') : ((s.labelB || (s.inf && s.inf.nmB)) || 'B');
+      var scTxt = xf ? (s.score[1] + ':' + s.score[0]) : (s.score[0] + ':' + s.score[1]);
+      if (s.phase === 'live') t += n1 + ' vs ' + n2 + ' ' + scTxt;
+      else if (s.phase === 'next') t += (hh ? hh.badge + ' · ' : '다음 입장 · ') + n1 + ' vs ' + n2;
       else t += '대기';
       return '<span class="ctb-xst">' + esc(t) + '</span>';
     }).join('<span class="ctb-xst dim">|</span>');
@@ -14808,9 +14956,13 @@ function boardExtraHtml(courtId, idx, nowStates){
   if (nowStates) nowStates[stateKey].hold = !!xh;
   var cls = 'ctb-xcard' + (st.phase === 'live' ? ' live' : (st.phase === 'next' ? (' next' + (xh ? ' hold' : '')) : ''));
   var txt = '', sc = '';
-  if (st.phase === 'live'){ txt = (st.labelA || st.inf.nmA || 'A') + ' vs ' + (st.labelB || st.inf.nmB || 'B'); sc = st.score[0] + ' : ' + st.score[1]; }
-  else if (st.phase === 'next'){ txt = (xh ? xh.badge + ' · ' : '다음 입장 · ') + (st.labelA || st.inf.nmA || 'A') + ' vs ' + (st.labelB || st.inf.nmB || 'B'); }
-  else if (st.next){ txt = '대기 · 다음 ' + (st.next.labelA || st.next.nmA) + ' vs ' + (st.next.labelB || st.next.nmB); }
+  var xf1 = boardEffectiveFlip(courtId, !!(st.lv && st.lv.flip === true));   /* v19 — 👁 내 화면 A/B 반전 */
+  var xA = xf1 ? ((st.labelB || (st.inf && st.inf.nmB)) || 'B') : ((st.labelA || (st.inf && st.inf.nmA)) || 'A');
+  var xB = xf1 ? ((st.labelA || (st.inf && st.inf.nmA)) || 'A') : ((st.labelB || (st.inf && st.inf.nmB)) || 'B');
+  var xN = st.next ? (xf1 ? ((st.next.labelB || st.next.nmB) + ' vs ' + (st.next.labelA || st.next.nmA)) : ((st.next.labelA || st.next.nmA) + ' vs ' + (st.next.labelB || st.next.nmB))) : '';
+  if (st.phase === 'live'){ txt = xA + ' vs ' + xB; sc = xf1 ? (st.score[1] + ' : ' + st.score[0]) : (st.score[0] + ' : ' + st.score[1]); }
+  else if (st.phase === 'next'){ txt = (xh ? xh.badge + ' · ' : '다음 입장 · ') + xA + ' vs ' + xB; }
+  else if (st.next){ txt = '대기 · 다음 ' + xN; }
   else { txt = '대기 중'; }
   return '<div class="' + cls + '" data-bd-x="1" data-bd-court="' + esc(courtId) + '"' + ((st.phase === 'live' || st.phase === 'next') ? ' data-bd-tap="1"' : '') + ' data-bd-statekey="' + esc(stateKey) + '" data-court-name="' + esc(st.name) + '">' +
     '<span class="ctb-xname">' + esc(st.name) + '</span><span class="ctb-xst">' + esc(txt) + '</span>' +
@@ -15154,7 +15306,7 @@ function boardBuildModalContent(){
       return '<div class="bd-slotrow"><label for="bdSlot-' + sl.key + '">' + esc(sl.label) + ' <span>(기본 ' + esc(sl.def) + ')</span></label>' +
         '<select id="bdSlot-' + sl.key + '" data-bd-slot="' + sl.key + '">' + opts + '</select></div>';
     }).join('');
-    m.innerHTML = head + venueSec +
+    m.innerHTML = head + venueSec + boardViewFlipSection() +
       '<div class="bd-msec"><div class="bd-mlbl">화면 모드</div><div class="bd-seg">' + modeBtns + '</div></div>' +
       '<div class="bd-msec' + (boardLayout === 'grid' ? ' dim' : '') + '"><div class="bd-mlbl">평면도 자리 <span>코트를 자리에 직접 지정할 수 있어요</span></div>' +
         '<div class="bd-slotrows">' + rows + '</div>' +
@@ -15226,7 +15378,7 @@ function boardBuildModalContent(){
   } else {
     pickHtml = '<div class="bd-msec"><div class="bd-mnote">칸을 누르면 빈 공간 · 사무실/안내 · 코트로 바꿀 수 있어요.</div></div>';
   }
-  m.innerHTML = head + venueSec + tplSec + sizeSec + gridSec + pickHtml +
+  m.innerHTML = head + venueSec + boardViewFlipSection() + tplSec + sizeSec + gridSec + pickHtml +
     '<div class="bd-mfoot">' +
       '<button type="button" class="bd-mbtn" data-bd="modal-close">닫기</button>' +
       '<button type="button" class="bd-mbtn pri" data-bd="preset-save">저장</button></div>';
@@ -15457,6 +15609,8 @@ function boardBind(){
     else if (act === 'sc-flip') boardScoreFlip();
     else if (act === 'sc-finish') boardScoreFinish();
     else if (act === 'sc-close') boardScoreClose();
+    else if (act === 'vf-all') boardToggleViewFlipAll();
+    else if (act === 'vf-court') boardToggleViewFlipCourt(el.getAttribute('data-court'));
   });
   wrap.addEventListener('change', function(ev){
     var el = ev.target;
@@ -15579,7 +15733,10 @@ function boardOpenScoreFromCard(el){
 function boardScoreRender(){
   var el = document.getElementById('bdScard'); if (!el) return;
   var S = boardSc; if (!S){ el.innerHTML = ''; return; }
-  var order = S.flip ? ['b', 'a'] : ['a', 'b'];
+  /* v19 — 모달 A/B 행 순서도 전광판과 같은 effectiveFlip (⇄ 체인지 XOR 👁 내 화면 반전).
+     버튼의 data-team 은 항상 실제 팀(a→sa · b→sb)이라 화면 순서와 관계없이 정확히 증감한다. */
+  var scDispFlip = boardEffectiveFlip(S.courtId, !!S.flip);
+  var order = scDispFlip ? ['b', 'a'] : ['a', 'b'];
   var teams = order.map(function(t){
     var nm = t === 'a' ? (S.dispA || S.nmA) : (S.dispB || S.nmB);
     var sc = t === 'a' ? S.sa : S.sb;
