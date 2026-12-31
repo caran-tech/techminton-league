@@ -1678,6 +1678,7 @@ body.board-on #boardWrap{display:flex}
 .bd-mfoot{display:flex;gap:8px;margin-top:14px}
 .bd-mbtn{flex:1;height:46px;border-radius:12px;font-size:15.5px;font-weight:900;color:#cfe6e0;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.28)}
 .bd-mbtn.pri{background:#2ee6a6;border-color:#2ee6a6;color:#04211a}
+.bd-mbtn,.bd-segbtn,.bd-chip{display:inline-flex;align-items:center;justify-content:center;text-align:center}
 @media (max-width:420px){.bd-slotrow select{flex-basis:48%}.bd-mcard{padding-left:14px;padding-right:14px}}
 
 /* ✏️ 전광판 입력 ON/OFF (v11) — 아이패드 1대로 조 편성 → 결승까지 */
@@ -1866,6 +1867,45 @@ body.board-on #boardWrap{display:flex}
   .bd-grid.grid8 .ctb-card .ctb-side{font-size:clamp(12px,min(2.75vw,4.4cqh),46px)}
 }
 .ctb-xst.dim{flex:none;color:#6f8f89}
+
+/* v13 — 학교별 배치 프리셋 격자 · ⚙️ 배치 프리셋 편집기 */
+.bd-grid.preset{grid-auto-flow:row}
+#boardWrap.presetmode .ctb-info{padding:clamp(10px,1.2vw,20px) clamp(12px,1.5vw,26px);gap:clamp(8px,1.2vw,20px)}
+#boardWrap.presetmode .ctb-comp{font-size:clamp(16px,1.55vw,26px)}
+#boardWrap.presetmode .ctb-clock{font-size:clamp(30px,4.2vw,72px)}
+#boardWrap.presetmode .ctb-sub{font-size:clamp(10px,.9vw,15px)}
+#boardWrap.presetmode .ctb-eyebrow{font-size:clamp(8.5px,.7vw,11px)}
+#boardWrap.presetmode .ctb-legend{font-size:clamp(9px,.82vw,13px);gap:clamp(5px,.8vw,12px)}
+.bd-cell-empty{border-radius:clamp(10px,.95vw,16px);border:1.5px dashed rgba(148,163,184,.18);background:rgba(255,255,255,.018);min-width:0;min-height:0}
+#boardWrap.hasinfo .bd-hdinfo{display:none}
+.bd-vsec{margin-top:2px}
+.bd-vrow{display:flex;align-items:center;gap:7px;min-width:0}
+.bd-vrow + .bd-vrow{margin-top:7px}
+.bd-vsec select{flex:1 1 auto;min-width:0;height:44px;border-radius:11px;border:1px solid rgba(148,163,184,.3);background:#111a23;color:#eef6f4;padding:0 10px;font-size:15px;font-weight:800}
+.bd-vbtn{flex:none;height:44px;padding:0 12px;border-radius:11px;font-size:14.5px;font-weight:900;color:#cfe6e0;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.28);white-space:nowrap;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.bd-vbtn.pri{background:#2ee6a6;border-color:#2ee6a6;color:#04211a}
+.bd-vbtn.del{color:#fecaca}
+.bd-vbtn.del.arm{background:#dc2626;border-color:#dc2626;color:#fff}
+.bd-vrow2{display:flex;gap:7px;margin-top:7px}
+.bd-vrow2 .bd-vbtn{flex:1 1 0}
+.bd-vinput{flex:1 1 auto;min-width:0;height:44px;border-radius:11px;border:1px solid #2ee6a6;background:#111a23;color:#eef6f4;padding:0 10px;font-size:15px;font-weight:800}
+.bd-sizerow label{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:800;color:#b8d3cc}
+.bd-sizerow select{flex:1 1 auto;min-width:0;height:42px;border-radius:11px;border:1px solid rgba(148,163,184,.3);background:#111a23;color:#eef6f4;padding:0 10px;font-size:15px;font-weight:800}
+.bd-sizerow .bd-x{flex:none;font-weight:900;color:#7b9a93}
+.bd-cgrid{display:grid;gap:6px}
+.bd-gridcell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:52px;padding:4px;border-radius:11px;font-weight:900;color:#cfe6e0;background:rgba(255,255,255,.05);border:1.5px solid rgba(148,163,184,.24);cursor:pointer;line-height:1.15}
+.bd-gridcell.empty{border-style:dashed;color:#7b9a93}
+.bd-gridcell.info{background:rgba(148,163,184,.16);border-color:rgba(148,163,184,.45);color:#e6f0f4}
+.bd-gridcell.court{background:rgba(21,116,88,.4);border-color:rgba(125,245,201,.4);color:#eafff7}
+.bd-gridcell.on{outline:2.5px solid #fbbf24;outline-offset:1px}
+.bd-gridcell .gc-main{font-size:14px}
+.bd-gridcell .gc-sub{font-size:11px;font-weight:800;opacity:.8}
+.bd-chips{display:flex;flex-wrap:wrap;gap:6px}
+.bd-chip{height:40px;padding:0 12px;border-radius:10px;font-size:14px;font-weight:900;color:#b8d3cc;background:rgba(255,255,255,.05);border:1px solid rgba(148,163,184,.24);cursor:pointer}
+.bd-chip.on{background:rgba(125,245,201,.16);border-color:#2ee6a6;color:#9dffdc}
+.bd-orient{display:flex;align-items:center;gap:6px;margin-top:8px}
+.bd-orlbl{font-size:12.5px;font-weight:800;color:#7b9a93;margin-right:2px}
+@media (max-width:420px){.bd-vrow{flex-wrap:wrap}.bd-vrow .bd-vbtn{flex:1 1 auto}}
 
 /* ⚡ 자동 배정 (예선 → 본선 오토파일럿) — 코트 현황 패널 버튼 · 자동 배정 시트 */
 .ct-autoplan{width:100%;height:46px;border-radius:12px;background:var(--court);color:#fff;font-size:16px;font-weight:900;box-shadow:0 2px 10px -4px rgba(15,112,80,.7);margin:0 0 10px}
@@ -13792,6 +13832,110 @@ var boardPrevStates = {}, boardPulse = {}, boardRenderTimer = 0, boardClockTimer
 var boardAudioCtx = null, boardChimeCount = 0;
 var boardGridOrient = {};   /* 2줄 격자 카드별 자동 가로/세로 방향 기억(key: n1..n8) */
 
+/* ---------- v13 학교별 전광판 배치 프리셋 ----------
+   · Firebase league_state/techminton_league_board_presets 에 저장 → 어느 기기·아이패드에서도 같은 배치
+   · 기본 '태전테크민턴 (기본 5코트)' 는 잠금(수정·삭제 불가)이고 저장 목록에 넣지 않는다
+   · 읽기 실패(오프라인) 때만 localStorage 폴백 · 저장은 사용자가 [저장]을 누를 때만 Firebase에 쓴다 */
+var BD_PRESETS_KEY = 'techminton_league_board_presets';
+var BD_PRESETS_LS = 'techminton_league_board_presets_ls';
+var BD_VENUE_KEY = 'techminton_league_board_venue';
+var BD_DEFAULT_VENUE = 'gym';
+var BD_DEFAULT_VENUE_NAME = '태전테크민턴 (기본 5코트)';
+var BD_COLS_MAX = 5, BD_ROWS_MAX = 4;
+var boardUrlVenue = '';
+try{
+  var _bvm = /(?:^|[?&])venue=([^&#]*)/.exec(String(location.search || ''));
+  if (_bvm){ try{ boardUrlVenue = decodeURIComponent((_bvm[1] || '').replace(/\+/g, ' ')); }catch(e){ boardUrlVenue = _bvm[1] || ''; } }
+}catch(e){}
+var boardVenueId = boardUrlVenue || boardLsGet(BD_VENUE_KEY) || BD_DEFAULT_VENUE;
+var boardModalVenue = BD_DEFAULT_VENUE;
+var boardEditPreset = null, boardNameEdit = null, boardSelCell = -1, boardDeleteArm = '';
+function boardPresetNormCell(c){
+  if (!c || typeof c !== 'object') return { t:'empty' };
+  if (c.t === 'info') return { t:'info' };
+  if (c.t === 'court'){
+    var n = parseInt(c.n != null ? c.n : c.num, 10);
+    if (!(n >= 1 && n <= 99)) return { t:'empty' };
+    return { t:'court', n:n, o:((c.o || c.orient) === 'h') ? 'h' : 'v' };
+  }
+  return { t:'empty' };
+}
+function boardPresetNorm(p){
+  if (!p || typeof p !== 'object' || !p.id || !p.name) return null;
+  if (String(p.id) === BD_DEFAULT_VENUE) return null;
+  var cols = Math.max(1, Math.min(BD_COLS_MAX, parseInt(p.cols, 10) || 3));
+  var rows = Math.max(1, Math.min(BD_ROWS_MAX, parseInt(p.rows, 10) || 2));
+  var src = Array.isArray(p.cells) ? p.cells : [];
+  var cells = [];
+  for (var i=0;i<cols*rows;i++) cells.push(boardPresetNormCell(src[i]));
+  return { id:String(p.id), name:String(p.name).slice(0, 24), cols:cols, rows:rows, cells:cells, at:Number(p.at) || 0 };
+}
+function boardPresetListFrom(raw){
+  var out = [];
+  var list = (raw && typeof raw === 'object') ? raw.list : null;
+  if (!Array.isArray(list)) return out;
+  list.forEach(function(p){ var q = boardPresetNorm(p); if (q) out.push(q); });
+  return out;
+}
+function boardPresetsLocalRaw(){
+  try{ var s = boardLsGet(BD_PRESETS_LS); if (s) return JSON.parse(s); }catch(e){}
+  return null;
+}
+function boardPresetsAll(){
+  var raw = (fbReady && !fbOff) ? (hasOwn(FBDATA, BD_PRESETS_KEY) ? FBDATA[BD_PRESETS_KEY] : null) : boardPresetsLocalRaw();
+  return boardPresetListFrom(raw);
+}
+function boardVenueFind(id){
+  if (!id || id === BD_DEFAULT_VENUE) return null;
+  var list = boardPresetsAll();
+  for (var i=0;i<list.length;i++) if (list[i].id === id) return list[i];
+  return null;
+}
+function boardVenueCurrent(){
+  if (boardVenueId && boardVenueId !== BD_DEFAULT_VENUE){
+    var p = boardVenueFind(boardVenueId);
+    if (p) return { isDefault:false, id:p.id, name:p.name, cols:p.cols, rows:p.rows, cells:p.cells };
+  }
+  return { isDefault:true, id:BD_DEFAULT_VENUE, name:BD_DEFAULT_VENUE_NAME, cols:3, rows:2, cells:[] };
+}
+function boardVenueHasInfo(v){
+  if (!v || v.isDefault || !v.cells) return false;
+  for (var i=0;i<v.cells.length;i++){ if (v.cells[i] && v.cells[i].t === 'info') return true; }
+  return false;
+}
+function boardPresetId(){ return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function boardPresetsWrite(list){
+  var clean = [];
+  (list || []).forEach(function(p){ var q = boardPresetNorm(p); if (q) clean.push(q); });
+  var payload = { v:1, list: clean };
+  var raw = JSON.stringify(payload);
+  try{ localStorage.setItem(BD_PRESETS_LS, raw); }catch(e){}
+  try{ FBDATA[BD_PRESETS_KEY] = JSON.parse(raw); }catch(e){}
+  if (fbDb && !fbOff){
+    try{ fbWrite(BD_PRESETS_KEY, JSON.parse(raw)); }catch(e){}
+    return true;
+  }
+  return false;
+}
+function boardNewPreset(name){
+  return { id: boardPresetId(), name:String(name || '학교').slice(0, 24), cols:3, rows:2, at:Date.now(),
+    cells:[ { t:'info' }, { t:'court', n:1, o:'v' }, { t:'court', n:2, o:'v' }, { t:'court', n:3, o:'v' }, { t:'court', n:4, o:'v' }, { t:'empty' } ] };
+}
+function boardSetVenue(id){
+  id = String(id || BD_DEFAULT_VENUE);
+  if (id !== BD_DEFAULT_VENUE && !boardVenueFind(id)) id = BD_DEFAULT_VENUE;
+  boardVenueId = id;
+  boardLsSet(BD_VENUE_KEY, id === BD_DEFAULT_VENUE ? '' : id);
+  try{
+    if (window.history && history.replaceState){
+      var u = new URL(location.href);
+      if (id === BD_DEFAULT_VENUE) u.searchParams.delete('venue'); else u.searchParams.set('venue', id);
+      history.replaceState(null, '', u.pathname + u.search + u.hash);
+    }
+  }catch(e){}
+  renderCourtBoard();
+}
+
 function boardUrl(){ try{ return new URL('?board=1', location.href).href; }catch(e){ return '?board=1'; } }
 function boardClockText(){ var d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
 function boardSlotsCustom(){
@@ -14196,11 +14340,13 @@ function boardUpdateHead(stats, title){
   }
   var wrp = document.getElementById('boardWrap');
   if (wrp) wrp.classList.toggle('bd-input-on', !!boardInputOn);
+  var vn = null; try{ vn = boardVenueCurrent(); }catch(e){ vn = null; }
   var lb = document.getElementById('bdLayoutBtn');
-  if (lb) lb.classList.toggle('on', boardLayout === 'grid' || boardSlotsCustom());
+  if (lb) lb.classList.toggle('on', (vn ? vn.isDefault : true) ? (boardLayout === 'grid' || boardSlotsCustom()) : true);
   var hd = document.getElementById('bdHdInfo');
   if (hd){
-    if (boardLayout === 'grid'){
+    var showHdInfo = vn ? (vn.isDefault ? (boardLayout === 'grid') : !boardVenueHasInfo(vn)) : (boardLayout === 'grid');
+    if (showHdInfo){
       hd.innerHTML = '<span class="bd-hdcomp">' + esc(title) + '</span><span class="bd-hdclock" data-bd-clock>' + esc(boardClockText()) + '</span>';
     } else hd.innerHTML = '';
   }
@@ -14271,14 +14417,24 @@ function renderCourtBoard(){
   var gridEl = document.getElementById('bdGrid'), extraEl = document.getElementById('bdExtra');
   if (!wrap || !gridEl || !extraEl) return;
   var idx = boardCourtIndex();
-  wrap.classList.toggle('gridmode', boardLayout === 'grid');
+  var venue = boardVenueCurrent();
+  var isDefVenue = venue.isDefault;
+  /* URL ?venue={id} 로 들어온 학교 배치는 이 기기의 장소로도 기억한다(홈 화면 아이콘은 ?board=1 로 열리므로) */
+  if (boardUrlVenue && boardUrlVenue !== BD_DEFAULT_VENUE && boardVenueId === boardUrlVenue && !isDefVenue){
+    try{ localStorage.setItem(BD_VENUE_KEY, boardVenueId); }catch(e){}
+  }
+  wrap.classList.toggle('gridmode', isDefVenue ? (boardLayout === 'grid') : true);
+  wrap.classList.toggle('hasinfo', !isDefVenue && boardVenueHasInfo(venue));
+  wrap.classList.toggle('presetmode', !isDefVenue);
   wrap.classList.toggle('flipv', !!boardFlipV);
   wrap.classList.toggle('fliph', !!boardFlipH);
   var stats = boardStats(idx);
   var title = boardCompTitle(boardPickCompId(idx));
   var nowStates = {};
   var html = '';
-  if (boardLayout === 'plan'){
+  gridEl.style.gridTemplateColumns = '';
+  gridEl.style.gridTemplateRows = '';
+  if (isDefVenue && boardLayout === 'plan'){
     var rp = boardResolvePlan(idx);
     var res = rp.res, used = rp.used;
     var fv = !!boardFlipV, fh = !!boardFlipH;
@@ -14303,7 +14459,7 @@ function renderCourtBoard(){
     var extras = idx.ids.filter(function(id){ return !used[id]; });
     extraEl.innerHTML = extras.map(function(id){ return boardExtraHtml(id, idx, nowStates); }).join('');
     extraEl.style.display = extras.length ? '' : 'none';
-  } else {
+  } else if (isDefVenue){
     var rg = boardResolveGrid(idx);
     var cells = rg.cells.slice();
     var top = cells.slice(0, 4), bot = cells.slice(4, 8);
@@ -14318,6 +14474,41 @@ function renderCourtBoard(){
     var extrasG = idx.ids.filter(function(id){ return !rg.used[id]; });
     extraEl.innerHTML = extrasG.map(function(id){ return boardExtraHtml(id, idx, nowStates); }).join('');
     extraEl.style.display = extrasG.length ? '' : 'none';
+  } else {
+    /* 학교별 배치 프리셋 — rows/cols 순서만 뒤집어(상하·좌우 반전) 글자는 절대 뒤집지 않는다 */
+    var pCols = venue.cols, pRows = venue.rows, pCells = venue.cells;
+    var order = [];
+    for (var rr=0; rr<pRows; rr++){
+      var rowIx = [];
+      for (var cc=0; cc<pCols; cc++) rowIx.push(rr * pCols + cc);
+      if (boardFlipH) rowIx.reverse();
+      order.push(rowIx);
+    }
+    if (boardFlipV) order.reverse();
+    var flat = [];
+    order.forEach(function(rw){ rw.forEach(function(ix){ flat.push(ix); }); });
+    gridEl.className = 'bd-grid preset' + (boardFlipV ? ' flipv' : '') + (boardFlipH ? ' fliph' : '');
+    gridEl.style.gridTemplateColumns = 'repeat(' + pCols + ',minmax(0,1fr))';
+    gridEl.style.gridTemplateRows = 'repeat(' + pRows + ',minmax(0,1fr))';
+    gridEl.innerHTML = flat.map(function(ix){
+      var cell = pCells[ix] || { t:'empty' };
+      var slotKey = 'g' + ix;
+      if (cell.t === 'info') return boardInfoHtml(title, '');
+      if (cell.t === 'court'){
+        var orient = cell.o === 'h' ? 'h' : 'v';
+        var cid = idx.byNum[cell.n] || '';
+        if (cid){
+          var crt = idx.d.courts[cid];
+          return boardSplitCardHtml({ courtId:cid, court:crt, name:(crt.name || (cell.n + '코트')), slotKey:slotKey },
+            { slotKey:slotKey, orient:orient, num:cell.n, nowStates:nowStates });
+        }
+        return boardSplitCardHtml({ slotKey:slotKey, name:(cell.n + '코트'), empty:true, unregistered:true, courtId:'', court:null },
+          { slotKey:slotKey, orient:orient, num:cell.n, nowStates:nowStates });
+      }
+      return '<div class="bd-cell-empty" data-bd-empty="1" data-bd-slot="' + slotKey + '" aria-hidden="true"></div>';
+    }).join('');
+    extraEl.innerHTML = '';
+    extraEl.style.display = 'none';
   }
   /* 상태 전이: 경기 중 → 다음 입장(승격)/비움 → 펄스 + 알림음 */
   var trans = [];
@@ -14398,40 +14589,273 @@ function boardResetSlots(){
 function boardBuildModalContent(){
   var m = document.getElementById('bdMcard'); if (!m) return;
   var idx = boardCourtIndex();
-  var modeBtns = '<button type="button" class="bd-segbtn' + (boardLayout === 'plan' ? ' on' : '') + '" data-bd="mode" data-mode="plan">평면도 (기본 · 5코트)</button>' +
-    '<button type="button" class="bd-segbtn' + (boardLayout === 'grid' ? ' on' : '') + '" data-bd="mode" data-mode="grid">2줄 격자 (1~4 / 5~8)</button>';
-  var rows = BD_SLOT_DEFS.map(function(sl){
-    var cur = boardSlots[sl.key] || '';
-    if (cur === 'auto') cur = '';
-    var opts = '<option value=""' + (cur === '' ? ' selected' : '') + '>자동 (기본)</option>';
-    idx.ids.forEach(function(id){
-      var c = idx.d.courts[id] || {};
-      opts += '<option value="' + esc(id) + '"' + (cur === id ? ' selected' : '') + '>' + esc(c.name || '코트') + '</option>';
-    });
-    if (cur && cur !== '__empty__' && !idx.d.courts[cur]){
-      opts += '<option value="' + esc(cur) + '" selected>없어진 코트</option>';
+  var isDef = (boardModalVenue === BD_DEFAULT_VENUE) || !boardVenueFind(boardModalVenue);
+  if (isDef) boardModalVenue = BD_DEFAULT_VENUE;
+  var list = boardPresetsAll();
+  /* 장소(프리셋) 선택 — 맨 위 */
+  var venueOpts = '<option value="' + BD_DEFAULT_VENUE + '"' + (isDef ? ' selected' : '') + '>' + esc(BD_DEFAULT_VENUE_NAME) + ' 🔒</option>';
+  list.forEach(function(p){
+    venueOpts += '<option value="' + esc(p.id) + '"' + (p.id === boardModalVenue ? ' selected' : '') + '>' + esc(p.name) + '</option>';
+  });
+  var venueSec = '<div class="bd-msec bd-vsec">' +
+      '<div class="bd-mlbl">장소 (배치 프리셋) <span>기기·아이패드에서 똑같이 동기화</span></div>' +
+      '<div class="bd-vrow">' +
+        '<select id="bdVenueSel" data-bd-venue="1" aria-label="장소 선택">' + venueOpts + '</select>' +
+        '<button type="button" class="bd-vbtn" data-bd="venue-add">+ 학교 추가</button>' +
+      '</div>' +
+      (isDef ? '' : '<div class="bd-vrow2">' +
+        '<button type="button" class="bd-vbtn" data-bd="venue-rename">이름 변경</button>' +
+        '<button type="button" class="bd-vbtn del' + (boardDeleteArm === boardModalVenue ? ' arm' : '') + '" data-bd="venue-delete">' + (boardDeleteArm === boardModalVenue ? '정말 삭제' : '삭제') + '</button>' +
+      '</div>') +
+      (boardNameEdit ? '<div class="bd-vrow bd-namerow">' +
+        '<input id="bdNameIn" class="bd-vinput" type="text" maxlength="24" autocomplete="off" placeholder="' + (boardNameEdit.mode === 'add' ? '학교 이름 (예: 태현초)' : '새 이름') + '" value="' + esc(boardNameEdit.value || '') + '">' +
+        '<button type="button" class="bd-vbtn pri" data-bd="name-ok">확인</button>' +
+        '<button type="button" class="bd-vbtn" data-bd="name-cancel">취소</button>' +
+      '</div>' : '') +
+      (isDef ? '<div class="bd-mnote">🔒 기본 5코트 배치 · 수정·삭제할 수 없습니다</div>' : '') +
+    '</div>';
+  var head = '<div class="bd-mhead"><div class="bd-mtitle">⚙️ 전광판 배치</div>' +
+      '<button type="button" class="bd-mx" data-bd="modal-close" aria-label="닫기">✕</button></div>';
+  if (isDef){
+    var modeBtns = '<button type="button" class="bd-segbtn' + (boardLayout === 'plan' ? ' on' : '') + '" data-bd="mode" data-mode="plan">평면도 (기본 · 5코트)</button>' +
+      '<button type="button" class="bd-segbtn' + (boardLayout === 'grid' ? ' on' : '') + '" data-bd="mode" data-mode="grid">2줄 격자 (1~4 / 5~8)</button>';
+    var rows = BD_SLOT_DEFS.map(function(sl){
+      var cur = boardSlots[sl.key] || '';
+      if (cur === 'auto') cur = '';
+      var opts = '<option value=""' + (cur === '' ? ' selected' : '') + '>자동 (기본)</option>';
+      idx.ids.forEach(function(id){
+        var c = idx.d.courts[id] || {};
+        opts += '<option value="' + esc(id) + '"' + (cur === id ? ' selected' : '') + '>' + esc(c.name || '코트') + '</option>';
+      });
+      if (cur && cur !== '__empty__' && !idx.d.courts[cur]){
+        opts += '<option value="' + esc(cur) + '" selected>없어진 코트</option>';
+      }
+      opts += '<option value="__empty__"' + (cur === '__empty__' ? ' selected' : '') + '>비워 두기</option>';
+      return '<div class="bd-slotrow"><label for="bdSlot-' + sl.key + '">' + esc(sl.label) + ' <span>(기본 ' + esc(sl.def) + ')</span></label>' +
+        '<select id="bdSlot-' + sl.key + '" data-bd-slot="' + sl.key + '">' + opts + '</select></div>';
+    }).join('');
+    m.innerHTML = head + venueSec +
+      '<div class="bd-msec"><div class="bd-mlbl">화면 모드</div><div class="bd-seg">' + modeBtns + '</div></div>' +
+      '<div class="bd-msec' + (boardLayout === 'grid' ? ' dim' : '') + '"><div class="bd-mlbl">평면도 자리 <span>코트를 자리에 직접 지정할 수 있어요</span></div>' +
+        '<div class="bd-slotrows">' + rows + '</div>' +
+        (boardLayout === 'grid' ? '<div class="bd-mnote">2줄 격자에서는 1~8코트를 순서대로 표시합니다.</div>' : '') +
+      '</div>' +
+      '<div class="bd-mfoot"><button type="button" class="bd-mbtn" data-bd="reset">기본으로 되돌리기</button>' +
+        '<button type="button" class="bd-mbtn pri" data-bd="modal-close">닫기</button></div>';
+    return;
+  }
+  /* 학교 프리셋 — 격자 편집기 */
+  var ed = boardEditPreset;
+  if (!ed){ boardModalVenue = BD_DEFAULT_VENUE; boardEditPreset = null; boardBuildModalContent(); return; }
+  var cols = ed.cols, rowsN = ed.rows;
+  var maxCourt = 5;
+  idx.ids.forEach(function(id){ var n = courtNameNum(idx.d.courts[id] || {}); if (n < 100000 && n > maxCourt) maxCourt = n; });
+  ed.cells.forEach(function(c){ if (c && c.t === 'court' && c.n > maxCourt) maxCourt = c.n; });
+  var optNums = function(cur, max){
+    var o = '';
+    for (var i=1;i<=max;i++) o += '<option value="' + i + '"' + (i === cur ? ' selected' : '') + '>' + i + '</option>';
+    return o;
+  };
+  var sizeSec = '<div class="bd-msec"><div class="bd-mlbl">격자 크기 <span>가로(열) × 세로(행)</span></div>' +
+    '<div class="bd-vrow bd-sizerow">' +
+      '<label for="bdColsSel">가로 <select id="bdColsSel" data-bd-cols="1">' + optNums(cols, BD_COLS_MAX) + '</select></label>' +
+      '<span class="bd-x">×</span>' +
+      '<label for="bdRowsSel">세로 <select id="bdRowsSel" data-bd-rows="1">' + optNums(rowsN, BD_ROWS_MAX) + '</select></label>' +
+    '</div></div>';
+  var cellsHtml = '';
+  for (var r=0; r<rowsN; r++){
+    for (var c=0; c<cols; c++){
+      var ix = r*cols + c, cell = ed.cells[ix] || { t:'empty' };
+      var lab = '빈 공간', sub = '', cls2 = ' empty';
+      if (cell.t === 'info'){ lab = '사무실'; sub = '안내'; cls2 = ' info'; }
+      else if (cell.t === 'court'){ lab = cell.n + '코트'; sub = (cell.o === 'h' ? '가로형' : '세로형'); cls2 = ' court'; }
+      cellsHtml += '<button type="button" class="bd-gridcell' + cls2 + (ix === boardSelCell ? ' on' : '') + '" data-bd="cell-pick" data-cell="' + ix + '" aria-pressed="' + (ix === boardSelCell ? 'true' : 'false') + '">' +
+        '<span class="gc-main">' + esc(lab) + '</span>' + (sub ? '<span class="gc-sub">' + esc(sub) + '</span>' : '') + '</button>';
     }
-    opts += '<option value="__empty__"' + (cur === '__empty__' ? ' selected' : '') + '>비워 두기</option>';
-    return '<div class="bd-slotrow"><label for="bdSlot-' + sl.key + '">' + esc(sl.label) + ' <span>(기본 ' + esc(sl.def) + ')</span></label>' +
-      '<select id="bdSlot-' + sl.key + '" data-bd-slot="' + sl.key + '">' + opts + '</select></div>';
-  }).join('');
-  m.innerHTML = '<div class="bd-mhead"><div class="bd-mtitle">⚙️ 전광판 배치</div>' +
-      '<button type="button" class="bd-mx" data-bd="modal-close" aria-label="닫기">✕</button></div>' +
-    '<div class="bd-msec"><div class="bd-mlbl">화면 모드</div><div class="bd-seg">' + modeBtns + '</div></div>' +
-    '<div class="bd-msec' + (boardLayout === 'grid' ? ' dim' : '') + '"><div class="bd-mlbl">평면도 자리 <span>코트를 자리에 직접 지정할 수 있어요</span></div>' +
-      '<div class="bd-slotrows">' + rows + '</div>' +
-      (boardLayout === 'grid' ? '<div class="bd-mnote">2줄 격자에서는 1~8코트를 순서대로 표시합니다.</div>' : '') +
-    '</div>' +
-    '<div class="bd-mfoot"><button type="button" class="bd-mbtn" data-bd="reset">기본으로 되돌리기</button>' +
-      '<button type="button" class="bd-mbtn pri" data-bd="modal-close">닫기</button></div>';
+  }
+  var gridSec = '<div class="bd-msec"><div class="bd-mlbl">칸 편집 <span>칸을 누르고 아래에서 고르세요</span></div>' +
+    '<div class="bd-cgrid" id="bdCellGrid" style="grid-template-columns:repeat(' + cols + ',minmax(0,1fr))">' + cellsHtml + '</div></div>';
+  var selCell = (boardSelCell >= 0) ? ed.cells[boardSelCell] : null;
+  var pickHtml = '';
+  if (selCell){
+    var r0 = Math.floor(boardSelCell / cols), c0 = boardSelCell % cols;
+    var courtChips = '';
+    for (var n=1; n<=maxCourt; n++){
+      courtChips += '<button type="button" class="bd-chip' + ((selCell.t === 'court' && selCell.n === n) ? ' on' : '') + '" data-bd="cell-court" data-n="' + n + '">' + n + '코트</button>';
+    }
+    pickHtml = '<div class="bd-msec"><div class="bd-mlbl">선택한 칸 <span>' + (r0+1) + '행 ' + (c0+1) + '열</span></div>' +
+      '<div class="bd-chips">' +
+        '<button type="button" class="bd-chip' + (selCell.t === 'empty' ? ' on' : '') + '" data-bd="cell-kind" data-kind="empty">빈 공간</button>' +
+        '<button type="button" class="bd-chip' + (selCell.t === 'info' ? ' on' : '') + '" data-bd="cell-kind" data-kind="info">사무실/안내</button>' +
+        courtChips +
+      '</div>' +
+      (selCell.t === 'court' ? '<div class="bd-orient" data-bd-orient-wrap="1">' +
+        '<span class="bd-orlbl">코트 방향</span>' +
+        '<button type="button" class="bd-chip or' + (selCell.o !== 'h' ? ' on' : '') + '" data-bd="cell-orient" data-o="v">세로형</button>' +
+        '<button type="button" class="bd-chip or' + (selCell.o === 'h' ? ' on' : '') + '" data-bd="cell-orient" data-o="h">가로형</button>' +
+      '</div>' : '') +
+    '</div>';
+  } else {
+    pickHtml = '<div class="bd-msec"><div class="bd-mnote">칸을 누르면 빈 공간 · 사무실/안내 · 코트로 바꿀 수 있어요.</div></div>';
+  }
+  m.innerHTML = head + venueSec + sizeSec + gridSec + pickHtml +
+    '<div class="bd-mfoot">' +
+      '<button type="button" class="bd-mbtn" data-bd="modal-close">닫기</button>' +
+      '<button type="button" class="bd-mbtn pri" data-bd="preset-save">저장</button></div>';
+}
+function boardLoadModalEdit(){
+  boardNameEdit = null; boardDeleteArm = ''; boardSelCell = -1;
+  if (boardModalVenue === BD_DEFAULT_VENUE){ boardEditPreset = null; return; }
+  var p = boardVenueFind(boardModalVenue);
+  boardEditPreset = p ? JSON.parse(JSON.stringify(p)) : null;
+  if (!boardEditPreset){ boardModalVenue = BD_DEFAULT_VENUE; boardEditPreset = null; }
 }
 function boardOpenLayout(){
   var m = document.getElementById('bdModal'); if (!m) return;
+  var vv = boardVenueCurrent();
+  boardModalVenue = vv.isDefault ? BD_DEFAULT_VENUE : vv.id;
+  boardLoadModalEdit();
   boardBuildModalContent();
   m.hidden = false;
 }
 function boardCloseLayout(){
   var m = document.getElementById('bdModal'); if (m) m.hidden = true;
+  boardNameEdit = null; boardDeleteArm = ''; boardSelCell = -1;
+}
+function boardModalPickVenue(id){
+  id = String(id || BD_DEFAULT_VENUE);
+  if (id !== BD_DEFAULT_VENUE && !boardVenueFind(id)) id = BD_DEFAULT_VENUE;
+  boardModalVenue = id;
+  boardSetVenue(id);
+  boardLoadModalEdit();
+  boardBuildModalContent();
+}
+function boardFocusNameInput(){
+  setTimeout(function(){ var i = document.getElementById('bdNameIn'); if (i){ try{ i.focus(); i.select(); }catch(e){} } }, 30);
+}
+function boardVenueAddStart(){
+  boardNameEdit = { mode:'add', value:'' };
+  boardDeleteArm = '';
+  boardBuildModalContent();
+  boardFocusNameInput();
+}
+function boardVenueRenameStart(){
+  if (boardModalVenue === BD_DEFAULT_VENUE) return;
+  var p = boardVenueFind(boardModalVenue);
+  if (!p) return;
+  boardNameEdit = { mode:'rename', value:p.name };
+  boardDeleteArm = '';
+  boardBuildModalContent();
+  boardFocusNameInput();
+}
+function boardNameOk(){
+  if (!boardNameEdit) return;
+  var inp = document.getElementById('bdNameIn');
+  var v = inp ? String(inp.value || '').trim() : String(boardNameEdit.value || '').trim();
+  if (!v){ boardToast('학교 이름을 넣어 주세요'); if (inp) try{ inp.focus(); }catch(e){} return; }
+  v = v.slice(0, 24);
+  if (boardNameEdit.mode === 'add'){
+    var p = boardNewPreset(v);
+    var list = boardPresetsAll();
+    list.push(p);
+    boardPresetsWrite(list);
+    boardNameEdit = null;
+    boardModalVenue = p.id;
+    boardSetVenue(p.id);
+    boardLoadModalEdit();
+    boardBuildModalContent();
+    boardToast('🏫 ' + v + ' 배치를 추가했습니다 · 칸을 편집하고 저장을 누르세요');
+  } else {
+    var id = boardModalVenue;
+    if (id === BD_DEFAULT_VENUE) return;
+    var list2 = boardPresetsAll(), found = false;
+    list2.forEach(function(q){ if (q.id === id){ q.name = v; found = true; } });
+    if (!found) return;
+    boardPresetsWrite(list2);
+    if (boardEditPreset && boardEditPreset.id === id) boardEditPreset.name = v;
+    boardNameEdit = null;
+    boardBuildModalContent();
+    boardToast('이름을 바꿨습니다');
+  }
+}
+function boardVenueDeleteClick(){
+  var id = boardModalVenue;
+  if (id === BD_DEFAULT_VENUE) return;
+  if (!boardVenueFind(id)){
+    boardDeleteArm = '';
+    boardModalVenue = BD_DEFAULT_VENUE;
+    boardSetVenue(BD_DEFAULT_VENUE);
+    boardLoadModalEdit();
+    boardBuildModalContent();
+    return;
+  }
+  if (boardDeleteArm !== id){ boardDeleteArm = id; boardBuildModalContent(); return; }
+  boardDeleteArm = '';
+  var list = boardPresetsAll().filter(function(p){ return p.id !== id; });
+  boardPresetsWrite(list);
+  boardModalVenue = BD_DEFAULT_VENUE;
+  boardSetVenue(BD_DEFAULT_VENUE);
+  boardLoadModalEdit();
+  boardBuildModalContent();
+  boardToast('삭제했습니다 · 기본 5코트로 전환');
+}
+function boardSelectCell(ix){
+  var ed = boardEditPreset; if (!ed) return;
+  ix = parseInt(ix, 10);
+  if (!(ix >= 0 && ix < ed.cells.length)) return;
+  boardSelCell = ix;
+  boardBuildModalContent();
+}
+function boardSetCellKind(kind){
+  var ed = boardEditPreset; if (!ed || boardSelCell < 0 || !ed.cells[boardSelCell]) return;
+  ed.cells[boardSelCell] = (kind === 'info') ? { t:'info' } : { t:'empty' };
+  boardBuildModalContent();
+}
+function boardSetCellCourt(n){
+  var ed = boardEditPreset; if (!ed || boardSelCell < 0 || !ed.cells[boardSelCell]) return;
+  n = parseInt(n, 10) || 1;
+  var prev = ed.cells[boardSelCell];
+  var o = (prev && prev.t === 'court' && prev.o === 'h') ? 'h' : 'v';
+  ed.cells[boardSelCell] = { t:'court', n:n, o:o };
+  boardBuildModalContent();
+}
+function boardSetCellOrient(o){
+  var ed = boardEditPreset; if (!ed || boardSelCell < 0) return;
+  var c = ed.cells[boardSelCell];
+  if (!c || c.t !== 'court') return;
+  c.o = (o === 'h') ? 'h' : 'v';
+  boardBuildModalContent();
+}
+function boardResizeEdit(cols, rows){
+  var ed = boardEditPreset; if (!ed) return;
+  var nc = cols ? Math.max(1, Math.min(BD_COLS_MAX, parseInt(cols, 10) || ed.cols)) : ed.cols;
+  var nr = rows ? Math.max(1, Math.min(BD_ROWS_MAX, parseInt(rows, 10) || ed.rows)) : ed.rows;
+  if (nc === ed.cols && nr === ed.rows) return;
+  var next = [];
+  for (var r=0; r<nr; r++){
+    for (var c=0; c<nc; c++){
+      var had = (r < ed.rows && c < ed.cols) ? ed.cells[r*ed.cols + c] : null;
+      next.push(had ? boardPresetNormCell(had) : { t:'empty' });
+    }
+  }
+  ed.cols = nc; ed.rows = nr; ed.cells = next;
+  boardSelCell = -1;
+  boardBuildModalContent();
+}
+function boardPresetSave(){
+  var ed = boardEditPreset;
+  if (!ed || ed.id === BD_DEFAULT_VENUE) return;
+  var clean = { id:ed.id, name:String(ed.name || '학교').slice(0, 24), cols:ed.cols, rows:ed.rows,
+    cells:ed.cells.map(function(c){ return boardPresetNormCell(c); }), at:Date.now() };
+  var found = false;
+  var list = boardPresetsAll().map(function(p){ if (p.id === clean.id){ found = true; return clean; } return p; });
+  if (!found) list.push(clean);
+  boardPresetsWrite(list);
+  boardModalVenue = clean.id;
+  boardSetVenue(clean.id);
+  boardLoadModalEdit();
+  boardBuildModalContent();
+  boardToast('💾 ' + clean.name + ' 배치를 저장했습니다');
 }
 
 /* ---------- DOM · 이벤트 ---------- */
@@ -14489,6 +14913,16 @@ function boardBind(){
     else if (act === 'modal-close') boardCloseLayout();
     else if (act === 'reset') boardResetSlots();
     else if (act === 'mode') boardSetLayoutMode(el.getAttribute('data-mode'));
+    else if (act === 'venue-add') boardVenueAddStart();
+    else if (act === 'venue-rename') boardVenueRenameStart();
+    else if (act === 'venue-delete') boardVenueDeleteClick();
+    else if (act === 'name-ok') boardNameOk();
+    else if (act === 'name-cancel'){ boardNameEdit = null; boardBuildModalContent(); }
+    else if (act === 'cell-pick') boardSelectCell(el.getAttribute('data-cell'));
+    else if (act === 'cell-kind') boardSetCellKind(el.getAttribute('data-kind'));
+    else if (act === 'cell-court') boardSetCellCourt(el.getAttribute('data-n'));
+    else if (act === 'cell-orient') boardSetCellOrient(el.getAttribute('data-o'));
+    else if (act === 'preset-save') boardPresetSave();
     else if (act === 'sc-inc') boardScoreStep(el.getAttribute('data-team'), 1);
     else if (act === 'sc-dec') boardScoreStep(el.getAttribute('data-team'), -1);
     else if (act === 'sc-flip') boardScoreFlip();
@@ -14497,7 +14931,14 @@ function boardBind(){
   });
   wrap.addEventListener('change', function(ev){
     var el = ev.target;
-    if (el && el.getAttribute && el.getAttribute('data-bd-slot')) boardSetSlot(el.getAttribute('data-bd-slot'), el.value);
+    if (!el || !el.getAttribute) return;
+    if (el.getAttribute('data-bd-slot')) boardSetSlot(el.getAttribute('data-bd-slot'), el.value);
+    else if (el.getAttribute('data-bd-venue')) boardModalPickVenue(el.value);
+    else if (el.getAttribute('data-bd-cols')) boardResizeEdit(el.value, null);
+    else if (el.getAttribute('data-bd-rows')) boardResizeEdit(null, el.value);
+  });
+  wrap.addEventListener('keydown', function(ev){
+    if (ev.key === 'Enter' && ev.target && ev.target.id === 'bdNameIn'){ ev.preventDefault(); boardNameOk(); }
   });
   wrap.addEventListener('pointerdown', function(){ if (boardSound) boardAudioUnlock(); }, { passive:true });
   document.addEventListener('keydown', function(ev){
