@@ -1555,7 +1555,7 @@ body.board-on #boardWrap{display:flex}
 .ctb-card.horiz .ctb-center{flex-direction:row;gap:clamp(10px,1.6vw,24px)}
 .ctb-spacer{flex:1 1 auto;min-height:0}
 
-/* 점수 알약 크기 — 올코트·반코트 모두 같은 값(2026-12-31 v10: 지금보다 2배 크게 · 흰 글씨 · A 파랑 / B 빨강) */
+/* 점수 알약 크기 — 올코트·반코트 모두 같은 값(2026-12-31 v10: 지금보다 2배 크게 · 흰 글씨 · v16 코트 폰 점수판과 통일: A 빨강 / B 파랑) */
 #boardWrap{--ctb-score-fs:clamp(52px,5.2vw,84px)}
 @media (max-width:1180px){ #boardWrap{--ctb-score-fs:clamp(40px,5vw,64px)} }
 @media (max-width:980px){ #boardWrap{--ctb-score-fs:clamp(28px,4.4vw,44px)} }
@@ -1574,9 +1574,9 @@ body.board-on #boardWrap{display:flex}
   font-family:"Fredoka","JetBrains Mono",ui-monospace,monospace;font-weight:900;font-variant-numeric:tabular-nums;
   font-size:var(--ctb-score-fs);line-height:.92;letter-spacing:.005em;color:#ffffff;text-shadow:0 2px 10px rgba(0,0,0,.4);
   padding:clamp(2px,.25vw,4px) clamp(10px,1vw,18px) clamp(4px,.35vw,6px);border-radius:clamp(10px,1vw,18px);white-space:nowrap;
-  background-color:#2563eb;background-image:linear-gradient(160deg,#2563eb 0%,#1d4ed8 100%);
+  background-color:#dc2626;background-image:linear-gradient(160deg,#dc2626 0%,#b91c1c 100%);
   border:2px solid rgba(255,255,255,.35)}
-.ctb-score[data-bd-sc="b"]{background-color:#dc2626;background-image:linear-gradient(160deg,#dc2626 0%,#b91c1c 100%)}
+.ctb-score[data-bd-sc="b"]{background-color:#2563eb;background-image:linear-gradient(160deg,#2563eb 0%,#1d4ed8 100%)}
 .ctb-card.vert .ctb-score{padding:clamp(2px,.22vw,4px) clamp(9px,.9vw,16px) clamp(4px,.32vw,6px)}
 .ctb-score .sc-wait{font-size:.42em;font-weight:700;letter-spacing:0;margin-left:.15em}
 
@@ -1698,8 +1698,8 @@ body.board-on #boardWrap{display:flex}
 .bd-smx{flex:none;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.07);border:1px solid rgba(148,163,184,.25);color:#bcd6cf;font-size:15px;font-weight:800;cursor:pointer}
 .bd-teams{display:flex;flex-direction:column;gap:clamp(8px,1vw,14px);margin-top:clamp(10px,1.2vw,18px)}
 .bd-team{display:flex;align-items:center;gap:clamp(6px,.9vw,14px);padding:clamp(8px,1vw,16px);border-radius:18px;border:2px solid rgba(255,255,255,.35);min-width:0}
-.bd-team.a{background:linear-gradient(160deg,#2563eb 0%,#1d4ed8 100%)}
-.bd-team.b{background:linear-gradient(160deg,#dc2626 0%,#b91c1c 100%)}
+.bd-team.a{background:linear-gradient(160deg,#dc2626 0%,#b91c1c 100%)}
+.bd-team.b{background:linear-gradient(160deg,#2563eb 0%,#1d4ed8 100%)}
 .bd-tname{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px;font-size:clamp(19px,2.2vw,34px);font-weight:900;line-height:1.1;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.4)}
 .bd-tn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bd-tbadge{flex:none;width:1.45em;height:1.45em;border-radius:10px;display:grid;place-items:center;font-size:.62em;font-weight:900;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.4)}
@@ -14588,7 +14588,7 @@ function boardCardHtml(entry, opts){
     var s0 = st.score ? st.score[0] : 0, s1 = st.score ? st.score[1] : 0;
     var flag = st.ended ? '<span class="sc-wait">🏁</span>' : '';
     /* ⇄ 체인지(코트 폰·심판 점수판 flip) 동기화 — 점수 s[0]=A·s[1]=B 는 그대로 두고 보여 주는 자리만 바꾼다.
-       팀 색(파랑=A · 빨강=B)은 팀을 따라간다: flip 이면 위/왼쪽이 B(빨강), 아래/오른쪽이 A(파랑). */
+       팀 색(v16 — 코트 폰 점수판과 통일: 빨강=A · 파랑=B)은 팀을 따라간다: flip 이면 위/왼쪽이 B(파랑), 아래/오른쪽이 A(빨강). */
     var flipped = !!(st.lv && st.lv.flip === true);
     var posL = flipped ? 'b' : 'a', posR = flipped ? 'a' : 'b';
     var nmOf = function(t){ return t === 'a' ? (st.labelA || st.inf.nmA || 'A') : (st.labelB || st.inf.nmB || 'B'); };
@@ -15374,7 +15374,7 @@ function boardBind(){
 /* ============================================================
    ✏️ 전광판 입력 ON/OFF (v11) — 아이패드 1대로 조 편성 → 결승까지
    · 기본 OFF: v10과 똑같은 보기 전용(Firebase 쓰기 0) · 카드 탭 무반응
-   · ON: 올코트·½ 반코트(A/B) 카드를 누르면 파랑(A)/빨강(B) 큰 점수 입력 모달
+   · ON: 올코트·½ 반코트(A/B) 카드를 누르면 빨강(A)/파랑(B) 큰 점수 입력 모달
      +/− 는 techminton_league_live:* 로 바로 송출 · ⇄ 체인지는 flip 표시만(원점수 불변)
      🏁 경기 종료 · 저장 → 대회 기록 저장(재시도) → 다음 대기 경기 승격 → v10 오토파일럿
    ============================================================ */
