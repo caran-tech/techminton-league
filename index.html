@@ -1957,6 +1957,32 @@ body.board-on #boardWrap{display:flex}
 .ap-auto.on i{background:var(--court)}
 .ap-apply{width:100%;height:54px;border-radius:14px;background:var(--court);color:#fff;font-size:19px;font-weight:900;box-shadow:0 3px 12px -5px rgba(15,112,80,.8);margin:2px 0 2px}
 .ap-apply:active{background:var(--court-2)}
+
+/* v15 — 학교 프리셋 원터치 템플릿 7종 · 6코트 이상 밀집 격자(3×3 등) · 본선 시작 시 자동 올코트 토글 */
+#boardWrap.presetmode:not(.hasinfo) .bd-hdinfo{display:flex}
+.bd-tplgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.bd-tplbtn{height:42px;padding:0 8px;border-radius:11px;font-size:13.5px;font-weight:900;color:#cfe6e0;background:rgba(255,255,255,.05);border:1px solid rgba(148,163,184,.26);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center;white-space:nowrap}
+.bd-tplbtn.on{background:rgba(125,245,201,.16);border-color:#2ee6a6;color:#9dffdc}
+.bd-tplbtn:active{filter:brightness(1.2)}
+@media (max-width:420px){.bd-tplbtn{font-size:12.5px;padding:0 5px}}
+.ap-sec-full{margin-top:0}
+.ap-fullrow{margin-top:8px}
+.ap-fullcourt{height:auto;min-height:42px;max-width:100%;padding:7px 12px;white-space:normal;text-align:left;line-height:1.25;font-size:13px;align-items:center}
+.ap-fullcourt i{margin-top:0}
+/* 3줄 이상 밀집 프리셋(9코트 3×3 등) — 카드 높이 --bd-ch 에 맞춰 이름·점수를 줄여 겹춤·넘침 0 */
+#boardWrap .bd-grid.preset.dense .ctb-card{--ctb-score-fs:clamp(16px,calc(var(--bd-ch) * .19),46px);padding:calc(var(--bd-ch) * .04) calc(var(--bd-ch) * .05)}
+.bd-grid.preset.dense .ctb-card .ctb-cname{font-size:clamp(11px,calc(var(--bd-ch) * .09),20px)}
+.bd-grid.preset.dense .ctb-card .ctb-pill{font-size:clamp(7.5px,calc(var(--bd-ch) * .05),12.5px);padding:1px clamp(4px,calc(var(--bd-ch) * .035),8px);gap:3px}
+.bd-grid.preset.dense .ctb-card .ctb-side{font-size:clamp(12px,calc(var(--bd-ch) * .1),26px)}
+.bd-grid.preset.dense .ctb-card .ctb-vhalf{gap:clamp(1px,calc(var(--bd-ch) * .015),4px);padding-left:clamp(3px,calc(var(--bd-ch) * .03),10px);padding-right:clamp(3px,calc(var(--bd-ch) * .03),10px)}
+.bd-grid.preset.dense .ctb-card .ctb-vhalf.up{padding-top:clamp(18px,calc(var(--bd-ch) * .16),48px);padding-bottom:clamp(1px,calc(var(--bd-ch) * .015),4px)}
+.bd-grid.preset.dense .ctb-card .ctb-vhalf.dn{padding-top:clamp(1px,calc(var(--bd-ch) * .015),4px);padding-bottom:clamp(18px,calc(var(--bd-ch) * .15),48px)}
+.bd-grid.preset.dense .ctb-card .ctb-nextbar{font-size:clamp(7.5px,calc(var(--bd-ch) * .05),13px);padding:clamp(1px,calc(var(--bd-ch) * .012),4px) clamp(4px,calc(var(--bd-ch) * .03),8px);margin-top:clamp(1px,calc(var(--bd-ch) * .015),4px);gap:clamp(2px,calc(var(--bd-ch) * .02),5px)}
+.bd-grid.preset.dense .ctb-card .ctb-nextmeta{display:none}
+.bd-grid.preset.dense .ctb-card .ctb-vs{font-size:clamp(12px,calc(var(--bd-ch) * .12),26px)}
+.bd-grid.preset.dense .ctb-card .ctb-wait{font-size:clamp(11px,calc(var(--bd-ch) * .08),18px)}
+.bd-grid.preset.dense .ctb-card .ctb-wait-sub{display:none}
+.bd-grid.preset.dense .ctb-card .ctb-score{padding:1px clamp(5px,calc(var(--bd-ch) * .045),12px) 2px;border-width:1.5px}
 </style>
 </head>
 <body>
@@ -11215,6 +11241,8 @@ function courtsMutate(mutator, done){
   attempt();
 }
 function courtAfterChange(){
+  /* v15: ½ 반코트 B 자리 경기가 끝나 자리가 비면 — 기다리던 본선 자동 진입(올코트 전환)을 다시 시도한다 */
+  setTimeout(function(){ try{ courtAPFinalsRetryPending(); }catch(e){} }, 60);
   if (boardMode){ try{ boardRenderSoon(); }catch(e){} return; }   /* 📺 전광판 ✏️ 입력 ON: 코트 승격·시작을 카드에 바로 반영 */
   if (courtMode){ renderCourt(); return; }
   renderCourtBar();
@@ -12305,6 +12333,7 @@ var COURT_ACTS = {
   'ap-gslot': function(el){ courtAPToggleGroup(el.getAttribute('data-g'), el.getAttribute('data-slot')); },
   'ap-fslot': function(el){ courtAPToggleFinal(el.getAttribute('data-slot')); },
   'ap-auto': function(){ courtAPToggleAuto(); },
+  'ap-fullcourt': function(){ courtAPToggleFullCourt(); },
   'ap-apply': function(){ courtAPApply(); }
 };
 
@@ -12322,7 +12351,7 @@ var courtAPBusy = false, courtAPAga = false, courtAPAgaComp = '';
 
 function courtPlanOf(st){
   var p = (st && st.courtPlan && typeof st.courtPlan === 'object') ? st.courtPlan : null;
-  var out = { groups:{}, finals:[], autoFinals:false };
+  var out = { groups:{}, finals:[], autoFinals:false, finalsFullCourt:true };
   if (!p) return out;
   if (p.groups && typeof p.groups === 'object'){
     Object.keys(p.groups).forEach(function(k){
@@ -12332,6 +12361,8 @@ function courtPlanOf(st){
   }
   out.finals = Array.isArray(p.finals) ? p.finals.filter(function(x){ return typeof x === 'string' && x; }) : [];
   out.autoFinals = (p.autoFinals === undefined || p.autoFinals === null) ? (out.finals.length > 0) : !!p.autoFinals;
+  /* v15: 본선 시작 시 본선 코트를 자동으로 올코트로 전환 — 저장본에 없으면 기본 ON */
+  out.finalsFullCourt = (p.finalsFullCourt === undefined || p.finalsFullCourt === null) ? true : !!p.finalsFullCourt;
   return out;
 }
 function courtAPSlots(){
@@ -12472,13 +12503,70 @@ function courtAPReadyBracket(st){
   if (br.third && !br.third.done && br.third.a && br.third.b) out.push(br.third.id);
   return out;
 }
-function courtAPDistributeFinals(d, st, plan, counts){
-  if (!plan.autoFinals) return;
+/* v15: ½ 반코트 코트의 B 자리에 아직 진행 중인 경기가 있는지 — 있으면 그 경기가 끝난 뒤에만 올코트로 바꾼다 */
+function courtAPHalfBusy(d, cid){
+  var c = d && d.courts && d.courts[cid]; if (!c || !c.split) return false;
+  var hb = (c.halfB && typeof c.halfB === 'object') ? c.halfB : null;
+  var cur = hb && hb.current;
+  if (!cur || !cur.compId || !cur.matchId) return false;
+  var inf = courtMatchInfo({ compId:cur.compId, matchId:cur.matchId });
+  if (!inf || inf.missing || inf.done) return false;   /* 이미 끝났거나 없는 경기는 비어 있는 것으로 본다 */
+  return true;
+}
+/* v15: ½ 반코트 코트를 올코트로 — B 자리 경기가 없을 때만. B 대기열은 A 대기열 뒤로 옮겨 배정을 잃지 않는다 */
+function courtAPConvertFullCourt(d, cid){
+  var c = d && d.courts && d.courts[cid];
+  if (!c || !c.split) return false;
+  if (courtAPHalfBusy(d, cid)) return false;
+  var hb = (c.halfB && typeof c.halfB === 'object') ? c.halfB : {};
+  var bq = Array.isArray(hb.queue) ? hb.queue : [];
+  if (bq.length){ if (!Array.isArray(c.queue)) c.queue = []; c.queue = c.queue.concat(bq); }
+  c.split = false;
+  c.halfB = { current:null, queue:[] };
+  return true;
+}
+/* v15: 본선 배정에 쓸 유효 슬롯 — finalsFullCourt 면 ½ 반코트 본선 코트를 올코트(cid:a)로 바꿔 쓴다.
+   그 코트 B 자리에 아직 진행 중인 경기가 있으면 그 경기가 끝나는 순간까지 이 코트는 잠시 보류한다(날리지 않는다). */
+function courtAPFinalsSlots(d, plan){
   var avail = courtAPSlotMap(d);
-  var slots = (plan.finals || []).filter(function(k){ return !!avail[k]; });
+  var slots = [], convert = [];
+  var keys = Array.isArray(plan.finals) ? plan.finals : [];
+  keys.forEach(function(key){
+    var ps = String(key || '').split(':'); var cid = ps[0], lane = ps[1] === 'b' ? 'b' : 'a';
+    var c = d && d.courts && d.courts[cid]; if (!c) return;
+    if (plan.finalsFullCourt && c.split){
+      if (courtAPHalfBusy(d, cid)) return;
+      if (convert.indexOf(cid) < 0) convert.push(cid);
+      if (slots.indexOf(cid + ':a') < 0) slots.push(cid + ':a');
+      return;
+    }
+    var k = key;
+    if (lane === 'b' && !c.split) k = cid + ':a';
+    if (!avail[k]) return;
+    if (slots.indexOf(k) < 0) slots.push(k);
+  });
+  return { slots:slots, convert:convert };
+}
+function courtAPDistributeFinals(d, st, plan, counts, opts){
+  if (!plan.autoFinals) return;
+  opts = opts || {};
+  var ready = [];
+  courtAPReadyBracket(st).forEach(function(mid){ if (!courtAPWhereIn(d, st.id, mid)) ready.push(mid); });
+  if (!ready.length) return;
+  var slots = [];
+  if (opts.convert && plan.finalsFullCourt){
+    /* ⚡ 본선 자동 진입 — 이 순간 본선 코트로 쓰는 ½ 반코트 코트만 올코트로 전환한다(처음부터 올코트인 코트는 그대로) */
+    var use = courtAPFinalsSlots(d, plan);
+    use.convert.forEach(function(cid){
+      if (courtAPConvertFullCourt(d, cid)) counts.fullCourt = (counts.fullCourt || 0) + 1;
+    });
+    slots = use.slots;
+  } else {
+    var avail = courtAPSlotMap(d);
+    slots = (plan.finals || []).filter(function(k){ return !!avail[k]; });
+  }
   if (!slots.length) return;
-  courtAPReadyBracket(st).forEach(function(mid){
-    if (courtAPWhereIn(d, st.id, mid)) return;
+  ready.forEach(function(mid){
     var best = '', bestLoad = Infinity;
     slots.forEach(function(key){
       var part = courtAPPart(d, key); if (!part) return;
@@ -12490,6 +12578,29 @@ function courtAPDistributeFinals(d, st, plan, counts){
     courtAPPlace(part, st.id, mid);
     counts.finals = (counts.finals || 0) + 1;
   });
+}
+/* v15: 본선 코트로 쓰는 ½ 반코트 코트가 있어 그 B 자리가 비기를 기다리는 대회들 */
+function courtAPFinalsPending(){
+  var out = [];
+  try{
+    var ix = compsIndex(), d = courtsData();
+    (ix.order || []).forEach(function(o){
+      var raw = FBDATA[K.comp + o.id];
+      var p = (raw && raw.courtPlan && typeof raw.courtPlan === 'object') ? raw.courtPlan : null;
+      if (!p || !Array.isArray(p.finals) || !p.finals.length) return;
+      if (p.autoFinals === false) return;
+      if (p.finalsFullCourt === false) return;
+      for (var i = 0; i < p.finals.length; i++){
+        var cid = String(p.finals[i] || '').split(':')[0];
+        var c = d.courts && d.courts[cid];
+        if (c && c.split && !courtAPHalfBusy(d, cid)){ out.push(o.id); break; }
+      }
+    });
+  }catch(e){}
+  return out;
+}
+function courtAPFinalsRetryPending(){
+  courtAPFinalsPending().forEach(function(id){ try{ courtAutoPlanFinalsRun(id); }catch(e){} });
 }
 /* 본선 자동 진입: 경기 저장 직후 — 지금 바로 칠 수 있는 본선 경기 중 아직 어느 코트에도 없는 것을 본선 코트의 가장 한가한 자리에 넣는다 */
 function courtAutoPlanFinalsRun(compId){
@@ -12503,7 +12614,7 @@ function courtAutoPlanFinalsRun(compId){
     courtAPBusy = true;
     courtsMutate(function(d){
       var counts = { queued:0, finals:0 };
-      courtAPDistributeFinals(d, st, plan, counts);
+      courtAPDistributeFinals(d, st, plan, counts, { convert:true });
     }, function(){
       courtAPBusy = false;
       if (courtAPAga){ courtAPAga = false; var c2 = courtAPAgaComp; courtAPAgaComp = ''; courtAutoPlanFinalsRun(c2); }
@@ -12533,14 +12644,27 @@ function courtAPComps(){
   });
   return out;
 }
+function courtAPNormFinalsKeys(keys){
+  var d = courtsData();
+  var out = [];
+  (keys || []).forEach(function(k){
+    var ps = String(k || '').split(':'); var cid = ps[0], lane = ps[1] === 'b' ? 'b' : 'a';
+    var c = d && d.courts && d.courts[cid];
+    var kk = k;
+    if (lane === 'b' && c && !c.split) kk = cid + ':a';   /* ½ 반코트를 꺼 올코트가 된 코트 */
+    if (kk && out.indexOf(kk) < 0) out.push(kk);
+  });
+  return out;
+}
 function courtAPLoad(compId){
   var st = courtCompOf(compId); if (!st) return null;
   var raw = (st.courtPlan && typeof st.courtPlan === 'object') ? st.courtPlan : null;
   var plan = courtPlanOf(st);
   var groups = {};
   (st.groups || []).forEach(function(g){ if (plan.groups[g.key]) groups[g.key] = plan.groups[g.key].slice(); });
-  return { compId:compId, name:st.name || '대회', groups:groups, finals:plan.finals.slice(),
-    autoFinals:plan.autoFinals, autoExplicit:!!(raw && raw.autoFinals !== undefined && raw.autoFinals !== null) };
+  return { compId:compId, name:st.name || '대회', groups:groups, finals:courtAPNormFinalsKeys(plan.finals),
+    autoFinals:plan.autoFinals, autoExplicit:!!(raw && raw.autoFinals !== undefined && raw.autoFinals !== null),
+    finalsFullCourt:plan.finalsFullCourt };
 }
 function openCourtAutoPlan(){
   if (!canEdit()){ lockToast(); return; }
@@ -12586,6 +12710,11 @@ function courtAPToggleAuto(){
   courtAP.autoExplicit = true;
   courtAPRefresh();
 }
+function courtAPToggleFullCourt(){
+  if (!courtAP) return;
+  courtAP.finalsFullCourt = !courtAP.finalsFullCourt;
+  courtAPRefresh();
+}
 function courtAPBodyHtml(){
   if (!courtAP) return '<div class="ct-empty">대회를 찾을 수 없습니다</div>';
   var list = courtAPComps();
@@ -12619,6 +12748,9 @@ function courtAPBodyHtml(){
       var on = courtAP.finals.indexOf(s.key) >= 0;
       return '<button class="ap-chip' + (on ? ' on' : '') + '" data-act="ap-fslot" data-slot="' + esc(s.key) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(s.label) + '</button>';
     }).join('') + '</div></div>';
+  html += '<div class="ap-sec"><div class="ap-h"><span class="tt">본선 올코트 전환</span><span class="sub">예선 ½ 반코트 → 본선 올코트</span></div>' +
+    '<button class="ap-auto ap-fullcourt' + (courtAP.finalsFullCourt ? ' on' : '') + '" data-act="ap-fullcourt" aria-pressed="' + (courtAP.finalsFullCourt ? 'true' : 'false') + '"><i></i>본선 시작 시 본선 코트를 자동으로 올코트로 전환</button>' +
+    '<div class="bd-mnote" style="color:var(--ink3)">예선 때 ½ 반코트를 쓰던 본선 코트만 본선 배정 순간 올코트로 바뀌어요 · 올코트 코트는 그대로</div></div>';
   html += '<button class="ap-apply" data-act="ap-apply">⚡ 자동 배정 적용</button>';
   return html;
 }
@@ -12673,7 +12805,7 @@ function courtAPApply(){
   var st = courtCompOf(compId);
   if (!st){ toast('대회를 찾을 수 없습니다'); return; }
   var avail = courtAPSlotMap(courtsData());
-  var plan = { v:1, groups:{}, finals:[], autoFinals:!!courtAP.autoFinals, updatedAt:new Date().toISOString() };
+  var plan = { v:1, groups:{}, finals:[], autoFinals:!!courtAP.autoFinals, finalsFullCourt:!!courtAP.finalsFullCourt, updatedAt:new Date().toISOString() };
   (st.groups || []).forEach(function(g){
     var arr = (courtAP.groups[g.key] || []).filter(function(k){ return !!avail[k]; });
     if (arr.length) plan.groups[g.key] = arr.slice();
@@ -13946,6 +14078,45 @@ function boardNewPreset(name){
   return { id: boardPresetId(), name:String(name || '학교').slice(0, 24), cols:3, rows:2, at:Date.now(),
     cells:[ { t:'info' }, { t:'court', n:1, o:'v' }, { t:'court', n:2, o:'v' }, { t:'court', n:3, o:'v' }, { t:'court', n:4, o:'v' }, { t:'empty' } ] };
 }
+/* ---------- v15 원터치 템플릿 7종 ----------
+   · 칸을 일일이 누르지 않고 한 번에 채운다(모달 편집기 초안만 바꿈 — [저장]을 눌러야 Firebase에 기록)
+   · 적용 뒤에도 격자 크기(가로 1~5 × 세로 1~4 = 최대 20칸)와 칸 편집으로 자유롭게 고칠 수 있다 */
+var BD_TEMPLATES = [
+  { key:'2x1',  label:'2코트 (2×1)',  cols:2, rows:1, cells:[1, 2] },
+  { key:'3x1',  label:'3코트 (3×1)',  cols:3, rows:1, cells:[1, 2, 3] },
+  { key:'4x1',  label:'4코트 (4×1)',  cols:4, rows:1, cells:[1, 2, 3, 4] },
+  { key:'5x1',  label:'5코트 (5×1)',  cols:5, rows:1, cells:[1, 2, 3, 4, 5] },
+  { key:'5x32', label:'5코트 (3+2)',  cols:3, rows:2, cells:[1, 2, 3, 4, 5, 'info'] },
+  { key:'6x2',  label:'6코트 (3×2)',  cols:3, rows:2, cells:[1, 2, 3, 4, 5, 6] },
+  { key:'9x3',  label:'9코트 (3×3)',  cols:3, rows:3, cells:[1, 2, 3, 4, 5, 6, 7, 8, 9] }
+];
+function boardTemplateCells(t){
+  return (t.cells || []).map(function(c){ return (c === 'info') ? { t:'info' } : { t:'court', n:c, o:'v' }; });
+}
+function boardTemplateFind(key){
+  for (var i=0;i<BD_TEMPLATES.length;i++) if (BD_TEMPLATES[i].key === key) return BD_TEMPLATES[i];
+  return null;
+}
+function boardTemplateIsActive(ed, t){
+  if (!ed || ed.cols !== t.cols || ed.rows !== t.rows) return false;
+  if ((ed.cells || []).length !== t.cols * t.rows) return false;
+  var want = boardTemplateCells(t);
+  for (var i=0;i<want.length;i++){
+    var a = boardPresetNormCell(ed.cells[i]), b = want[i];
+    if (a.t !== b.t) return false;
+    if (a.t === 'court' && (a.n !== b.n || a.o !== b.o)) return false;
+  }
+  return true;
+}
+function boardApplyTemplate(key){
+  var ed = boardEditPreset; if (!ed || ed.id === BD_DEFAULT_VENUE) return;
+  var t = boardTemplateFind(key); if (!t) return;
+  ed.cols = t.cols; ed.rows = t.rows;
+  ed.cells = boardTemplateCells(t);
+  boardSelCell = -1;
+  boardBuildModalContent();
+  boardToast('🧩 ' + t.label + ' 템플릿 적용 · 칸을 손보고 저장을 누르세요');
+}
 function boardSetVenue(id){
   id = String(id || BD_DEFAULT_VENUE);
   if (id !== BD_DEFAULT_VENUE && !boardVenueFind(id)) id = BD_DEFAULT_VENUE;
@@ -14718,7 +14889,11 @@ function renderCourtBoard(){
     if (boardFlipV) order.reverse();
     var flat = [];
     order.forEach(function(rw){ rw.forEach(function(ix){ flat.push(ix); }); });
-    gridEl.className = 'bd-grid preset' + (boardFlipV ? ' flipv' : '') + (boardFlipH ? ' fliph' : '');
+    /* v15: 3줄 이상으로 꽉 채우는 격자(9코트 3×3 · 4줄 등)는 dense — 카드 하나의 높이(--bd-ch, 보드 높이 기준 cqh)에 맞춰 글자를 줄인다 */
+    var pDense = (pRows >= 3) ? ' dense' : '';
+    gridEl.className = 'bd-grid preset' + pDense + (boardFlipV ? ' flipv' : '') + (boardFlipH ? ' fliph' : '');
+    if (pDense) gridEl.style.setProperty('--bd-ch', (((88 - (pRows - 1) * 1.5) / pRows).toFixed(2)) + 'cqh');
+    else gridEl.style.removeProperty('--bd-ch');
     gridEl.style.gridTemplateColumns = 'repeat(' + pCols + ',minmax(0,1fr))';
     gridEl.style.gridTemplateRows = 'repeat(' + pRows + ',minmax(0,1fr))';
     gridEl.innerHTML = flat.map(function(ix){
@@ -14887,11 +15062,19 @@ function boardBuildModalContent(){
   var maxCourt = 5;
   idx.ids.forEach(function(id){ var n = courtNameNum(idx.d.courts[id] || {}); if (n < 100000 && n > maxCourt) maxCourt = n; });
   ed.cells.forEach(function(c){ if (c && c.t === 'court' && c.n > maxCourt) maxCourt = c.n; });
+  /* v15: 9코트(3×3) 등 6코트 이상을 쓰는 격자에서는 코트 번호 칩을 최소 9까지 연다 */
+  if (maxCourt >= 6 || cols * rowsN >= 7) maxCourt = Math.max(maxCourt, 9);
   var optNums = function(cur, max){
     var o = '';
     for (var i=1;i<=max;i++) o += '<option value="' + i + '"' + (i === cur ? ' selected' : '') + '>' + i + '</option>';
     return o;
   };
+  var tplBtns = BD_TEMPLATES.map(function(t){
+    var on = boardTemplateIsActive(ed, t);
+    return '<button type="button" class="bd-tplbtn' + (on ? ' on' : '') + '" data-bd="tpl" data-tpl="' + esc(t.key) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(t.label) + '</button>';
+  }).join('');
+  var tplSec = '<div class="bd-msec bd-tplsec"><div class="bd-mlbl">원터치 템플릿 <span>한 번에 채우고 아래에서 자유롭게 수정</span></div>' +
+    '<div class="bd-tplgrid">' + tplBtns + '</div></div>';
   var sizeSec = '<div class="bd-msec"><div class="bd-mlbl">격자 크기 <span>가로(열) × 세로(행)</span></div>' +
     '<div class="bd-vrow bd-sizerow">' +
       '<label for="bdColsSel">가로 <select id="bdColsSel" data-bd-cols="1">' + optNums(cols, BD_COLS_MAX) + '</select></label>' +
@@ -14934,7 +15117,7 @@ function boardBuildModalContent(){
   } else {
     pickHtml = '<div class="bd-msec"><div class="bd-mnote">칸을 누르면 빈 공간 · 사무실/안내 · 코트로 바꿀 수 있어요.</div></div>';
   }
-  m.innerHTML = head + venueSec + sizeSec + gridSec + pickHtml +
+  m.innerHTML = head + venueSec + tplSec + sizeSec + gridSec + pickHtml +
     '<div class="bd-mfoot">' +
       '<button type="button" class="bd-mbtn" data-bd="modal-close">닫기</button>' +
       '<button type="button" class="bd-mbtn pri" data-bd="preset-save">저장</button></div>';
@@ -15159,6 +15342,7 @@ function boardBind(){
     else if (act === 'cell-court') boardSetCellCourt(el.getAttribute('data-n'));
     else if (act === 'cell-orient') boardSetCellOrient(el.getAttribute('data-o'));
     else if (act === 'preset-save') boardPresetSave();
+    else if (act === 'tpl') boardApplyTemplate(el.getAttribute('data-tpl'));
     else if (act === 'sc-inc') boardScoreStep(el.getAttribute('data-team'), 1);
     else if (act === 'sc-dec') boardScoreStep(el.getAttribute('data-team'), -1);
     else if (act === 'sc-flip') boardScoreFlip();
