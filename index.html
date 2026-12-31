@@ -1708,16 +1708,8 @@ body.board-on #boardWrap{display:flex}
 .bd-mbtn{flex:1;height:46px;border-radius:12px;font-size:15.5px;font-weight:900;color:#cfe6e0;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.28)}
 .bd-mbtn.pri{background:#2ee6a6;border-color:#2ee6a6;color:#04211a}
 .bd-mbtn,.bd-segbtn,.bd-chip{display:inline-flex;align-items:center;justify-content:center;text-align:center}
-/* v19 — 👁 내 화면 A/B 반전 (전광판 모니터별 · localStorage 전용) */
-.bd-vfbtn{display:inline-flex;align-items:center;gap:10px;height:46px;padding:0 14px;border-radius:12px;font-size:clamp(14px,1.1vw,16px);font-weight:900;
-  color:#b8d3cc;background:rgba(255,255,255,.05);border:1px solid rgba(148,163,184,.24);cursor:pointer;white-space:nowrap}
-.bd-vfbtn .bd-vfsw{flex:none;width:38px;height:22px;border-radius:999px;background:rgba(148,163,184,.35);position:relative;transition:background .12s ease}
-.bd-vfbtn .bd-vfsw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#eef6f4;transition:left .12s ease}
-.bd-vfbtn.on{background:rgba(125,245,201,.16);border-color:#2ee6a6;color:#9dffdc}
-.bd-vfbtn.on .bd-vfsw{background:#2ee6a6}
-.bd-vfbtn.on .bd-vfsw::after{left:19px;background:#04211a}
-.bd-vfchips{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:8px}
-.bd-vfchips-l{flex:none;font-size:12.5px;font-weight:800;color:#7b9a93;margin-right:2px}
+/* v19·v20 — 👁 내 화면 A/B 반전 (전광판 모니터별 · localStorage 전용 · 코트별 개별 칩만) */
+.bd-vfchips{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 .bd-vfchip{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 12px;border-radius:10px;font-size:14px;font-weight:900;
   color:#b8d3cc;background:rgba(255,255,255,.05);border:1px solid rgba(148,163,184,.24);cursor:pointer}
 .bd-vfchip.on{background:rgba(125,245,201,.16);border-color:#2ee6a6;color:#9dffdc}
@@ -14100,10 +14092,9 @@ var BD_FLIP_OLD_KEY = 'techminton_league_board_flip';
 var BD_SOUND_KEY = 'techminton_league_board_sound';
 var BD_MODE_KEY = 'techminton_league_board_mode';
 var BD_SLOTS_KEY = 'techminton_league_board_slots';
-/* v19 — 👁 내 화면 A/B 반전 (전광판 모니터별 · localStorage 에만 저장 · Firebase 쓰기 0)
+/* v19·v20 — 👁 내 화면 A/B 반전 (전광판 모니터별 · localStorage 에만 저장 · Firebase 쓰기 0)
    effectiveFlip = Boolean(lv.flip) ^ Boolean(boardViewFlipFor(courtId))
-   · tm_board_viewflip_all = 1 이면 모든 코트 반전 · tm_board_viewflip_courts 의 코트별 비트는 그 코트만 기본과 반대로 */
-var BD_VIEWFLIP_KEY = 'tm_board_viewflip_all';
+   · v20: 전체 스위치 없음 — tm_board_viewflip_courts 의 코트별 비트만 본다 (그 코트만 반전) */
 var BD_VIEWFLIP_COURTS_KEY = 'tm_board_viewflip_courts';
 var BD_SLOT_DEFS = [
   { key:'big', num:5, label:'큰 자리', def:'5코트' },
@@ -14130,13 +14121,10 @@ function boardLsSet(k, v){ try{ if (v == null || v === '') localStorage.removeIt
 })();
 var boardFlipV = boardLsGet(BD_FLIP_V_KEY) === '1';
 var boardFlipH = boardLsGet(BD_FLIP_H_KEY) === '1';
-var boardViewFlipAll = boardLsGet(BD_VIEWFLIP_KEY) === '1';
 var boardViewFlipCourts = {};
 try{ var _bdvfc = JSON.parse(boardLsGet(BD_VIEWFLIP_COURTS_KEY) || '{}'); if (_bdvfc && typeof _bdvfc === 'object' && !Array.isArray(_bdvfc)) boardViewFlipCourts = _bdvfc; }catch(e){ boardViewFlipCourts = {}; }
 function boardViewFlipFor(cid){
-  var all = !!boardViewFlipAll;
-  var own = !!(cid && boardViewFlipCourts && boardViewFlipCourts[cid]);
-  return all !== own;   /* 전체 스위치 XOR 코트별 비트 */
+  return !!(cid && boardViewFlipCourts && boardViewFlipCourts[cid]);   /* v20 — 코트별 비트만 */
 }
 function boardEffectiveFlip(cid, lvFlip){ return Boolean(lvFlip) !== boardViewFlipFor(cid); }
 function boardSaveViewFlipCourts(){
@@ -14146,13 +14134,6 @@ function boardSaveViewFlipCourts(){
   boardViewFlipCourts = o;
   boardLsSet(BD_VIEWFLIP_COURTS_KEY, JSON.stringify(o));
 }
-function boardToggleViewFlipAll(){
-  boardViewFlipAll = !boardViewFlipAll;
-  boardLsSet(BD_VIEWFLIP_KEY, boardViewFlipAll ? '1' : '0');
-  try{ renderCourtBoard(); }catch(e){}
-  try{ boardBuildModalContent(); }catch(e){}
-  boardToast(boardViewFlipAll ? '👁 모든 코트 A/B 반전 ON · 이 모니터에서만' : '👁 모든 코트 A/B 반전 OFF · 이 모니터에서만');
-}
 function boardToggleViewFlipCourt(cid){
   if (!cid) return;
   if (boardViewFlipCourts[cid]) delete boardViewFlipCourts[cid]; else boardViewFlipCourts[cid] = 1;
@@ -14160,7 +14141,8 @@ function boardToggleViewFlipCourt(cid){
   try{ renderCourtBoard(); }catch(e){}
   try{ boardBuildModalContent(); }catch(e){}
   var d = courtsData(), c = d.courts && d.courts[cid];
-  boardToast('👁 ' + ((c && c.name) || '코트') + ' A/B 반전 ' + (boardViewFlipFor(cid) ? 'ON' : 'OFF') + ' · 이 모니터에서만');
+  var cn = (c && c.name) || '코트';
+  boardToast(cn + ' A/B 반전 ' + (boardViewFlipFor(cid) ? 'ON (이 모니터만)' : 'OFF'));
 }
 function boardViewFlipSection(){
   var idx = boardCourtIndex();
@@ -14172,9 +14154,7 @@ function boardViewFlipSection(){
   }).join('');
   return '<div class="bd-msec bd-vfsec">' +
     '<div class="bd-mlbl">👁 내 화면 A/B 반전 (전광판만) <span>이 모니터만 · 다른 기기·점수 그대로</span></div>' +
-    '<button type="button" class="bd-vfbtn' + (boardViewFlipAll ? ' on' : '') + '" id="bdViewFlipAllBtn" data-bd="vf-all" aria-pressed="' + (boardViewFlipAll ? 'true' : 'false') + '">' +
-      '<span class="bd-vfsw" aria-hidden="true"></span><span>👁 모든 코트 A/B 반전</span></button>' +
-    (chips ? '<div class="bd-vfchips" aria-label="코트별 A/B 반전"><span class="bd-vfchips-l">코트별</span>' + chips + '</div>' : '') +
+    (chips ? '<div class="bd-vfchips" aria-label="코트별 A/B 반전">' + chips + '</div>' : '') +
   '</div>';
 }
 var boardSound = boardLsGet(BD_SOUND_KEY) !== '0';
@@ -15609,7 +15589,6 @@ function boardBind(){
     else if (act === 'sc-flip') boardScoreFlip();
     else if (act === 'sc-finish') boardScoreFinish();
     else if (act === 'sc-close') boardScoreClose();
-    else if (act === 'vf-all') boardToggleViewFlipAll();
     else if (act === 'vf-court') boardToggleViewFlipCourt(el.getAttribute('data-court'));
   });
   wrap.addEventListener('change', function(ev){
