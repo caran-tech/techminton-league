@@ -1474,6 +1474,7 @@ body.board-on .top, body.board-on #tabbar, body.board-on #main, body.board-on #c
 body.board-on #courtWrap, body.board-on #fsbWrap, body.board-on #modal, body.board-on #netbar, body.board-on #saveerr,
 body.board-on #toast, body.board-on #loading{display:none !important}
 #boardWrap{position:fixed;inset:0;z-index:130;display:none;flex-direction:column;min-width:0;min-height:0;
+  container-type:size;
   background:#0f1318;color:#eef6f4;overflow:hidden;
   padding:calc(8px + env(safe-area-inset-top)) clamp(10px,.95vw,18px) calc(10px + env(safe-area-inset-bottom))}
 body.board-on #boardWrap{display:flex}
@@ -1712,6 +1713,82 @@ body.board-on #boardWrap{display:flex}
 .bd-smbtn.pri{flex:2 1 220px;background:#2ee6a6;border-color:#2ee6a6;color:#04211a}
 .bd-smbtn:disabled{opacity:.55}
 
+/* v12 — 모달 버튼 가운데 정렬 (전역 button{text-align:inherit} 로 −/+/✕/하단 버튼 글자가 왼쪽으로 쏠리던 것) */
+#bdScoreModal .bd-smx,#bdScoreModal .bd-step,#bdScoreModal .bd-smbtn{display:inline-flex;align-items:center;justify-content:center;text-align:center;padding:0;flex-shrink:0}
+#bdScoreModal .bd-smbtn{padding:0 12px}
+#bdScoreModal .bd-step{aspect-ratio:1}
+
+/* v12 — 좁은 4열 세로 화면(폰 세로 390·412px): 카드 헤더 2줄(코트명 위 / 배지 아래)로 배지 잘림 0 · 제목 균형 */
+@media (max-width:560px){
+  #boardWrap{padding-left:8px;padding-right:8px}
+  .bd-grid{gap:6px}
+  .ctb-card{padding-left:7px;padding-right:7px}
+  .ctb-card.vert .ctb-top{flex-direction:column;align-items:flex-start;gap:2px}
+  .ctb-pill{padding:1px 5px;font-size:9px;gap:3px;max-width:100%}
+  .ctb-card.next .ctb-pill{font-size:8.5px;padding:1px 4px}
+  .ctb-card .ctb-cname{font-size:15px;line-height:1.05}
+  .ctb-card.vert .ctb-cname{font-size:15px}
+  .ctb-nextbar{font-size:9px;padding:2px 4px;gap:3px}
+  .ctb-card.vert .ctb-nextbar{padding:2px 4px;gap:3px}
+  .ctb-nextnames.dim{display:none}
+  .ctb-qbadge,.ctb-nextmeta{display:none}
+  .ctb-comp{font-size:clamp(15px,4.2vw,20px);text-wrap:balance}
+  /* 좁은 세로 화면의 가로 코트(5코트): 점수·이름을 좌우 대신 위아래로 쌓아 이름이 잘리지 않게 */
+  #boardWrap .ctb-card.horiz{--ctb-score-fs:clamp(22px,7vw,44px)}
+  .ctb-card.horiz .ctb-hhalf{flex-direction:column;justify-content:center;align-items:center;gap:3px;padding-left:2px;padding-right:2px}
+  .ctb-card.horiz .ctb-hhalf .ctb-side{flex:none;font-size:14px;line-height:1.08;text-align:center}
+}
+
+/* v12 — 낮은 가로 화면(높이 ≤ 640px: 폰·소형 태블릿 가로 844×390·915×412·1024×480·1280×580)
+   #boardWrap 이 컨테이너(container-type:size)라 1cqh = 보드 높이의 1%.
+   min(기존 vw값, cqh값) 으로 높이가 낮을 때만 비례 축소 → 큰 TV·아이패드(높이 > 640)는 기존 값 그대로. */
+@media (max-height:640px){
+  #boardWrap{--ctb-score-fs:clamp(24px,min(5.2vw,9.2cqh),84px)}
+  @media (max-width:1180px){ #boardWrap{--ctb-score-fs:clamp(22px,min(5vw,9.2cqh),64px)} }
+  @media (max-width:980px){ #boardWrap{--ctb-score-fs:clamp(20px,min(4.4vw,9.2cqh),44px)} }
+  #boardWrap.gridmode{--ctb-score-fs:clamp(22px,min(4vw,6.6cqh),64px)}
+  @media (max-width:1180px){ #boardWrap.gridmode{--ctb-score-fs:clamp(20px,min(4.4vw,6.6cqh),54px)} }
+  @media (max-width:980px){ #boardWrap.gridmode{--ctb-score-fs:clamp(18px,min(4vw,6.6cqh),40px)} }
+
+  .bd-head{min-height:clamp(20px,min(2.4vw,6.2cqh),40px);gap:3px 6px}
+  .bd-brand{gap:5px}
+  .bd-mark{width:clamp(18px,min(2.05vw,6cqh),34px);height:clamp(18px,min(2.05vw,6cqh),34px);border-radius:clamp(5px,min(.6vw,1.8cqh),10px);font-size:clamp(11px,min(1.1vw,3.2cqh),18px)}
+  .bd-title{font-size:clamp(12px,min(1.3vw,3.7cqh),22px)}
+  .bd-hdcomp{font-size:clamp(11px,min(1.05vw,3.2cqh),19px)}
+  .bd-hdclock{font-size:clamp(16px,min(2.05vw,5.4cqh),36px)}
+  .bd-hdright{gap:clamp(3px,min(.45vw,1.1cqh),7px)}
+  .bd-pill{height:clamp(18px,min(2.1vw,5.5cqh),34px);padding:0 clamp(5px,min(.85vw,1.9cqh),13px);font-size:clamp(8.5px,min(.9vw,2.5cqh),14.5px)}
+  .bd-btn{height:clamp(19px,min(2.15vw,5.9cqh),34px);padding:0 clamp(5px,min(.8vw,1.9cqh),13px);font-size:clamp(8.5px,min(.9vw,2.5cqh),14px);gap:3px}
+
+  .bd-body{padding-top:clamp(3px,min(.55vw,1.2cqh),10px);gap:5px}
+  .bd-grid{gap:clamp(5px,min(.875vw,1.6cqh),14px)}
+
+  .ctb-card{padding:clamp(5px,min(.9vw,1.7cqh),15px) clamp(7px,min(1.15vw,2.4cqh),18px);border-radius:clamp(8px,min(.95vw,2.6cqh),16px)}
+  .ctb-cname,.ctb-card.vert .ctb-cname{font-size:clamp(11px,min(1.55vw,3.3cqh),25px)}
+  .ctb-pill{padding:clamp(1px,min(.25vw,.45cqh),4px) clamp(5px,min(.68vw,1.7cqh),11px);font-size:clamp(8.5px,min(.9vw,2.2cqh),14.5px);gap:3px}
+  .ctb-side{font-size:clamp(14px,min(3vw,5.4cqh),50px)}
+  .ctb-card.vert .ctb-side{font-size:clamp(13px,min(2.75vw,5.2cqh),46px)}
+  .ctb-score{padding:clamp(1px,min(.25vw,.5cqh),4px) clamp(6px,min(1vw,1.9cqh),18px) clamp(2px,min(.35vw,.7cqh),6px);border-radius:clamp(7px,min(1vw,2.2cqh),18px)}
+  .ctb-card.vert .ctb-score{padding:clamp(1px,min(.22vw,.45cqh),4px) clamp(5px,min(.9vw,1.7cqh),16px) clamp(2px,min(.32vw,.65cqh),6px)}
+  .ctb-vhalf{gap:clamp(2px,min(.45vw,.8cqh),8px);padding-left:clamp(4px,min(1vw,1.8cqh),16px);padding-right:clamp(4px,min(1vw,1.8cqh),16px)}
+  .ctb-vhalf.up{justify-content:flex-end;padding-top:clamp(14px,min(2.8vw,6.2cqh),52px);padding-bottom:clamp(2px,min(.6vw,1.1cqh),11px)}
+  .ctb-vhalf.dn{justify-content:flex-start;padding-top:clamp(2px,min(.6vw,1.1cqh),11px);padding-bottom:clamp(12px,min(3.7vw,7.6cqh),64px)}
+  .ctb-hhalf{gap:clamp(5px,min(1.05vw,1.8cqh),20px);padding-top:clamp(15px,min(3vw,6.2cqh),52px);padding-bottom:clamp(15px,min(3.6vw,6.8cqh),62px)}
+  .ctb-hhalf.a{padding-left:clamp(5px,min(1.2vw,1.6cqh),20px);padding-right:clamp(4px,min(1vw,1.4cqh),18px)}
+  .ctb-hhalf.b{padding-left:clamp(4px,min(1vw,1.4cqh),18px);padding-right:clamp(5px,min(1.2vw,1.6cqh),20px)}
+  .ctb-nextbar{gap:clamp(3px,min(.55vw,1.2cqh),9px);margin-top:clamp(2px,min(.55vw,1.2cqh),9px);padding:clamp(2px,min(.42vw,1cqh),7px) clamp(4px,min(.68vw,1.6cqh),11px);border-radius:clamp(5px,min(.6vw,1.6cqh),10px);font-size:clamp(8px,min(.9vw,2.4cqh),16.5px)}
+  .ctb-card.vert .ctb-nextbar{gap:clamp(2px,min(.45vw,1cqh),7px);padding:clamp(2px,min(.35vw,.9cqh),6px) clamp(3px,min(.55vw,1.4cqh),9px)}
+
+  .ctb-info{padding:clamp(6px,min(1.5vw,2.7cqh),24px) clamp(8px,min(1.85vw,3.5cqh),30px);gap:clamp(4px,min(1.5vw,2.4cqh),26px)}
+  .ctb-info-main{gap:clamp(2px,min(.55vw,1.2cqh),10px)}
+  .ctb-eyebrow{font-size:clamp(7.5px,min(.78vw,2cqh),12.5px);gap:4px}
+  .ctb-eyebrow i{width:5px;height:5px}
+  .ctb-comp{font-size:clamp(12px,min(2.2vw,4.3cqh),35px)}
+  .ctb-sub{font-size:clamp(8.5px,min(1.05vw,2.4cqh),17px)}
+  .ctb-legend{font-size:clamp(8px,min(.95vw,2.2cqh),15.5px);gap:clamp(4px,min(1.1vw,2.4cqh),18px)}
+  .ctb-clock{font-size:clamp(24px,min(6.6vw,10.2cqh),106px)}
+}
+
 /* HQ 코트 현황 헤더의 📺 전광판 링크 */
 .sh-head .bd-link{text-decoration:none;color:var(--court-ink);background:var(--court-soft);box-shadow:inset 0 0 0 1px var(--court);cursor:pointer}
 @media (max-width:420px){.sh-head .bd-link{padding:0 8px;font-size:12.5px}}
@@ -1758,6 +1835,35 @@ body.board-on #boardWrap{display:flex}
   .ctb-card.half .ctb-cname{font-size:11.5px}
   .ctb-card.half .ctb-side{font-size:clamp(12px,1.6vw,24px)}
   .ctb-card .ctb-side{font-size:clamp(14px,2.4vw,30px)}
+}
+/* v12 — 낮은 가로 화면(높이 ≤ 640px) ½ 반코트 보호: 위의 half·≤950 규칙이 뒤에 있어 더 높은 특이도로 덮는다 */
+@media (max-height:640px){
+  #boardWrap .ctb-card.half{--ctb-score-fs:clamp(20px,min(4.4vw,6.8cqh),54px)}
+  .ctb-card.half{padding:clamp(3px,min(.5vw,1.1cqh),9px) clamp(4px,min(.55vw,1.4cqh),10px)}
+  .ctb-card.half .ctb-cname{font-size:clamp(9px,min(1.1vw,2.5cqh),19px)}
+  .ctb-card.half .ctb-pill{font-size:clamp(7.5px,min(.7vw,1.7cqh),12px);padding:1px clamp(3px,min(.45vw,1cqh),8px);gap:2px}
+  .ctb-card.half .ctb-side{font-size:clamp(10px,min(1.9vw,4.2cqh),32px)}
+  .ctb-card.half .ctb-score{padding:clamp(1px,min(.15vw,.35cqh),3px) clamp(4px,min(.55vw,1.3cqh),11px) clamp(1px,min(.25vw,.45cqh),4px);border-radius:clamp(6px,min(.75vw,1.6cqh),14px)}
+  .ctb-card.half .ctb-vhalf{padding-left:clamp(2px,min(.4vw,.8cqh),8px);padding-right:clamp(2px,min(.4vw,.8cqh),8px);gap:clamp(1px,min(.25vw,.5cqh),4px)}
+  .ctb-card.half .ctb-vhalf.up{padding-top:clamp(12px,min(1.95vw,4.2cqh),34px);padding-bottom:clamp(1px,min(.3vw,.6cqh),5px)}
+  .ctb-card.half .ctb-vhalf.dn{padding-top:clamp(1px,min(.3vw,.6cqh),5px);padding-bottom:clamp(10px,min(2.45vw,5.4cqh),42px)}
+  .ctb-card.half .ctb-hhalf{gap:clamp(3px,min(.5vw,1.2cqh),9px);padding-top:clamp(9px,min(1.7vw,3.8cqh),30px);padding-bottom:clamp(9px,min(1.8vw,4cqh),32px)}
+  .ctb-card.half .ctb-hhalf.a{padding-left:clamp(3px,min(.55vw,1.2cqh),10px);padding-right:clamp(2px,min(.45vw,1cqh),8px)}
+  .ctb-card.half .ctb-hhalf.b{padding-left:clamp(2px,min(.45vw,1cqh),8px);padding-right:clamp(3px,min(.55vw,1.2cqh),10px)}
+  .ctb-card.half .ctb-vs{font-size:clamp(11px,min(1.8vw,3.6cqh),30px)}
+  .ctb-card.half .ctb-wait{font-size:clamp(10px,min(1.2vw,2.8cqh),20px)}
+  .ctb-card.half .ctb-wait-sub{font-size:clamp(8px,min(.75vw,1.8cqh),13px)}
+  .ctb-card.half .ctb-nextbar{font-size:clamp(7.5px,min(.72vw,1.7cqh),13.5px);padding:1px clamp(3px,min(.45vw,1cqh),7px);gap:clamp(2px,min(.3vw,.8cqh),6px);margin-top:clamp(1px,min(.3vw,.8cqh),6px);border-radius:clamp(4px,min(.45vw,1cqh),8px)}
+  /* 가로 반코트(5코트 위·아래 두 칸)는 한 칸 높이가 낮아 배지·다음 줄을 숨겨 점수 영역을 확보 */
+  .ctb-card.half.horiz .ctb-nextbar{display:none}
+  .ctb-card.half.horiz .ctb-pill{display:none}
+  /* ≤950 매체의 side 덮어쓰기 방지 */
+  .ctb-card .ctb-side{font-size:clamp(14px,min(3vw,5.4cqh),50px)}
+  .ctb-card.vert .ctb-side{font-size:clamp(13px,min(2.75vw,5.2cqh),46px)}
+  /* 2줄 격자 낮은 화면 보호 */
+  .bd-grid.grid8 .ctb-card .ctb-vhalf.up{padding-top:clamp(10px,min(2.2vw,4.6cqh),40px)}
+  .bd-grid.grid8 .ctb-card .ctb-vhalf.dn{padding-bottom:clamp(10px,min(2.6vw,5.2cqh),46px)}
+  .bd-grid.grid8 .ctb-card .ctb-side{font-size:clamp(12px,min(2.75vw,4.4cqh),46px)}
 }
 .ctb-xst.dim{flex:none;color:#6f8f89}
 
