@@ -1547,7 +1547,8 @@ body.board-on #toast, body.board-on #loading{display:none !important}
 #boardWrap{position:fixed;inset:0;z-index:130;display:none;flex-direction:column;min-width:0;min-height:0;
   container-type:size;
   background:#0f1318;color:#eef6f4;overflow:hidden;
-  padding:calc(10px + env(safe-area-inset-top)) clamp(10px,.95vw,18px) calc(10px + env(safe-area-inset-bottom))}
+  /* v33 — 가로 아이폰의 다이나믹 아일랜드(카메라 홀)·홈 인디케이터가 좌우 어느 쪽에 와도 가리지 않게 safe-area 를 좌우 패딩에 반영(아이패드·데스크톱은 env()=0 이라 기존 여백 그대로) */
+  padding:calc(10px + env(safe-area-inset-top)) max(clamp(10px,.95vw,18px), env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(clamp(10px,.95vw,18px), env(safe-area-inset-left))}
 body.board-on #boardWrap{display:flex}
 #boardWrap *{box-sizing:border-box}
 /* v23 — 더블터치 확대 방지
@@ -1730,11 +1731,12 @@ body.board-on #boardWrap{display:flex}
 .ctb-card.vert .ctb-nextbar{gap:clamp(3px,.45vw,7px);padding:clamp(3px,.35vw,6px) clamp(5px,.55vw,9px)}
 
 /* 사무실 / 정보 패널 — 코트가 아닌 슬레이트 판 (초록빛 없음) */
-.ctb-info{position:relative;display:flex;align-items:center;justify-content:space-between;gap:clamp(8px,1.5vw,26px);min-width:0;min-height:0;overflow:hidden;
+.ctb-info{position:relative;display:flex;align-items:center;justify-content:flex-end;gap:clamp(14px,2vw,30px);min-width:0;min-height:0;overflow:hidden;
   border-radius:clamp(10px,.95vw,16px);padding:clamp(12px,1.5vw,24px) clamp(14px,1.85vw,30px);
   background:linear-gradient(160deg,#1d2530 0%,#19202a 100%);border:1.5px solid #2e3745;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
-.ctb-info-main{min-width:0;display:flex;flex-direction:column;gap:clamp(3px,.55vw,10px)}
+/* v33 — 제목·범례를 시계 바로 왼쪽에 붙여 오른쪽으로 모은다(시계 왼쪽 빈 공간 제거 · 폰 가로·아이패드 공통) */
+.ctb-info-main{min-width:0;display:flex;flex-direction:column;align-items:flex-end;text-align:right;gap:clamp(3px,.55vw,10px)}
 .ctb-eyebrow{display:inline-flex;align-items:center;gap:7px;font-size:clamp(9px,.78vw,12.5px);font-weight:800;letter-spacing:.16em;color:#8ea0b4;white-space:nowrap}
 .ctb-eyebrow i{font-style:normal;width:7px;height:7px;border-radius:2px;background:#8ea0b4;display:inline-block;flex:none}
 .ctb-comp{font-size:clamp(17px,2.2vw,35px);font-weight:900;letter-spacing:-.03em;line-height:1.14;color:#f6fbfa;word-break:keep-all;overflow-wrap:anywhere}
@@ -1751,6 +1753,7 @@ body.board-on #boardWrap{display:flex}
   text-shadow:0 0 26px rgba(255,255,255,.06);white-space:nowrap}
 @media (max-width:900px){
   .ctb-info{flex-direction:column;align-items:flex-start;justify-content:center;gap:6px}
+  .ctb-info-main{align-items:flex-start;text-align:left}
   .ctb-clock{font-size:clamp(34px,7vw,64px)}
 }
 
@@ -1863,7 +1866,7 @@ body.board-on #boardWrap{display:flex}
 
 /* v12 — 좁은 4열 세로 화면(폰 세로 390·412px): 카드 헤더 2줄(코트명 위 / 배지 아래)로 배지 잘림 0 · 제목 균형 */
 @media (max-width:560px){
-  #boardWrap{padding-left:8px;padding-right:8px}
+  #boardWrap{padding-left:max(8px, env(safe-area-inset-left));padding-right:max(8px, env(safe-area-inset-right))}
   .bd-grid{gap:6px}
   .ctb-card{padding-left:7px;padding-right:7px}
   .ctb-card.vert .ctb-top{flex-direction:column;align-items:flex-start;gap:2px}
@@ -1931,7 +1934,7 @@ body.board-on #boardWrap{display:flex}
   .ctb-nextbar{gap:clamp(3px,min(.55vw,1.2cqh),9px);margin-top:clamp(2px,min(.55vw,1.2cqh),9px);padding:clamp(2px,min(.42vw,1cqh),7px) clamp(4px,min(.68vw,1.6cqh),11px);border-radius:clamp(5px,min(.6vw,1.6cqh),10px);font-size:clamp(8px,min(.9vw,2.4cqh),16.5px)}
   .ctb-card.vert .ctb-nextbar{gap:clamp(2px,min(.45vw,1cqh),7px);padding:clamp(2px,min(.35vw,.9cqh),6px) clamp(3px,min(.55vw,1.4cqh),9px)}
 
-  .ctb-info{padding:clamp(6px,min(1.5vw,2.7cqh),24px) clamp(8px,min(1.85vw,3.5cqh),30px);gap:clamp(4px,min(1.5vw,2.4cqh),26px)}
+  .ctb-info{padding:clamp(6px,min(1.5vw,2.7cqh),24px) clamp(8px,min(1.85vw,3.5cqh),30px);gap:clamp(16px,min(2vw,3.2cqh),30px)}
   .ctb-info-main{gap:clamp(2px,min(.55vw,1.2cqh),10px)}
   .ctb-eyebrow{font-size:clamp(7.5px,min(.78vw,2cqh),12.5px);gap:4px}
   .ctb-eyebrow i{width:5px;height:5px}
@@ -2086,7 +2089,7 @@ body.board-on #boardWrap{display:flex}
 
 /* v13 — 학교별 배치 프리셋 격자 · ⚙️ 배치 프리셋 편집기 */
 .bd-grid.preset{grid-auto-flow:row}
-#boardWrap.presetmode .ctb-info{padding:clamp(10px,1.2vw,20px) clamp(12px,1.5vw,26px);gap:clamp(8px,1.2vw,20px)}
+#boardWrap.presetmode .ctb-info{padding:clamp(10px,1.2vw,20px) clamp(12px,1.5vw,26px);gap:clamp(16px,1.6vw,30px)}
 #boardWrap.presetmode .ctb-comp{font-size:clamp(16px,1.55vw,26px)}
 #boardWrap.presetmode .ctb-clock{font-size:clamp(30px,4.2vw,72px)}
 #boardWrap.presetmode .ctb-sub{font-size:clamp(10px,.9vw,15px)}
@@ -2188,10 +2191,11 @@ body.board-on #boardWrap{display:flex}
 .ap-rr.custom .ap-rn{color:var(--court-ink)}
 .ap-rn{flex:0 0 74px;font-size:14.5px;font-weight:900;white-space:nowrap}
 .ap-rr .ap-chips{flex:1;min-width:0;gap:5px}
+/* v33 — 코트가 5개 이하이면 라운드마다 한 줄에 꽉 차게 나눠 갖는다 (390px 폰폭에서도 5코트까지 한 줄) */
+.ap-rr .ap-chips.fit{flex-wrap:nowrap;gap:4px}
+.ap-rr .ap-chips.fit .ap-chip.sm{flex:1 1 0;min-width:0;padding:0 3px}
 .ap-chip.sm{height:34px;padding:0 10px;font-size:13.5px;border-radius:9px}
 .ap-chip[disabled]{opacity:.32}
-.ap-rset{flex:none;font-size:11px;font-weight:900;color:var(--court-ink);background:var(--court-soft);border-radius:999px;padding:3px 7px;line-height:1.1}
-.ap-rset[hidden]{display:none}
 .ap-rnote{font-size:12.5px;font-weight:700;color:var(--ink3);margin:5px 0 0;line-height:1.35}
 
 /* v15 — 학교 프리셋 원터치 템플릿 7종 · 6코트 이상 밀집 격자(3×3 등) · 본선 시작 시 자동 올코트 토글 */
@@ -13427,12 +13431,11 @@ function courtAPBodyHtml(){
         var custom = !!(courtAP.rounds && courtAP.rounds[rd]);
         return '<div class="ap-rr' + (custom ? ' custom' : '') + '" data-rd="' + esc(rd) + '">' +
           '<span class="ap-rn">' + esc(courtAPRoundLabel(rd)) + '</span>' +
-          '<div class="ap-chips">' + slots.map(function(s){
+          '<div class="ap-chips' + (slots.length <= 5 ? ' fit' : '') + '">' + slots.map(function(s){
             var base = courtAP.finals.indexOf(s.key) >= 0;
             var on = base && rl.indexOf(s.key) >= 0;
             return '<button class="ap-chip sm' + (on ? ' on' : '') + '" data-act="ap-rslot" data-rd="' + esc(rd) + '" data-slot="' + esc(s.key) + '" aria-pressed="' + (on ? 'true' : 'false') + '"' + (base ? '' : ' disabled') + '>' + esc(s.label) + '</button>';
-          }).join('') + '</div>' +
-          '<span class="ap-rset"' + (custom ? '' : ' hidden') + '>지정</span></div>';
+          }).join('') + '</div></div>';
       }).join('') + '</div>';
       html += '<div class="ap-rnote">따로 정하지 않은 라운드는 본선 사용 코트 전체에서 배정돼요</div>';
     }
