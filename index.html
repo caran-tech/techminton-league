@@ -11772,7 +11772,7 @@ function courtReconcileDone(cid, compId, matchId, lane){
     var part = courtLanePart(c, ln); if (!part) return;
     if (!part.current || part.current.compId !== compId || part.current.matchId !== matchId) return;
     part.current = courtTakeNextFromQueue(part);
-  }, function(){ delete _courtReconciling[k]; });
+  }, function(ok){ delete _courtReconciling[k]; if (ok && compId){ try{ courtAutoPlanFinalsRun(compId); }catch(e){} } });   /* v35 — 끝난 경기가 코트에서 비워진 뒤 빈 코트로 대기 경기 점프 */
 }
 function courtsReconcile(){
   if (!canScore() || courtViewOnlyActive()) return;
@@ -13081,6 +13081,50 @@ function courtAPReadyBracket(st){
   if (br.third && !br.third.done && br.third.a && br.third.b) out.push({ id:br.third.id, rd:'3·4위전' });
   return out;
 }
+/* v35 — 본선 라운드 정보: 대진 경기 id → { rd:라운드명, rank:라운드 순서(16강 0 → … → 결승) } */
+function courtAPBracketRoundMap(st){
+  var map = {};
+  var br = st && st.bracket; if (!br) return map;
+  var rds = br.rounds || [];
+  for (var r = 0; r < rds.length; r++){
+    var ms = rds[r].matches || [];
+    for (var i = 0; i < ms.length; i++){ if (ms[i] && ms[i].id) map[ms[i].id] = { rd: rds[r].name || '', rank: r }; }
+  }
+  if (br.third && br.third.id) map[br.third.id] = { rd:'3·4위전', rank: rds.length };
+  return map;
+}
+/* v35 — 비교 배열(작을수록 우선) */
+function courtAPCmpLess(a, b){
+  for (var i = 0; i < a.length; i++){ if (a[i] !== b[i]) return a[i] < b[i]; }
+  return false;
+}
+/* v35 — 규칙 ①: 본선 경기를 처음 배정할 자리 고르기
+   · 완전히 빈 자리(깊이 0)가 있으면 가장 앞 번호 빈 코트 우선
+   · 빈 자리가 없으면 가장 한가한(깊이 낮은) 자리 — 같은 깊이면
+     '같은 라운드(예: 8강)'가 이미 잡혀 있는 코트보다 '이전 라운드(예: 16강)'가 진행 중인 코트를 먼저 고른다
+   · 그래도 같으면 코트 번호 순(목록 순서) */
+function courtAPPickFinalSlot(d, st, slots, it, rmap){
+  var my = (rmap && it && rmap[it.id]) || { rd:(it && it.rd) || '', rank:999 };
+  var best = '', bestK = null;
+  slots.forEach(function(key, si){
+    var part = courtAPPart(d, key); if (!part) return;
+    var depth = courtAPDepth(part);
+    var same = 0, earlier = 0;
+    var refs = [];
+    if (part.current) refs.push(part.current);
+    (part.queue || []).forEach(function(q){ if (q) refs.push(q); });
+    refs.forEach(function(ref){
+      if (!ref || ref.compId !== st.id) return;
+      var mi = rmap ? rmap[ref.matchId] : null;
+      if (!mi) return;
+      if (mi.rd === my.rd) same = 1;
+      else if (mi.rank < my.rank) earlier = 1;
+    });
+    var k = [depth, same, earlier ? 0 : 1, si];
+    if (!bestK || courtAPCmpLess(k, bestK)){ bestK = k; best = key; }
+  });
+  return best;
+}
 /* v15: ½ 반코트 코트의 B 자리에 아직 진행 중인 경기가 있는지 — 있으면 그 경기가 끝난 뒤에만 올코트로 바꾼다 */
 function courtAPHalfBusy(d, cid){
   var c = d && d.courts && d.courts[cid]; if (!c || !c.split) return false;
@@ -13133,7 +13177,9 @@ function courtAPDistributeFinals(d, st, plan, counts, opts){
   courtAPReadyBracket(st).forEach(function(it){ if (!courtAPWhereIn(d, st.id, it.id)) ready.push(it); });
   if (!ready.length) return;
   /* v32 — 라운드별 사용 코트: 대진의 라운드 이름(16강·8강·4강·결승·3·4위전)마다
-     그 라운드에 켜 둔 코트 안에서만 가장 한가한 자리를 고른다. 따로 정하지 않은 라운드는 본선 사용 코트 전체. */
+     그 라운드에 켜 둔 코트 안에서만 자리를 고른다. 따로 정하지 않은 라운드는 본선 사용 코트 전체.
+     v35 — 자리 고르기는 courtAPPickFinalSlot(① 빈 코트 우선 · 같은 깊이면 이전 라운드 코트 우선) */
+  var rmap = courtAPBracketRoundMap(st);
   ready.forEach(function(it){
     var slots = [];
     if (opts.convert && plan.finalsFullCourt){
@@ -13148,17 +13194,87 @@ function courtAPDistributeFinals(d, st, plan, counts, opts){
       slots = courtAPRoundKeys(plan, it.rd).filter(function(k){ return !!avail[k]; });
     }
     if (!slots.length) return;
-    var best = '', bestLoad = Infinity;
-    slots.forEach(function(key){
-      var part = courtAPPart(d, key); if (!part) return;
-      var load = courtAPDepth(part);
-      if (load < bestLoad){ bestLoad = load; best = key; }
-    });
+    var best = courtAPPickFinalSlot(d, st, slots, it, rmap);
     if (!best) return;
     var part = courtAPPart(d, best); if (!part) return;
     courtAPPlace(part, st.id, it.id);
     counts.finals = (counts.finals || 0) + 1;
   });
+}
+/* v35 — 규칙 ②: 빈 코트가 생기면 다른 코트의 대기열(표시 2번 이후 — 아직 ★ 다음 입장! 호출 전)에 있는
+   본선 경기를 그 빈 코트로 자동 점프시켜 코트를 놀리지 않는다.
+   · 절대 옮기지 않는 것: 경기 중(current.started) · 이미 1번(★ 다음 입장!)으로 호출된 current · 끝난 경기
+   · 옮길 곳은 그 경기 라운드에 켜 둔 코트(finalRounds) 안 — 8강 5코트 OFF 면 8강은 5코트로 절대 점프하지 않는다
+   · 후보 순서: 가장 이른 라운드 → 먼저 잡힌(addedAt) 순 → 앞 번호 코트 순 */
+function courtAPFinalsJumpCandidates(d, st, rmap){
+  var out = [], ids = courtSortedIds(d);
+  ids.forEach(function(cid, ci){
+    var c = d.courts && d.courts[cid]; if (!c) return;
+    courtLaneList(c).forEach(function(L){
+      var part = L.part; if (!part) return;
+      var q = Array.isArray(part.queue) ? part.queue : [];
+      q.forEach(function(it, qi){
+        if (!it || it.compId !== st.id || !it.matchId) return;
+        var mi = rmap ? rmap[it.matchId] : null; if (!mi) return;
+        var m = courtAPFindMatchIn(st, it.matchId);
+        if (!m || m.done || !m.a || !m.b) return;
+        var at = (typeof it.addedAt === 'number') ? it.addedAt : ((typeof it.assignedAt === 'number') ? it.assignedAt : 0);
+        out.push({ cid:cid, ci:ci, lane:L.lane, qi:qi, matchId:it.matchId, rd:mi.rd, rank:mi.rank, at:at });
+      });
+    });
+  });
+  out.sort(function(a, b){ return (a.rank - b.rank) || (a.at - b.at) || (a.ci - b.ci) || (a.qi - b.qi); });
+  return out;
+}
+/* 그 자리가 '완전히 빈' 사용 가능 자리인지 — current·queue 모두 없음
+   (½ 반코트를 본선 올코트로 쓰는 자리면 B 자리도 비어 있어야 한다) */
+function courtAPSlotCompletelyEmpty(d, key, plan){
+  var ps = String(key || '').split(':'); var cid = ps[0], lane = ps[1] === 'b' ? 'b' : 'a';
+  var c = d && d.courts && d.courts[cid]; if (!c) return false;
+  var part = courtAPPart(d, key); if (!part || courtAPDepth(part) !== 0) return false;
+  if (lane === 'a' && c.split && plan && plan.finalsFullCourt){
+    var hb = (c.halfB && typeof c.halfB === 'object') ? c.halfB : null;
+    if (hb && courtAPDepth(hb) !== 0) return false;
+  }
+  return true;
+}
+function courtAPJumpFinals(d, st, plan, counts, opts){
+  opts = opts || {};
+  if (!plan || !plan.autoFinals || !(plan.finals || []).length) return;
+  var rmap = courtAPBracketRoundMap(st);
+  var cands = courtAPFinalsJumpCandidates(d, st, rmap);
+  if (!cands.length) return;
+  for (var i = 0; i < cands.length; i++){
+    var cd = cands[i];
+    var c = d.courts && d.courts[cd.cid]; if (!c) continue;
+    var part = courtLanePart(c, cd.lane); if (!part) continue;
+    var q = Array.isArray(part.queue) ? part.queue : [];
+    var idx = -1;
+    for (var j = 0; j < q.length; j++){ if (q[j] && q[j].compId === st.id && q[j].matchId === cd.matchId){ idx = j; break; } }
+    if (idx < 0) continue;
+    var slots = [], convert = [];
+    if (opts.convert && plan.finalsFullCourt){
+      var use = courtAPFinalsSlots(d, plan, cd.rd);
+      slots = use.slots || []; convert = use.convert || [];
+    } else {
+      var avail = courtAPSlotMap(d);
+      slots = courtAPRoundKeys(plan, cd.rd).filter(function(k){ return !!avail[k]; });
+    }
+    var target = '';
+    for (var s = 0; s < slots.length; s++){
+      if (courtAPSlotCompletelyEmpty(d, slots[s], (opts.convert && plan.finalsFullCourt) ? plan : null)){ target = slots[s]; break; }
+    }
+    if (!target) continue;
+    var tcid = String(target).split(':')[0];
+    if (opts.convert && plan.finalsFullCourt && convert.indexOf(tcid) >= 0){
+      if (!courtAPConvertFullCourt(d, tcid)) continue;   /* B 자리 경기 중이면 이번엔 보류 */
+      target = tcid + ':a';
+    }
+    var tpart = courtAPPart(d, target); if (!tpart || courtAPDepth(tpart) !== 0) continue;
+    q.splice(idx, 1);
+    courtAPPlace(tpart, st.id, cd.matchId);
+    counts.jumped = (counts.jumped || 0) + 1;
+  }
 }
 /* v15: 본선 코트로 쓰는 ½ 반코트 코트가 있어 그 B 자리가 비기를 기다리는 대회들 */
 function courtAPFinalsPending(){
@@ -13200,7 +13316,9 @@ function courtAutoPlanFinalsRun(compId){
     if (courtAPBusy){ courtAPAga = true; courtAPAgaComp = compId; return; }
     courtAPBusy = true;
     courtsMutate(function(d){
-      var counts = { queued:0, finals:0 };
+      var counts = { queued:0, finals:0, jumped:0 };
+      /* v35 — ② 빈 코트로 대기 경기 점프(먼저 기다린 경기가 빈 코트에 먼저) → ① 새 본선 경기 배정(이전 라운드 코트 우선) */
+      courtAPJumpFinals(d, st, plan, counts, { convert:true });
       courtAPDistributeFinals(d, st, plan, counts, { convert:true });
     }, function(){
       courtAPBusy = false;
@@ -13514,8 +13632,9 @@ function courtAPApply(){
   if (!Object.keys(plan.finalRounds).length) delete plan.finalRounds;
   courtAPSavePlan(compId, plan, function(ok){
     if (!ok) return;
-    var counts = { queued:0, finals:0 };
+    var counts = { queued:0, finals:0, jumped:0 };
     courtsMutate(function(d){
+      courtAPJumpFinals(d, st, plan, counts);   /* v35 ② 빈 코트로 대기 본선 경기 점프 */
       courtAPDistributeGroups(d, st, plan, counts);
       courtAPDistributeFinals(d, st, plan, counts);
     }, function(ok2){
