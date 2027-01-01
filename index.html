@@ -2119,6 +2119,11 @@ body.board-on #boardWrap{display:flex}
 .bd-chips{display:flex;flex-wrap:wrap;gap:6px}
 .bd-chip{height:40px;padding:0 12px;border-radius:10px;font-size:14px;font-weight:900;color:#b8d3cc;background:rgba(255,255,255,.05);border:1px solid rgba(148,163,184,.24);cursor:pointer}
 .bd-chip.on{background:rgba(125,245,201,.16);border-color:#2ee6a6;color:#9dffdc}
+/* v27 — 칸에 배치할 코트 칩: 아직 안 만든 번호는 점선 · [+ 코트 추가]는 민트 점선 */
+.bd-chip.unreg{border-style:dashed;border-color:rgba(148,163,184,.4);color:#8fb1a9}
+.bd-chip.unreg.on{border-color:#2ee6a6;color:#9dffdc}
+.bd-chip.add{border-style:dashed;border-color:rgba(46,230,166,.65);color:#9dffdc;background:rgba(46,230,166,.08)}
+.bd-gridcell.unreg{border-style:dashed;border-color:rgba(148,163,184,.42);background:rgba(255,255,255,.04);color:#9fb9b2}
 .bd-orient{display:flex;align-items:center;gap:6px;margin-top:8px}
 .bd-orlbl{font-size:12.5px;font-weight:800;color:#7b9a93;margin-right:2px}
 @media (max-width:420px){.bd-vrow{flex-wrap:wrap}.bd-vrow .bd-vbtn{flex:1 1 auto}}
@@ -11483,8 +11488,9 @@ function courtStatusText(c, lane){
 }
 
 /* ---------- 저장(트랜잭션) ---------- */
-function courtsMutate(mutator, done){
-  if (!canScore() && !boardInputWrites()){ if (done) done(false); return; }
+function courtsMutate(mutator, done, opts){
+  var force = !!(opts && opts.force);   /* v27 — 전광판 배치의 [+ 코트 추가]처럼 사용자가 직접 누른 코트 생성만 허용 */
+  if (!force && !canScore() && !boardInputWrites()){ if (done) done(false); return; }
   if (!fbDb || typeof fbDb.child !== 'function'){ if (done) done(false); return; }
   var ref = fbDb.child(K.courts);
   if (!ref || typeof ref.transaction !== 'function'){
@@ -14745,7 +14751,20 @@ var boardFlipH = boardLsGet(BD_FLIP_H_KEY) === '1';
 var boardViewFlipCourts = {};
 try{ var _bdvfc = JSON.parse(boardLsGet(BD_VIEWFLIP_COURTS_KEY) || '{}'); if (_bdvfc && typeof _bdvfc === 'object' && !Array.isArray(_bdvfc)) boardViewFlipCourts = _bdvfc; }catch(e){ boardViewFlipCourts = {}; }
 function boardViewFlipFor(cid){
-  return !!(cid && boardViewFlipCourts && boardViewFlipCourts[cid]);   /* v20 — 코트별 비트만 */
+  if (!cid) return false;
+  if (boardViewFlipCourts && boardViewFlipCourts[cid]) return true;   /* v20 — 코트별 비트만 */
+  /* v27 — 격자에만 있고 아직 실제 코트가 아닌 번호는 'num:N' 키로 저장한다. 실제 코트 id 로 물어도 같은 번호 비트를 따라간다 */
+  if (String(cid).indexOf('num:') === 0) return false;
+  var n = boardCourtNumOfId(cid);
+  return (n >= 1 && n < 100000) ? !!boardViewFlipCourts['num:' + n] : false;
+}
+function boardCourtNumOfId(cid){
+  try{
+    var raw = hasOwn(FBDATA, K.courts) ? FBDATA[K.courts] : null;
+    var cc = (raw && raw.courts) ? raw.courts[cid] : null;
+    if (cc) return courtNameNum(cc);
+  }catch(e){}
+  return 0;
 }
 function boardEffectiveFlip(cid, lvFlip){ return Boolean(lvFlip) !== boardViewFlipFor(cid); }
 function boardSaveViewFlipCourts(){
@@ -14757,21 +14776,52 @@ function boardSaveViewFlipCourts(){
 }
 function boardToggleViewFlipCourt(cid){
   if (!cid) return;
-  if (boardViewFlipCourts[cid]) delete boardViewFlipCourts[cid]; else boardViewFlipCourts[cid] = 1;
+  var numKey = /^num:\d+$/.test(String(cid));
+  if (boardViewFlipFor(cid)){
+    delete boardViewFlipCourts[cid];
+    if (!numKey){
+      var nn = boardCourtNumOfId(cid);
+      if (nn >= 1 && nn < 100000) delete boardViewFlipCourts['num:' + nn];
+    }
+  } else {
+    boardViewFlipCourts[cid] = 1;
+  }
   boardSaveViewFlipCourts();
   try{ renderCourtBoard(); }catch(e){}
   try{ boardBuildModalContent(); }catch(e){}
   var d = courtsData(), c = d.courts && d.courts[cid];
-  var cn = (c && c.name) || '코트';
+  var cn = numKey ? (parseInt(String(cid).slice(4), 10) + '코트') : ((c && c.name) || '코트');
   boardToast(cn + ' A/B 반전 ' + (boardViewFlipFor(cid) ? 'ON (이 모니터만)' : 'OFF'));
 }
 function boardViewFlipSection(){
   var idx = boardCourtIndex();
   var ids = (idx && idx.ids ? idx.ids : []).slice();
-  var chips = ids.map(function(cid){
+  var items = [], seenNum = {};
+  ids.forEach(function(cid){
     var c = (idx.d && idx.d.courts && idx.d.courts[cid]) || {};
-    var on = boardViewFlipFor(cid);
-    return '<button type="button" class="bd-vfchip' + (on ? ' on' : '') + '" data-bd="vf-court" data-court="' + esc(cid) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(c.name || '코트') + '</button>';
+    var n = courtNameNum(c);
+    if (!(n >= 1 && n < 100000)) n = 0;
+    items.push({ key: cid, num: n, name: c.name || '코트' });
+    if (n) seenNum[n] = 1;
+  });
+  /* v27 — 편집 중인 격자(프리셋)에 들어 있는 코트 번호도 모두 칩으로 보여 준다(아직 실제 코트로 만들지 않은 6~9코트 포함) */
+  var edNow = (typeof boardModalVenue !== 'undefined' && boardModalVenue && boardModalVenue !== BD_DEFAULT_VENUE) ? boardEditPreset : null;
+  if (edNow && edNow.cells){
+    edNow.cells.forEach(function(c){
+      if (!c || c.t !== 'court' || !(c.n >= 1) || seenNum[c.n]) return;
+      seenNum[c.n] = 1;
+      items.push({ key: 'num:' + c.n, num: c.n, name: c.n + '코트' });
+    });
+  }
+  items.sort(function(a, b){
+    if (a.num && b.num) return a.num - b.num;
+    if (a.num) return -1;
+    if (b.num) return 1;
+    return 0;
+  });
+  var chips = items.map(function(it){
+    var on = boardViewFlipFor(it.key);
+    return '<button type="button" class="bd-vfchip' + (on ? ' on' : '') + '" data-bd="vf-court" data-court="' + esc(it.key) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(it.name) + '</button>';
   }).join('');
   return '<div class="bd-msec bd-vfsec">' +
     '<div class="bd-mlbl">👁 내 화면 A/B 반전 (전광판만) <span>이 모니터만 · 다른 기기·점수 그대로</span></div>' +
@@ -14796,6 +14846,7 @@ var BD_VENUE_KEY = 'techminton_league_board_venue';
 var BD_DEFAULT_VENUE = 'gym';
 var BD_DEFAULT_VENUE_NAME = '태전테크민턴 (기본 5코트)';
 var BD_COLS_MAX = 5, BD_ROWS_MAX = 4;
+var BD_COURT_MAX = 12;   /* v27 — 배치 설정에서 직접 만들 수 있는 코트 최대 개수(6 → 7 → 8 → 9 → … → 12) */
 var boardUrlVenue = '';
 try{
   var _bvm = /(?:^|[?&])venue=([^&#]*)/.exec(String(location.search || ''));
@@ -16051,11 +16102,19 @@ function boardBuildModalContent(){
   var ed = boardEditPreset;
   if (!ed){ boardModalVenue = BD_DEFAULT_VENUE; boardEditPreset = null; boardBuildModalContent(); return; }
   var cols = ed.cols, rowsN = ed.rows;
-  var maxCourt = 5;
+  /* v27 — 코트 번호 칩은 최소 1~9코트를 항상 보여 주고, 격자 칸 수·실제 코트 수가 더 많으면 그만큼 늘린다(최대 12코트) */
+  var maxCourt = Math.max(9, Math.min(BD_COURT_MAX, cols * rowsN));
   idx.ids.forEach(function(id){ var n = courtNameNum(idx.d.courts[id] || {}); if (n < 100000 && n > maxCourt) maxCourt = n; });
   ed.cells.forEach(function(c){ if (c && c.t === 'court' && c.n > maxCourt) maxCourt = c.n; });
-  /* v15: 9코트(3×3) 등 6코트 이상을 쓰는 격자에서는 코트 번호 칩을 최소 9까지 연다 */
-  if (maxCourt >= 6 || cols * rowsN >= 7) maxCourt = Math.max(maxCourt, 9);
+  var nextNm = courtNextDefaultName(idx.d);
+  var nextNum = parseInt(nextNm, 10) || 1;
+  var canAddMore = nextNum <= BD_COURT_MAX && idx.ids.length < BD_COURT_MAX;
+  var courtSec = '<div class="bd-msec bd-addsec"><div class="bd-mlbl">🏟️ 코트 추가 <span>지금 ' + idx.ids.length + '개 · 새 코트를 만들어 칸에 바로 배치</span></div>' +
+    '<div class="bd-vrow">' +
+      '<button type="button" class="bd-vbtn pri" data-bd="court-add"' + (canAddMore ? '' : ' disabled') + '>' + (canAddMore ? ('+ ' + esc(nextNm) + ' 추가') : ('최대 ' + BD_COURT_MAX + '코트')) + '</button>' +
+    '</div>' +
+    (canAddMore ? '' : '<div class="bd-mnote">코트는 최대 ' + BD_COURT_MAX + '개까지 만들 수 있어요</div>') +
+  '</div>';
   var optNums = function(cur, max){
     var o = '';
     for (var i=1;i<=max;i++) o += '<option value="' + i + '"' + (i === cur ? ' selected' : '') + '>' + i + '</option>';
@@ -16079,7 +16138,11 @@ function boardBuildModalContent(){
       var ix = r*cols + c, cell = ed.cells[ix] || { t:'empty' };
       var lab = '빈 공간', sub = '', cls2 = ' empty';
       if (cell.t === 'info'){ lab = '사무실'; sub = '안내'; cls2 = ' info'; }
-      else if (cell.t === 'court'){ lab = cell.n + '코트'; sub = (cell.o === 'h' ? '가로형' : '세로형'); cls2 = ' court'; }
+      else if (cell.t === 'court'){
+        var regCell = !!idx.byNum[cell.n];
+        lab = cell.n + '코트'; sub = (cell.o === 'h' ? '가로형' : '세로형') + (regCell ? '' : ' · 미등록');
+        cls2 = ' court' + (regCell ? '' : ' unreg');
+      }
       cellsHtml += '<button type="button" class="bd-gridcell' + cls2 + (ix === boardSelCell ? ' on' : '') + '" data-bd="cell-pick" data-cell="' + ix + '" aria-pressed="' + (ix === boardSelCell ? 'true' : 'false') + '">' +
         '<span class="gc-main">' + esc(lab) + '</span>' + (sub ? '<span class="gc-sub">' + esc(sub) + '</span>' : '') + '</button>';
     }
@@ -16092,8 +16155,10 @@ function boardBuildModalContent(){
     var r0 = Math.floor(boardSelCell / cols), c0 = boardSelCell % cols;
     var courtChips = '';
     for (var n=1; n<=maxCourt; n++){
-      courtChips += '<button type="button" class="bd-chip' + ((selCell.t === 'court' && selCell.n === n) ? ' on' : '') + '" data-bd="cell-court" data-n="' + n + '">' + n + '코트</button>';
+      var regChip = !!idx.byNum[n];
+      courtChips += '<button type="button" class="bd-chip' + ((selCell.t === 'court' && selCell.n === n) ? ' on' : '') + (regChip ? '' : ' unreg') + '" data-bd="cell-court" data-n="' + n + '">' + n + '코트</button>';
     }
+    if (canAddMore) courtChips += '<button type="button" class="bd-chip add" data-bd="court-add" title="새 코트를 만들어 이 칸에 배치">+ 코트 추가</button>';
     pickHtml = '<div class="bd-msec"><div class="bd-mlbl">선택한 칸 <span>' + (r0+1) + '행 ' + (c0+1) + '열</span></div>' +
       '<div class="bd-chips">' +
         '<button type="button" class="bd-chip' + (selCell.t === 'empty' ? ' on' : '') + '" data-bd="cell-kind" data-kind="empty">빈 공간</button>' +
@@ -16107,9 +16172,9 @@ function boardBuildModalContent(){
       '</div>' : '') +
     '</div>';
   } else {
-    pickHtml = '<div class="bd-msec"><div class="bd-mnote">칸을 누르면 빈 공간 · 사무실/안내 · 코트로 바꿀 수 있어요.</div></div>';
+    pickHtml = '<div class="bd-msec"><div class="bd-mnote">칸을 누르면 빈 공간 · 사무실/안내 · 코트로 바꿀 수 있어요. 없는 코트 번호를 고르면 코트도 바로 만들어집니다.</div></div>';
   }
-  m.innerHTML = head + venueSec + boardViewFlipSection() + tplSec + sizeSec + gridSec + pickHtml +
+  m.innerHTML = head + venueSec + boardViewFlipSection() + courtSec + tplSec + sizeSec + gridSec + pickHtml +
     '<div class="bd-mfoot">' +
       '<button type="button" class="bd-mbtn" data-bd="modal-close">닫기</button>' +
       '<button type="button" class="bd-mbtn pri" data-bd="preset-save">저장</button></div>';
@@ -16228,7 +16293,14 @@ function boardSetCellCourt(n){
   var prev = ed.cells[boardSelCell];
   var o = (prev && prev.t === 'court' && prev.o === 'h') ? 'h' : 'v';
   ed.cells[boardSelCell] = { t:'court', n:n, o:o };
+  var idx = boardCourtIndex();
+  if (idx.byNum[n] || n > BD_COURT_MAX){ boardBuildModalContent(); return; }
+  /* v27 — 아직 없는 코트 번호(6~12코트)를 골랐으면 실제 코트도 바로 만든다(미등록 카드로 남지 않게) */
   boardBuildModalContent();
+  boardEnsureCourtNum(n, function(ok){
+    boardBuildModalContent();
+    try{ renderCourtBoard(); }catch(e){}
+  });
 }
 function boardSetCellOrient(o){
   var ed = boardEditPreset; if (!ed || boardSelCell < 0) return;
@@ -16237,11 +16309,70 @@ function boardSetCellOrient(o){
   c.o = (o === 'h') ? 'h' : 'v';
   boardBuildModalContent();
 }
-function boardResizeEdit(cols, rows){
-  var ed = boardEditPreset; if (!ed) return;
-  var nc = cols ? Math.max(1, Math.min(BD_COLS_MAX, parseInt(cols, 10) || ed.cols)) : ed.cols;
-  var nr = rows ? Math.max(1, Math.min(BD_ROWS_MAX, parseInt(rows, 10) || ed.rows)) : ed.rows;
-  if (nc === ed.cols && nr === ed.rows) return;
+/* ---------- v27 — 전광판 배치 설정에서 코트를 직접 추가(6 → 7 → 8 → 9 → … → 12) ----------
+   · 전광판은 보통 보기 전용이지만, 배치 설정에서 사용자가 직접 누른 [🏟️ + N코트 추가]·[N코트] 칩만
+     league_state/techminton_league_courts 에 실제 코트를 만든다(입력 OFF여도 동작 · 프리셋은 [저장]을 눌러야 기록) */
+function boardEnsureCourtNum(n, done, quiet){
+  n = parseInt(n, 10);
+  if (!(n >= 1 && n <= 99)){ if (done) done(false, n); return; }
+  var idx = boardCourtIndex();
+  if (idx.byNum[n]){ if (done) done(true, n); return; }
+  if (n > BD_COURT_MAX){ boardToast('코트는 최대 ' + BD_COURT_MAX + '개까지 만들 수 있어요'); if (done) done(false, n); return; }
+  var newId = 'c' + Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36);
+  courtsMutate(function(d){
+    if (!d.courts) d.courts = {};
+    if (d.courts[newId]) return;
+    d.courts[newId] = { id:newId, name:(n + '코트'), createdAt:Date.now(), split:false, halfB:{ current:null, queue:[] }, current:null, queue:[] };
+  }, function(ok){
+    if (!ok) boardToast('코트를 추가하지 못했습니다 · 잠시 뒤 다시 시도해 주세요');
+    else if (!quiet) boardToast('🏟️ ' + n + '코트를 만들었습니다');
+    if (done) done(ok, n);
+  }, { force:true });
+}
+function boardPlaceAddedCourt(n){
+  var ed = boardEditPreset; if (!ed) return -1;
+  /* 같은 번호 칸이 이미 있으면 그 칸이 바로 실제 코트로 연결된다 */
+  for (var i=0;i<ed.cells.length;i++){
+    var c0 = ed.cells[i];
+    if (c0 && c0.t === 'court' && c0.n === n){ boardSelCell = i; return i; }
+  }
+  /* 선택한 칸이 코트가 아니면 그 칸 → 아니면 첫 빈 칸/사무실 칸 */
+  var pick = -1;
+  if (boardSelCell >= 0 && boardSelCell < ed.cells.length && ed.cells[boardSelCell] && ed.cells[boardSelCell].t !== 'court') pick = boardSelCell;
+  if (pick < 0){
+    for (var j=0;j<ed.cells.length;j++){ var c1 = ed.cells[j]; if (!c1 || c1.t !== 'court'){ pick = j; break; } }
+  }
+  /* 칸이 꽉 찼다 — 세로 한 줄(최대 4줄) → 가로 한 칸(최대 5열) 늘려서 그 자리에 넣는다 */
+  if (pick < 0){
+    var nc = ed.cols, nr = ed.rows;
+    if (nr < BD_ROWS_MAX) nr++;
+    else if (nc < BD_COLS_MAX) nc++;
+    else return -1;
+    boardResizeCells(ed, nc, nr);
+    for (var k=0;k<ed.cells.length;k++){ if (ed.cells[k].t !== 'court'){ pick = k; break; } }
+  }
+  if (pick < 0) return -1;
+  ed.cells[pick] = { t:'court', n:n, o:'v' };
+  boardSelCell = pick;
+  return pick;
+}
+function boardAddNextCourt(){
+  var ed = boardEditPreset; if (!ed || ed.id === BD_DEFAULT_VENUE) return;
+  var d0 = courtsData();
+  var nm = courtNextDefaultName(d0);
+  var n = parseInt(nm, 10);
+  if (!(n >= 1) || n > BD_COURT_MAX){ boardToast('코트는 최대 ' + BD_COURT_MAX + '개까지 만들 수 있어요'); return; }
+  boardEnsureCourtNum(n, function(ok){
+    if (!ok) return;
+    var at = boardPlaceAddedCourt(n);
+    boardBuildModalContent();
+    try{ renderCourtBoard(); }catch(e){}
+    var loc = '';
+    if (at >= 0 && ed && ed.cols) loc = ' · ' + (Math.floor(at / ed.cols) + 1) + '행 ' + ((at % ed.cols) + 1) + '열에 배치';
+    boardToast('🏟️ ' + nm + ' 추가' + loc);
+  }, true);
+}
+function boardResizeCells(ed, nc, nr){
   var next = [];
   for (var r=0; r<nr; r++){
     for (var c=0; c<nc; c++){
@@ -16250,6 +16381,13 @@ function boardResizeEdit(cols, rows){
     }
   }
   ed.cols = nc; ed.rows = nr; ed.cells = next;
+}
+function boardResizeEdit(cols, rows){
+  var ed = boardEditPreset; if (!ed) return;
+  var nc = cols ? Math.max(1, Math.min(BD_COLS_MAX, parseInt(cols, 10) || ed.cols)) : ed.cols;
+  var nr = rows ? Math.max(1, Math.min(BD_ROWS_MAX, parseInt(rows, 10) || ed.rows)) : ed.rows;
+  if (nc === ed.cols && nr === ed.rows) return;
+  boardResizeCells(ed, nc, nr);
   boardSelCell = -1;
   boardBuildModalContent();
 }
@@ -16339,6 +16477,7 @@ function boardBind(){
     else if (act === 'cell-pick') boardSelectCell(el.getAttribute('data-cell'));
     else if (act === 'cell-kind') boardSetCellKind(el.getAttribute('data-kind'));
     else if (act === 'cell-court') boardSetCellCourt(el.getAttribute('data-n'));
+    else if (act === 'court-add') boardAddNextCourt();
     else if (act === 'cell-orient') boardSetCellOrient(el.getAttribute('data-o'));
     else if (act === 'preset-save') boardPresetSave();
     else if (act === 'tpl') boardApplyTemplate(el.getAttribute('data-tpl'));
