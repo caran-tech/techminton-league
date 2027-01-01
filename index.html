@@ -338,8 +338,8 @@ body.qrscore #scr-prep{padding-bottom:110px}
 .mx{border-collapse:separate;border-spacing:0;font-size:14px;min-width:100%}
 .mx th,.mx td{padding:0;text-align:center;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
 .mx thead th{font-weight:700;color:var(--ink2);font-size:13px;padding:4px 2px;background:var(--surface-2);max-width:52px}
-.mx thead th .v{display:block;writing-mode:vertical-rl;text-orientation:mixed;margin:0 auto;max-height:64px;overflow:hidden;white-space:nowrap}
-.mx tbody th{text-align:left;font-weight:700;font-size:14.5px;padding:4px 6px;background:var(--surface-2);white-space:nowrap;max-width:112px;overflow:hidden;text-overflow:ellipsis}
+.mx thead th .v{display:block;writing-mode:vertical-rl;text-orientation:mixed;margin:0 auto;max-height:100px;overflow:hidden;white-space:nowrap}
+.mx tbody th{text-align:left;font-weight:700;font-size:14.5px;padding:4px 6px;background:var(--surface-2);white-space:nowrap;max-width:128px;overflow:hidden;text-overflow:ellipsis}
 .mx tbody th .gb{font-size:12px;padding:0 3px;margin-left:3px;vertical-align:middle}
 .mx td{width:46px;height:40px;padding:0;font-family:"JetBrains Mono",monospace;font-size:13.5px;font-weight:700;background:var(--surface);vertical-align:middle;
   -webkit-tap-highlight-color:transparent}
@@ -757,6 +757,9 @@ body.qrscore #scr-prep{padding-bottom:110px}
   .brm .s{padding:5px 4px;gap:3px}
   .brm .s .n{font-size:13.5px;line-height:1.18;white-space:normal;text-overflow:clip;
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  /* v38 — 동명이인 구분 라벨(김형준(중3))이 좁은 폰 칸에서 잘리지 않게 두 줄로 자연스럽게 접어 보여 준다 */
+  .p4 .n{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.22;word-break:keep-all}
+  .sgr b{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.2;word-break:keep-all}
 }
 
 /* ---------- 스위스 리그 (2026-12-13) ---------- */
@@ -1823,6 +1826,7 @@ body.board-on #boardWrap{display:flex}
 .bd-vfchip{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 12px;border-radius:10px;font-size:14px;font-weight:900;
   color:#b8d3cc;background:rgba(255,255,255,.05);border:1px solid rgba(148,163,184,.24);cursor:pointer}
 .bd-vfchip.on{background:rgba(125,245,201,.16);border-color:#2ee6a6;color:#9dffdc}
+.bd-vfchip.dis{opacity:.42}
 @media (max-width:420px){.bd-slotrow select{flex-basis:48%}.bd-mcard{padding-left:14px;padding-right:14px}}
 
 /* ✏️ 전광판 입력 ON/OFF (v11) — 아이패드 1대로 조 편성 → 결승까지 */
@@ -6034,7 +6038,7 @@ function swStandings(){
   var rule = (swOn() && state.swiss.byeRule==='rate') ? 'rate' : 'win';
   return swRows().sort(function(x,y){ return swCmp(x,y,rule); });
 }
-function swName(id){ return entryName(id); }
+function swName(id){ return entryLabel(id); }
 function swPlayedPairs(){
   var set = {};
   (state.matches||[]).forEach(function(m){
@@ -6343,6 +6347,42 @@ function membersOf(eid){
 function entryName(eid){
   var e = state && state.entries ? state.entries[eid] : null;
   if (!e) return '—';
+  return e.name;
+}
+/* v38 — 동명이인 구분 라벨(전광판 boardBuildLabels 와 같은 규칙: 학년/학번을 괄호로 붙임)을
+   리그표·토너먼트 대진표·순위표·배정/대기 목록·점수 시트 등 전 화면에 통일 적용한다.
+   원본 participants·entries·저장 데이터는 그대로 두고 화면에 보여 줄 이름만 만든다. */
+var dispLabelWeak = (typeof WeakMap === 'function') ? new WeakMap() : null;
+function dispLabelMeta(s){
+  if (!s || !Array.isArray(s.participants)) return null;
+  if (dispLabelWeak && dispLabelWeak.has(s)) return dispLabelWeak.get(s);
+  var built = null;
+  try{ built = boardBuildLabels(s.participants); }catch(e){ built = null; }
+  try{ if (dispLabelWeak && built) dispLabelWeak.set(s, built); }catch(e){}
+  return built;
+}
+function pidLabel(pid){
+  if (pid == null) return '';
+  var meta = dispLabelMeta(state), k = String(pid);
+  if (meta && meta.labels[k] != null) return meta.labels[k];
+  if (meta && meta.byId[k]) return meta.byId[k].name;
+  return nameOf(pid);
+}
+function entryLabel(eid){
+  var e = state && state.entries ? state.entries[eid] : null;
+  if (!e) return '—';
+  var meta = dispLabelMeta(state);
+  if (meta && Array.isArray(e.members) && e.members.length){
+    var out = [], ok = true;
+    for (var i=0;i<e.members.length;i++){
+      var k = String(e.members[i]);
+      var lab = meta.labels[k];
+      if (lab == null && meta.byId[k]) lab = meta.byId[k].name;
+      if (lab == null){ ok = false; break; }
+      out.push(lab);
+    }
+    if (ok) return out.join('·');
+  }
   return e.name;
 }
 function entryRank(eid){
@@ -8726,7 +8766,7 @@ function rankTable(g, st, qualN, complete){
     list.sort(function(x,y){ return (ord[x.id]===undefined?999:ord[x.id]) - (ord[y.id]===undefined?999:ord[y.id]); });
   }
   var rows = list.length ? list.map(function(r,i){
-    var nm = isK ? nameOf(r.id) : entryName(r.id);
+    var nm = isK ? pidLabel(r.id) : entryLabel(r.id);
     var gg = isK ? gradeOfPid(r.id) : (state.format==='singles' ? gradeOfId(r.id) : '');
     var cls = complete ? (i<qualN ? (i===0?'q1':'q2') : '') : '';
     return '<tr class="'+cls+'">'+
@@ -8744,7 +8784,7 @@ function podium4Html(st, qualN){
   var boxes = '';
   for (var i=0;i<4;i++){
     var r = st[i];
-    var nm = r ? (isK ? nameOf(r.id) : entryName(r.id)) : '';
+    var nm = r ? (isK ? pidLabel(r.id) : entryLabel(r.id)) : '';
     boxes += '<div class="p4 r'+(i+1)+(i<qualN?' q':'')+'">'+
         '<div class="r">'+(i+1)+'등</div>'+
         '<div class="n'+(nm?'':' u')+'"'+(nm?' title="'+esc(nm)+'"':'')+'>'+esc(nm||'—')+'</div>'+
@@ -8755,14 +8795,14 @@ function podium4Html(st, qualN){
 
 function matchRow(m){
   var t = state.format==='kdk' ? 'pair' : (state.format==='doubles' ? 'team' : 'player');
-  var nmA = entryName(m.a) || '—', nmB = entryName(m.b) || '—';
+  var nmA = entryLabel(m.a) || '—', nmB = entryLabel(m.b) || '—';
   var st = m.done ? {a:m.sa,b:m.sb} : matchStart(m);
   var winA = m.done && m.sa>m.sb, winB = m.done && m.sb>m.sa;
   var subA = '', subB = '';
   if (t==='team'){
     var ta = state.entries[m.a], tb = state.entries[m.b];
-    if (ta && ta.members.length>2) subA = '<span class="line2">'+esc((m.lineA||[]).map(nameOf).join('·'))+'</span>';
-    if (tb && tb.members.length>2) subB = '<span class="line2">'+esc((m.lineB||[]).map(nameOf).join('·'))+'</span>';
+    if (ta && ta.members.length>2) subA = '<span class="line2">'+esc((m.lineA||[]).map(pidLabel).join('·'))+'</span>';
+    if (tb && tb.members.length>2) subB = '<span class="line2">'+esc((m.lineB||[]).map(pidLabel).join('·'))+'</span>';
   }
   var played = m.done;
   var hcpPend = !played && (st.a>0 || st.b>0);
@@ -8774,7 +8814,7 @@ function matchRow(m){
 }
 
 function crossTable(g){
-  var rows = g.eids.map(function(eid){ return {id:eid, name:entryName(eid)}; });
+  var rows = g.eids.map(function(eid){ return {id:eid, name:entryLabel(eid)}; });
   var idx = {}, pm = {};
   state.matches.filter(function(m){ return m.g===g.key; }).forEach(function(m){
     idx[m.a+'|'+m.b] = m; idx[m.b+'|'+m.a] = m;   /* 한 경기뿐인 기존 화면용 */
@@ -8860,7 +8900,7 @@ function buildScreen(){
   var rows = state.groups.map(function(g){
     var st = standingsFor(g);
     return '<div class="kv"><span>'+groupLabel(g.key)+'</span><b>'+st.slice(0,takeN).map(function(r){
-      return esc(state.format==='kdk'?nameOf(r.id):entryName(r.id));
+      return esc(state.format==='kdk'?pidLabel(r.id):entryLabel(r.id));
     }).join(' · ')+'</b></div>';
   }).join('');
   var prog = matchProgress();
@@ -8880,8 +8920,8 @@ function buildScreen(){
 function seedSummary(){
   return '<div class="sgwrap">'+state.groups.map(function(g){
     var st = standingsFor(g);
-    var nm1 = st[0] ? entryName(st[0].id) : '—';
-    var nm2 = st[1] ? entryName(st[1].id) : '—';
+    var nm1 = st[0] ? entryLabel(st[0].id) : '—';
+    var nm2 = st[1] ? entryLabel(st[1].id) : '—';
     return '<div class="sgcard"><div class="gk">'+groupLabel(g.key)+'</div>'+
       '<div class="sgr q1"><span>1위</span><b title="'+esc(nm1)+'">'+esc(nm1)+'</b></div>'+
       '<div class="sgr"><span>2위</span><b title="'+esc(nm2)+'">'+esc(nm2)+'</b></div></div>';
@@ -8896,7 +8936,7 @@ function renderBracketBoard(){
   }).join('');
   var champ = winnerOf(bracketFinal());
   var champCol = '<div class="brcol champ"><h4>우승</h4><div class="brbody">'+
-    '<div class="champbox'+(champ?' won':'')+'">'+(champ?esc(entryName(champ)):'')+'</div></div></div>';
+    '<div class="champbox'+(champ?' won':'')+'">'+(champ?esc(entryLabel(champ)):'')+'</div></div></div>';
   return '<div class="brwrap"><div class="br'+(br.rounds.length>=4?' many':'')+'">'+cols+champCol+'</div></div>'+
     '<p class="brhint">↔ 옆으로 밀면 다음 라운드·우승이 보입니다</p>';
 }
@@ -9180,7 +9220,7 @@ function bracketCard(m,r,i){
   var sides = ['a','b'].map(function(side){
     var eid = m[side];
     var src = side==='a' ? m.srcA : m.srcB;
-    var nm = eid ? entryName(eid) : (src ? '승자' : '—');
+    var nm = eid ? entryLabel(eid) : (src ? '승자' : '—');
     var sc = m.done ? (side==='a'?m.sa:m.sb) : '';
     var hc = '';
     if (!m.done && m.a && m.b){
@@ -9205,7 +9245,7 @@ function thirdCard(){
   var w = winnerOf(m);
   var row = function(side){
     var eid = m[side];
-    var nm = eid ? entryName(eid) : '준결승 패자 대기';
+    var nm = eid ? entryLabel(eid) : '준결승 패자 대기';
     var sc = m.done ? (side==='a'?m.sa:m.sb) : '';
     var hc = '';
     if (!m.done && m.a && m.b){
@@ -9266,7 +9306,7 @@ function placesHtml(){
   var rows = '';
   ranks.forEach(function(rk){
     var ids = pl[rk] || [];
-    var names = ids.map(function(id){ return entryName(id); });
+    var names = ids.map(function(id){ return entryLabel(id); });
     var txt = names.length ? (names.length>1 ? names[0]+' 외 '+(names.length-1) : names[0]) : '—';
     rows += '<div class="pr'+(rk===1?' p1':'')+'">'+
       '<span class="pr-k">'+rk+'등</span>'+
@@ -9341,7 +9381,7 @@ function swissPaneHtml(){
         var cls = i===0 ? 'q1' : (i<4 ? 'q2' : '');
         return '<tr class="'+cls+'">'+
           '<td class="pos">'+(i+1)+'</td>'+
-          '<td class="nm" title="'+esc(entryName(r.id))+'">'+esc(entryName(r.id))+(r.bye?'<span class="byeb" title="부전승 '+r.bye+'회">부전승 '+r.bye+'</span>':'')+'</td>'+
+          '<td class="nm" title="'+esc(entryLabel(r.id))+'">'+esc(entryLabel(r.id))+(r.bye?'<span class="byeb" title="부전승 '+r.bye+'회">부전승 '+r.bye+'</span>':'')+'</td>'+
           '<td>'+r.p+'</td><td>'+r.w+'</td><td>'+r.l+'</td>'+
           '<td class="diff '+(r.diff>0?'p':r.diff<0?'m':'')+'">'+(r.diff>0?'+':'')+r.diff+'</td>'+
           '<td>'+(r.p?Math.round(r.rate*1000)/10+'%':'—')+'</td></tr>';
@@ -9358,7 +9398,7 @@ function swissTop4Card(){
   var top = swTopFour();
   return '<div class="sgwrap">'+[0,1,2,3].map(function(i){
     var r = top[i];
-    return '<div class="sgcard"><div class="gk">'+(i+1)+'위</div><div class="sgr'+(i===0?' q1':'')+'"><b title="'+esc(r?entryName(r.id):'')+'">'+esc(r?entryName(r.id):'—')+'</b></div></div>';
+    return '<div class="sgcard"><div class="gk">'+(i+1)+'위</div><div class="sgr'+(i===0?' q1':'')+'"><b title="'+esc(r?entryLabel(r.id):'')+'">'+esc(r?entryLabel(r.id):'—')+'</b></div></div>';
   }).join('')+'</div>';
 }
 function swissFinalPane(){
@@ -9422,9 +9462,9 @@ function renderResult(){
     return;
   }
   var pool = !!res.pool;
-  var p1 = entryName(res.first), p2 = entryName(res.second);
-  var p3 = res.third.map(function(x){ return entryName(x); });
-  var p4 = res.fourth ? entryName(res.fourth) : null;
+  var p1 = entryLabel(res.first), p2 = entryLabel(res.second);
+  var p3 = res.third.map(function(x){ return entryLabel(x); });
+  var p4 = res.fourth ? entryLabel(res.fourth) : null;
   function pod(cls, rank, name, sub){
     return '<div class="pod '+cls+'"><div class="av">'+rank+'</div><div class="n">'+esc(name||'—')+'</div>'+(sub?'<div class="m">'+esc(sub)+'</div>':'')+'<div class="bl">'+rank+'위</div></div>';
   }
@@ -9446,7 +9486,7 @@ function renderResult(){
       '<div class="allrk">'+all.rows.map(function(x){
         var cls = 'arow'+(x.rank<=4?' rtop':'')+(x.rank===1?' r1':x.rank===2?' r2':x.rank===3?' r3':'');
         return '<div class="'+cls+'"><span class="ap">'+(rc[x.rank]>1?'공동 ':'')+x.rank+'<i>위</i></span>'+
-          '<span class="an">'+esc(entryName(x.id))+'</span>'+
+          '<span class="an">'+esc(entryLabel(x.id))+'</span>'+
           (x.note?'<span class="am">'+esc(x.note)+'</span>':'')+'</div>';
       }).join('')+'</div>'+
       '<p class="hint" style="margin-top:9px">'+(res.pool
@@ -9538,13 +9578,13 @@ function renderSwissResult(){
   }
   var p1, p2, p3 = [], p4 = null;
   if (res){
-    p1 = entryName(res.first); p2 = entryName(res.second);
-    p3 = (res.third||[]).map(function(x){ return entryName(x); });
-    p4 = res.fourth ? entryName(res.fourth) : null;
+    p1 = entryLabel(res.first); p2 = entryLabel(res.second);
+    p3 = (res.third||[]).map(function(x){ return entryLabel(x); });
+    p4 = res.fourth ? entryLabel(res.fourth) : null;
   } else {
-    p1 = rows[0] ? entryName(rows[0].id) : '—';
-    p2 = rows[1] ? entryName(rows[1].id) : '—';
-    p3 = rows[2] ? [entryName(rows[2].id)] : [];
+    p1 = rows[0] ? entryLabel(rows[0].id) : '—';
+    p2 = rows[1] ? entryLabel(rows[1].id) : '—';
+    p3 = rows[2] ? [entryLabel(rows[2].id)] : [];
   }
   function pod(cls, rank, name, sub){
     return '<div class="pod '+cls+'"><div class="av">'+rank+'</div><div class="n">'+esc(name||'—')+'</div>'+(sub?'<div class="m">'+esc(sub)+'</div>':'')+'<div class="bl">'+rank+'위</div></div>';
@@ -9566,7 +9606,7 @@ function renderSwissResult(){
       '<div class="allrk">'+rk.map(function(x){
         var cls = 'arow'+(x.rank<=4?' rtop':'')+(x.rank===1?' r1':x.rank===2?' r2':x.rank===3?' r3':'');
         return '<div class="'+cls+'"><span class="ap">'+(rc[x.rank]>1?'공동 ':'')+x.rank+'<i>위</i></span>'+
-          '<span class="an">'+esc(entryName(x.id))+'</span>'+
+          '<span class="an">'+esc(entryLabel(x.id))+'</span>'+
           (x.note?'<span class="am">'+esc(x.note)+'</span>':'')+'</div>';
       }).join('')+'</div>'+
       '<p class="hint" style="margin-top:9px">'+(br
@@ -9681,23 +9721,23 @@ function memRow(m){
 function renderScoreSheet(){
   var m = scoreMatch(); if (!m) return;
   var t = (m.tgt != null ? m.tgt : state.target);
-  var nmA = entryName(m.a), nmB = entryName(m.b);
+  var nmA = entryLabel(m.a), nmB = entryLabel(m.b);
   var grA = state.format==='doubles'? '' : (state.format==='kdk'? '' : (gradeOfId(m.a) || gradeOfPid(m.a)));
   var lead = (scoreCtx.a!==scoreCtx.startA || scoreCtx.b!==scoreCtx.startB) && scoreCtx.a!==scoreCtx.b ? (scoreCtx.a>scoreCtx.b?'a':'b') : '';
-  var subA = m.lineA && m.lineA.length && state.entries[m.a] && state.entries[m.a].members.length>2 ? '<span class="line2">'+esc(membersOf(m.a).map(nameOf).join('·'))+'</span>' : '';
-  var subB = m.lineB && m.lineB.length && state.entries[m.b] && state.entries[m.b].members.length>2 ? '<span class="line2">'+esc(membersOf(m.b).map(nameOf).join('·'))+'</span>' : '';
+  var subA = m.lineA && m.lineA.length && state.entries[m.a] && state.entries[m.a].members.length>2 ? '<span class="line2">'+esc(membersOf(m.a).map(pidLabel).join('·'))+'</span>' : '';
+  var subB = m.lineB && m.lineB.length && state.entries[m.b] && state.entries[m.b].members.length>2 ? '<span class="line2">'+esc(membersOf(m.b).map(pidLabel).join('·'))+'</span>' : '';
   var hcpA = scoreCtx.startA, hcpB = scoreCtx.startB;
   /* 복식·개인전은 팀원을 한 줄에 이어 적지 않고 한 명씩 위아래로 크게 적는다 */
   var isTeam = state.format!=='singles';
   var sideNames = function(mm, side){
-    var mems = membersOf(mm[side]).map(nameOf);
+    var mems = membersOf(mm[side]).map(pidLabel);
     var line = side==='a' ? mm.lineA : mm.lineB;
-    if (mems.length>2 && line && line.length) mems = line.map(nameOf);
-    if (!mems.length) mems = [entryName(mm[side])];
+    if (mems.length>2 && line && line.length) mems = line.map(pidLabel);
+    if (!mems.length) mems = [entryLabel(mm[side])];
     return mems;
   };
   var nmHead = function(mm, side){
-    var names = isTeam ? sideNames(mm, side) : [entryName(mm[side])];
+    var names = isTeam ? sideNames(mm, side) : [entryLabel(mm[side])];
     return '<div class="nmcol">'+names.map(function(n){ return '<div class="nm">'+esc(n)+'</div>'; }).join('')+'</div>';
   };
   var gHead = function(eid){ return state.format==='singles' ? gbadge(gradeOfId(eid) || gradeOfPid(eid)) : ''; };
@@ -11560,7 +11600,7 @@ function courtMatchInfo(ref){
   var info = { ok:true, compId:ref.compId, matchId:ref.matchId, compName:s.name || '대회', label:found.label || '',
     target: (m.tgt != null ? m.tgt : s.target) || 15, done: !!m.done, sa:m.sa, sb:m.sb, format:s.format };
   arcWithState(s, function(){
-    info.nmA = entryName(m.a) || 'A'; info.nmB = entryName(m.b) || 'B';
+    info.nmA = entryLabel(m.a) || 'A'; info.nmB = entryLabel(m.b) || 'B';
     var side = function(eid, line){
       var e = s.entries ? s.entries[eid] : null;
       if (e && e.members && e.members.length > 2 && line && line.length) return line.slice();
@@ -12018,18 +12058,18 @@ function courtPendingRows(compId, st){
     (st.matches || []).forEach(function(m){
       if (!m || m.done || !m.a || !m.b) return;
       var f = findMatch(m.id);
-      rows.push({ compId:compId, matchId:m.id, label:(f && f.label) || '', nmA:entryName(m.a) || 'A', nmB:entryName(m.b) || 'B' });
+      rows.push({ compId:compId, matchId:m.id, label:(f && f.label) || '', nmA:entryLabel(m.a) || 'A', nmB:entryLabel(m.b) || 'B' });
     });
     var br = st.bracket;
     if (br){
       (br.rounds || []).forEach(function(rd){
         (rd.matches || []).forEach(function(m, i){
           if (!m || m.done || !m.a || !m.b) return;
-          rows.push({ compId:compId, matchId:m.id, label:rd.name + ' · ' + (i + 1) + '경기', nmA:entryName(m.a) || 'A', nmB:entryName(m.b) || 'B' });
+          rows.push({ compId:compId, matchId:m.id, label:rd.name + ' · ' + (i + 1) + '경기', nmA:entryLabel(m.a) || 'A', nmB:entryLabel(m.b) || 'B' });
         });
       });
       if (br.third && !br.third.done && br.third.a && br.third.b){
-        rows.push({ compId:compId, matchId:br.third.id, label:'3·4위전', nmA:entryName(br.third.a) || 'A', nmB:entryName(br.third.b) || 'B' });
+        rows.push({ compId:compId, matchId:br.third.id, label:'3·4위전', nmA:entryLabel(br.third.a) || 'A', nmB:entryLabel(br.third.b) || 'B' });
       }
     }
   });
@@ -14234,7 +14274,7 @@ function fsbOpenLinked(){
   if (!state || !scoreCtx) return;
   var m = scoreMatch(); if (!m) return;
   fsbMirrorOff();
-  var nmA = entryName(m.a) || 'A팀', nmB = entryName(m.b) || 'B팀';
+  var nmA = entryLabel(m.a) || 'A팀', nmB = entryLabel(m.b) || 'B팀';
   var wasRot = !!FSB.rot;
   /* 라운드 목표 점수가 바뀌었으면 그 값(m.tgt)이 곧 이 경기의 목표 점수다 — 없을 때만 대회 기본 목표로 */
   var tgt = parseInt((m.tgt != null ? m.tgt : state.target), 10);
@@ -14313,7 +14353,7 @@ function fsbMirrorApply(d){
 function fsbOpenMirror(){
   if (!state || !scoreCtx) return;
   var m = scoreMatch(); if (!m) return;
-  var nmA = entryName(m.a) || 'A팀', nmB = entryName(m.b) || 'B팀';
+  var nmA = entryLabel(m.a) || 'A팀', nmB = entryLabel(m.b) || 'B팀';
   var tgt = parseInt((m.tgt != null ? m.tgt : state.target), 10);
   if (isNaN(tgt)) tgt = null;
   fsbMirrorOff();
@@ -15197,9 +15237,10 @@ var BD_FLIP_OLD_KEY = 'techminton_league_board_flip';
 var BD_SOUND_KEY = 'techminton_league_board_sound';
 var BD_MODE_KEY = 'techminton_league_board_mode';
 var BD_SLOTS_KEY = 'techminton_league_board_slots';
-/* v19·v20 — 👁 내 화면 A/B 반전 (전광판 모니터별 · localStorage 에만 저장 · Firebase 쓰기 0)
+/* v19·v20·v38 — 👁 내 화면 A/B 반전 (전광판 모니터별 · localStorage 에만 저장 · Firebase 쓰기 0)
    effectiveFlip = Boolean(lv.flip) ^ Boolean(boardViewFlipFor(courtId))
-   · v20: 전체 스위치 없음 — tm_board_viewflip_courts 의 코트별 비트만 본다 (그 코트만 반전) */
+   · v20: 전체 스위치 없음 — 코트별 비트만
+   · v38: 켠 순간 그 코트에 올라온 '이 경기'의 키(compId:matchId)에만 묶는다. 다음 경기가 올라오면 자동 해제 */
 var BD_VIEWFLIP_COURTS_KEY = 'tm_board_viewflip_courts';
 var BD_SLOT_DEFS = [
   { key:'big', num:5, label:'큰 자리', def:'5코트' },
@@ -15228,14 +15269,6 @@ var boardFlipV = boardLsGet(BD_FLIP_V_KEY) === '1';
 var boardFlipH = boardLsGet(BD_FLIP_H_KEY) === '1';
 var boardViewFlipCourts = {};
 try{ var _bdvfc = JSON.parse(boardLsGet(BD_VIEWFLIP_COURTS_KEY) || '{}'); if (_bdvfc && typeof _bdvfc === 'object' && !Array.isArray(_bdvfc)) boardViewFlipCourts = _bdvfc; }catch(e){ boardViewFlipCourts = {}; }
-function boardViewFlipFor(cid){
-  if (!cid) return false;
-  if (boardViewFlipCourts && boardViewFlipCourts[cid]) return true;   /* v20 — 코트별 비트만 */
-  /* v27 — 격자에만 있고 아직 실제 코트가 아닌 번호는 'num:N' 키로 저장한다. 실제 코트 id 로 물어도 같은 번호 비트를 따라간다 */
-  if (String(cid).indexOf('num:') === 0) return false;
-  var n = boardCourtNumOfId(cid);
-  return (n >= 1 && n < 100000) ? !!boardViewFlipCourts['num:' + n] : false;
-}
 function boardCourtNumOfId(cid){
   try{
     var raw = hasOwn(FBDATA, K.courts) ? FBDATA[K.courts] : null;
@@ -15244,32 +15277,69 @@ function boardCourtNumOfId(cid){
   }catch(e){}
   return 0;
 }
+/* v38 — 지금 이 코트에 올라온 경기(경기 중 또는 ★ 다음 입장 = part.current)의 고유 키.
+   ½ 반코트는 A·B 두 자리의 현재 경기를 함께 묶는다. 코트가 비어 있으면 ''. */
+function boardCourtMatchKey(cid){
+  if (!cid) return '';
+  try{
+    var raw = hasOwn(FBDATA, K.courts) ? FBDATA[K.courts] : null;
+    var cc = (raw && raw.courts) ? raw.courts[cid] : null;
+    if (!cc) return '';
+    var lanes = courtLaneList(cc), bits = [];
+    for (var i=0;i<lanes.length;i++){
+      var cur = lanes[i].part && lanes[i].part.current;
+      if (cur && cur.compId && cur.matchId) bits.push(lanes[i].lane + '=' + cur.compId + ':' + cur.matchId);
+    }
+    return bits.join('|');
+  }catch(e){ return ''; }
+}
+/* v38 — 저장값은 '켠 그 경기의 키'다. 지금 코트의 현재 경기 키와 같을 때만 반전을 켠다.
+   경기가 바뀌었거나(다음 경기 입장·종료 후 교체) 코트가 비었거나 예전 v20 숫자 값(1)이면
+   자동으로 해제하고 저장소에서도 지운다 → 원래 방향(A 위 · B 아래)으로 복원. */
+function boardViewFlipFor(cid){
+  if (!cid) return false;
+  if (String(cid).indexOf('num:') === 0) return false;   /* v38 — 격자 칸(num:N)은 아직 실제 경기가 없어 대상 아님 */
+  if (!boardViewFlipCourts || !hasOwn(boardViewFlipCourts, cid)) return false;
+  var k = boardCourtMatchKey(cid), v = boardViewFlipCourts[cid];
+  if (k && v === k) return true;
+  delete boardViewFlipCourts[cid];
+  boardSaveViewFlipCourts();
+  return false;
+}
 function boardEffectiveFlip(cid, lvFlip){ return Boolean(lvFlip) !== boardViewFlipFor(cid); }
 function boardSaveViewFlipCourts(){
-  var keys = Object.keys(boardViewFlipCourts || {}).filter(function(k){ return !!boardViewFlipCourts[k]; });
-  if (!keys.length){ boardLsSet(BD_VIEWFLIP_COURTS_KEY, ''); boardViewFlipCourts = {}; return; }
-  var o = {}; keys.forEach(function(k){ o[k] = 1; });
+  var o = {};
+  Object.keys(boardViewFlipCourts || {}).forEach(function(k){
+    var v = boardViewFlipCourts[k];
+    if (typeof v === 'string' && v) o[k] = v;   /* v38 — 경기 키 문자열만 남긴다(예전 숫자 값은 자동 정리) */
+  });
   boardViewFlipCourts = o;
+  if (!Object.keys(o).length){ boardLsSet(BD_VIEWFLIP_COURTS_KEY, ''); return; }
   boardLsSet(BD_VIEWFLIP_COURTS_KEY, JSON.stringify(o));
 }
 function boardToggleViewFlipCourt(cid){
   if (!cid) return;
   var numKey = /^num:\d+$/.test(String(cid));
-  if (boardViewFlipFor(cid)){
+  var key = numKey ? '' : boardCourtMatchKey(cid);
+  if (!key){
+    /* v38 — 경기가 없는 코트는 묶을 경기가 없으므로 켜지 않는다(다음 입장 경기가 올라오면 그때 켤 수 있다) */
+    boardToast('지금 이 코트에 올라온 경기가 없어요 — 경기가 배정되면 그 경기에만 켤 수 있어요');
+    return;
+  }
+  var wasOn = (boardViewFlipCourts[cid] === key);
+  if (wasOn){
     delete boardViewFlipCourts[cid];
-    if (!numKey){
-      var nn = boardCourtNumOfId(cid);
-      if (nn >= 1 && nn < 100000) delete boardViewFlipCourts['num:' + nn];
-    }
   } else {
-    boardViewFlipCourts[cid] = 1;
+    boardViewFlipCourts[cid] = key;
+    var nn = boardCourtNumOfId(cid);
+    if (nn >= 1 && nn < 100000) delete boardViewFlipCourts['num:' + nn];   /* 예전 격자 번호 비트 정리 */
   }
   boardSaveViewFlipCourts();
   try{ renderCourtBoard(); }catch(e){}
   try{ boardBuildModalContent(); }catch(e){}
   var d = courtsData(), c = d.courts && d.courts[cid];
-  var cn = numKey ? (parseInt(String(cid).slice(4), 10) + '코트') : ((c && c.name) || '코트');
-  boardToast(cn + ' A/B 반전 ' + (boardViewFlipFor(cid) ? 'ON (이 모니터만)' : 'OFF'));
+  var cn = (c && c.name) || '코트';
+  boardToast(cn + ' A/B 반전 ' + (boardViewFlipCourts[cid] === key ? 'ON · 이 경기만 (다음 경기 자동 복원)' : 'OFF'));
 }
 function boardViewFlipSection(){
   var idx = boardCourtIndex();
@@ -15299,11 +15369,13 @@ function boardViewFlipSection(){
   });
   var chips = items.map(function(it){
     var on = boardViewFlipFor(it.key);
-    return '<button type="button" class="bd-vfchip' + (on ? ' on' : '') + '" data-bd="vf-court" data-court="' + esc(it.key) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(it.name) + '</button>';
+    var can = (String(it.key).indexOf('num:') !== 0) && !!boardCourtMatchKey(it.key);
+    return '<button type="button" class="bd-vfchip' + (on ? ' on' : '') + (can ? '' : ' dis') + '" data-bd="vf-court" data-court="' + esc(it.key) + '" aria-pressed="' + (on ? 'true' : 'false') + '"' + (can ? '' : ' aria-disabled="true" title="경기가 올라온 코트에서만 켤 수 있어요"') + '>' + esc(it.name) + '</button>';
   }).join('');
   return '<div class="bd-msec bd-vfsec">' +
     '<div class="bd-mlbl">👁 내 화면 A/B 반전</div>' +
     (chips ? '<div class="bd-vfchips" aria-label="코트별 A/B 반전">' + chips + '</div>' : '') +
+    '<div class="bd-mnote">지금 이 코트에 올라온 경기에만 적용 · 다음 경기가 올라오면 원래 방향으로 자동 복원</div>' +
   '</div>';
 }
 var boardSound = boardLsGet(BD_SOUND_KEY) !== '0';
@@ -17399,8 +17471,9 @@ function boardBind(){
    · ✏️ 입력 OFF 에서도 열리고, ✕ · 바깥 탭 · ESC 로 닫힌다. 어떤 경로로도 Firebase에 쓰지 않는다.
    ============================================================ */
 var boardQueueOpen = false, boardResultOpen = false;
-function boardQueueNames(cid, inf, lv){
-  var xf = boardEffectiveFlip(cid, !!(lv && lv.flip === true));
+function boardQueueNames(cid, inf, lv, isCur){
+  /* v38 — 👁 내 화면 A/B 반전은 지금 코트에 올라온 그 경기(현재 줄)에만 적용한다. 대기열 줄은 원래 방향 */
+  var xf = isCur ? boardEffectiveFlip(cid, !!(lv && lv.flip === true)) : false;
   var la = boardSideLabel(inf.compId, inf.pidsA, inf.nmA || 'A');
   var lb = boardSideLabel(inf.compId, inf.pidsB, inf.nmB || 'B');
   return xf ? (lb + ' vs ' + la) : (la + ' vs ' + lb);
@@ -17422,7 +17495,7 @@ function boardQueueData(){
           rows.push({ kind: live ? 'live' : 'next',
             stage: boardStageText(cur.compId, cur.matchId) || inf.label || '',
             compName: inf.compName || '',
-            names: boardQueueNames(cid, inf, live ? lv : null),
+            names: boardQueueNames(cid, inf, live ? lv : null, true),
             tag: live ? '● 경기 중' : (hold ? hold.badge : '★ 다음 입장') });
         }
       }
@@ -17430,7 +17503,7 @@ function boardQueueData(){
         rows.push({ kind:'queue',
           stage: boardStageText(it.inf.compId, it.inf.matchId) || it.inf.label || '',
           compName: it.inf.compName || '',
-          names: boardQueueNames(cid, it.inf, null),
+          names: boardQueueNames(cid, it.inf, null, false),
           tag: '대기' });
       });
       if (rows.length) out.push({ courtId:cid, lane:L.lane, name: courtLaneName(c, L.lane), rows: rows,
@@ -17581,9 +17654,9 @@ function boardCompSummary(compId){
       if (!res && s.result && (s.result.first || s.result.second)) res = s.result;
       if (res && res.first){
         out.done = true;
-        out.first = entryName(res.first) || '—';
-        out.second = res.second ? (entryName(res.second) || '—') : '—';
-        out.third = (res.third || []).map(function(id){ return entryName(id) || ''; }).filter(Boolean);
+        out.first = entryLabel(res.first) || '—';
+        out.second = res.second ? (entryLabel(res.second) || '—') : '—';
+        out.third = (res.third || []).map(function(id){ return entryLabel(id) || ''; }).filter(Boolean);
       }
     });
   }catch(e){}
