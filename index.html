@@ -1854,6 +1854,13 @@ body.board-on #boardWrap{display:flex}
 #bdScoreModal .bd-smbtn{padding:0 12px}
 #bdScoreModal .bd-step{aspect-ratio:1}
 
+/* v26 — 닫기(✕) 버튼 글자 정중앙 정렬. 전역 button{text-align:inherit} + 고정 높이 버튼이라
+   ✕ 가 원형 왼쪽 위로 쏠리던 것: 전광판 배치·대기·결과·점수입력 모달(.bd-mx/.bd-smx),
+   저장 오류 배너(.se-x), 되돌리기 배너 코트폰/전광판(.cu-x/.bu-x), 시트·QR·대기열·검색 지우기(.sh-x/.ctq-x/.qb/.qclear) 공통. */
+.bd-mx,.bd-smx,#saveerr .se-x,.cundo .cu-x,.bdundo .bu-x,.sh-x,.ctq-x,.ct-q .qb,.searchbox .qclear{
+  display:inline-flex;align-items:center;justify-content:center;text-align:center;padding:0;line-height:1;box-sizing:border-box;
+}
+
 /* v12 — 좁은 4열 세로 화면(폰 세로 390·412px): 카드 헤더 2줄(코트명 위 / 배지 아래)로 배지 잘림 0 · 제목 균형 */
 @media (max-width:560px){
   #boardWrap{padding-left:8px;padding-right:8px}
