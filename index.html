@@ -2285,8 +2285,11 @@ body.board-on #boardWrap{display:flex}
 #boardWrap.ftmode .bd-body{padding-top:0}
 .bd-grid.free{display:block;position:relative}
 .bd-fpos{position:absolute;margin:0}
-#boardWrap.ftmode .bd-fpos{touch-action:none;cursor:grab;outline:2px dashed rgba(251,191,36,.7);outline-offset:-3px;border-radius:clamp(10px,.95vw,16px)}
-#boardWrap.ftmode .bd-fpos.dragging{cursor:grabbing;z-index:6;outline-color:#2ee6a6;filter:brightness(1.1)}
+/* v29 — iPad Safari 터치 드래그: 카드 자체뿐 아니라 자식(점수·이름·배지·코트선 SVG)까지 touch-action:none 이어야
+   Safari 가 스크롤/바운스 제스처로 가로채 pointercancel 을 보내지 않는다(#boardWrap * 의 manipulation 을 덮는다) */
+#boardWrap.ftmode #bdGrid, #boardWrap.ftmode #bdGrid *{touch-action:none !important;-webkit-user-select:none !important;user-select:none !important;-webkit-touch-callout:none;-webkit-user-drag:none}
+#boardWrap.ftmode .bd-fpos{touch-action:none;cursor:grab;outline:2px dashed rgba(251,191,36,.7);outline-offset:-3px;border-radius:clamp(10px,.95vw,16px);will-change:left,top}
+#boardWrap.ftmode .bd-fpos.dragging{cursor:grabbing;z-index:50;outline:3px solid #2ee6a6;outline-offset:-3px;border-radius:clamp(10px,.95vw,16px);filter:brightness(1.08);transform:scale(1.02);box-shadow:0 0 0 3px rgba(46,230,166,.55),0 22px 56px rgba(0,0,0,.62)}
 .bd-ftpop{position:absolute;z-index:45;display:flex;gap:6px;padding:6px;border-radius:14px;background:#141b24;border:1px solid #2e3745;box-shadow:0 14px 40px rgba(0,0,0,.6)}
 .bd-ftpop[hidden]{display:none}
 .bd-ftpbtn{display:inline-flex;align-items:center;justify-content:center;height:42px;padding:0 16px;border-radius:10px;font-size:15px;font-weight:900;color:#b8d3cc;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.28);cursor:pointer;white-space:nowrap}
@@ -16563,11 +16566,39 @@ function boardFtSnap(v, halfStep, max){
   if (s > max) s = max;
   return Math.round(s * 1000) / 1000;
 }
-function boardFtEndDrag(ev){
+/* v29 — 드래그 상태는 boardFtDrag 하나만 쓴다. Pointer Events(마우스·펜·터치) 와 Touch Events 둘 다
+   같은 상태를 움직이므로, 두 스트림이 함께 와도 좌표를 절대값(sx·sy 기준)으로 계산해 중복 이동이 없다. */
+function boardFtDragBegin(el, sx, sy, src, pid, tid){
+  if (!boardFinetune || !el) return null;
+  var ix = parseInt(el.getAttribute('data-bd-ftix'), 10);
+  if (!(ix >= 0) || !boardFinetune.positions[ix]) return null;
+  var grid = document.getElementById('bdGrid'); if (!grid) return null;
+  var gr = grid.getBoundingClientRect(); if (!(gr.width > 0 && gr.height > 0)) return null;
+  var p = boardFinetune.positions[ix];
+  boardFtPopClose();
+  var D = { ix:ix, el:el, src:src, pid:(pid != null ? pid : null), tid:(tid != null ? tid : null),
+    sx:sx, sy:sy, x0:p.x, y0:p.y, w:p.w, h:p.h, gr:gr, moved:false };
+  boardFtDrag = D;
+  return D;
+}
+function boardFtDragMoveTo(sx, sy){
+  var D = boardFtDrag; if (!D || !boardFinetune) return;
+  var dx = sx - D.sx, dy = sy - D.sy;
+  if (!D.moved && (Math.abs(dx) + Math.abs(dy)) < 6) return;
+  if (!D.moved){ D.moved = true; D.el.classList.add('dragging'); }
+  var p = boardFinetune.positions[D.ix]; if (!p) return;
+  var nx = D.x0 + dx / D.gr.width * 100;
+  var ny = D.y0 + dy / D.gr.height * 100;
+  nx = Math.max(0, Math.min(100 - p.w, nx));
+  ny = Math.max(0, Math.min(100 - p.h, ny));
+  p.x = nx; p.y = ny;
+  D.el.style.left = 'calc(' + nx.toFixed(3) + '% + 4px)';
+  D.el.style.top = 'calc(' + ny.toFixed(3) + '% + 4px)';
+}
+function boardFtDragEnd(cancelled){
   var D = boardFtDrag; if (!D) return;
-  if (ev && ev.pointerId != null && ev.pointerId !== D.pid) return;
   boardFtDrag = null;
-  try{ D.el.releasePointerCapture(D.pid); }catch(e){}
+  try{ if (D.pid != null) D.el.releasePointerCapture(D.pid); }catch(e){}
   D.el.classList.remove('dragging');
   if (!boardFinetune){ boardRenderPending = false; return; }
   var p = boardFinetune.positions[D.ix]; if (!p) return;
@@ -16577,7 +16608,7 @@ function boardFtEndDrag(ev){
     p.x = boardFtSnap(p.x, halfX, Math.max(0, 100 - p.w));
     p.y = boardFtSnap(p.y, halfY, Math.max(0, 100 - p.h));
     boardFtApplyStyle(D.el, D.ix);
-  } else {
+  } else if (!cancelled){
     var c = boardFinetune.ed.cells[D.ix];
     if (c && c.t === 'court') boardFtPopOpen(D.ix, D.el);
   }
@@ -16789,41 +16820,78 @@ function boardBind(){
     if (ev.key === 'Enter' && ev.target && ev.target.id === 'bdNameIn'){ ev.preventDefault(); boardNameOk(); }
   });
   wrap.addEventListener('pointerdown', function(){ if (boardSound) boardAudioUnlock(); }, { passive:true });
-  /* v28 — 전체화면 미세조정: 코트 카드를 손가락/마우스로 끌어 자유 위치로 (Pointer Events · touch-action:none) */
+  /* v29 — 전체화면 미세조정 드래그: iPad Safari/PWA 에서 끌리지 않던 버그 수정
+     · 원인 1: 카드는 .bd-fpos 로 touch-action:none 이었지만 그 자식(점수·이름·배지·SVG)은
+       #boardWrap * / #boardWrap .ctb-card 의 touch-action:manipulation 이 그대로 남아 있었다.
+       손가락은 자식에 닿으므로 Safari 가 팬·스크롤 제스처로 가로채 pointercancel 을 보내 드래그가 죽었다.
+       → CSS #boardWrap.ftmode #bdGrid *{touch-action:none !important} 로 카드 안 모든 요소까지 막는다.
+     · 원인 2: pointerdown 의 ev.target.closest('[data-bd]') 제외는 툴바·팝업·모달만 정확히 빼도록
+       보여 주고, Pointer Events 와 별개로 Touch Events(touchstart/move/end/cancel · passive:false preventDefault)를
+       함께 받아 iPad Safari/PWA 에서 스크롤·바운스·길게 누르기 제스처가 끼어들 틈을 없앴다.
+     · boardFtDrag 하나만 쓰고 좌표는 절대값(sx·sy 기준)으로 계산하므로 두 이벤트가 같이 와도 중복 이동은 없다. */
+  function boardFtCardOf(ev){
+    var t = ev.target;
+    if (!t || !t.closest) return null;
+    if (t.closest('#bdFtBar, #bdFtPop, #bdModal, #bdScoreModal, #bdQueueModal, #bdResultModal, #bdKeypadModal')) return null;
+    return t.closest('#bdGrid [data-bd-ftix]');
+  }
+  function boardFtTouchById(list, id){
+    if (!list) return null;
+    for (var i = 0; i < list.length; i++){ if (list[i].identifier === id) return list[i]; }
+    return null;
+  }
   wrap.addEventListener('pointerdown', function(ev){
-    if (!boardFinetune) return;
-    if (ev.target && ev.target.closest && ev.target.closest('[data-bd]')) return;
-    var el = ev.target && ev.target.closest ? ev.target.closest('[data-bd-ftix]') : null;
-    if (!el) return;
+    if (!boardFinetune || boardFtDrag) return;
+    var el = boardFtCardOf(ev); if (!el) return;
     if (ev.pointerType === 'mouse' && ev.button !== 0) return;
-    var ix = parseInt(el.getAttribute('data-bd-ftix'), 10);
-    if (!(ix >= 0) || !boardFinetune.positions[ix]) return;
-    var grid = document.getElementById('bdGrid'); if (!grid) return;
-    var gr = grid.getBoundingClientRect(); if (!(gr.width > 0 && gr.height > 0)) return;
-    var p = boardFinetune.positions[ix];
-    boardFtPopClose();
-    boardFtDrag = { ix:ix, el:el, pid:ev.pointerId, sx:ev.clientX, sy:ev.clientY, x0:p.x, y0:p.y, w:p.w, h:p.h, gr:gr, moved:false };
+    var D = boardFtDragBegin(el, ev.clientX, ev.clientY, 'pointer', ev.pointerId, null);
+    if (!D) return;
     try{ el.setPointerCapture(ev.pointerId); }catch(e){}
-    if (ev.cancelable) ev.preventDefault();
+    if (ev.cancelable && ev.pointerType !== 'touch') ev.preventDefault();   /* 터치는 touchstart 쪽에서 막는다 */
   });
   wrap.addEventListener('pointermove', function(ev){
     var D = boardFtDrag; if (!D || !boardFinetune) return;
-    if (ev.pointerId !== D.pid) return;
-    var dx = ev.clientX - D.sx, dy = ev.clientY - D.sy;
-    if (!D.moved && (Math.abs(dx) + Math.abs(dy)) < 6) return;
-    D.moved = true;
-    D.el.classList.add('dragging');
-    var p = boardFinetune.positions[D.ix]; if (!p) return;
-    var nx = D.x0 + dx / D.gr.width * 100;
-    var ny = D.y0 + dy / D.gr.height * 100;
-    nx = Math.max(0, Math.min(100 - p.w, nx));
-    ny = Math.max(0, Math.min(100 - p.h, ny));
-    p.x = nx; p.y = ny;
-    D.el.style.left = 'calc(' + nx.toFixed(3) + '% + 4px)';
-    D.el.style.top = 'calc(' + ny.toFixed(3) + '% + 4px)';
+    if (D.pid == null || ev.pointerId !== D.pid) return;
+    boardFtDragMoveTo(ev.clientX, ev.clientY);
   });
-  wrap.addEventListener('pointerup', function(ev){ boardFtEndDrag(ev); });
-  wrap.addEventListener('pointercancel', function(ev){ boardFtEndDrag(ev); });
+  wrap.addEventListener('pointerup', function(ev){
+    var D = boardFtDrag; if (!D || D.pid == null || ev.pointerId !== D.pid) return;
+    boardFtDragEnd(false);
+  });
+  wrap.addEventListener('pointercancel', function(ev){
+    var D = boardFtDrag; if (!D || D.pid == null || ev.pointerId !== D.pid) return;
+    if (D.tid != null){ D.pid = null; return; }   /* 터치 스트림이 살아 있으면 터치로 마저 끈다 */
+    boardFtDragEnd(true);
+  });
+  wrap.addEventListener('touchstart', function(ev){
+    if (!boardFinetune) return;
+    var t = ev.changedTouches && ev.changedTouches[0]; if (!t) return;
+    var el = boardFtCardOf(ev); if (!el) return;
+    if (ev.touches && ev.touches.length > 1) return;
+    if (!boardFtDrag){
+      if (!boardFtDragBegin(el, t.clientX, t.clientY, 'touch', null, t.identifier)) return;
+    } else if (boardFtDrag.el === el && boardFtDrag.tid == null){
+      boardFtDrag.tid = t.identifier; boardFtDrag.src = 'both';   /* pointerdown 이 먼저 시작한 같은 손가락 */
+    }
+    if (ev.cancelable) ev.preventDefault();
+  }, { passive:false });
+  wrap.addEventListener('touchmove', function(ev){
+    var D = boardFtDrag; if (!D || !boardFinetune || D.tid == null) return;
+    var t = boardFtTouchById(ev.changedTouches, D.tid); if (!t) return;
+    if (ev.cancelable) ev.preventDefault();
+    boardFtDragMoveTo(t.clientX, t.clientY);
+  }, { passive:false });
+  wrap.addEventListener('touchend', function(ev){
+    var D = boardFtDrag; if (!D || D.tid == null) return;
+    var t = boardFtTouchById(ev.changedTouches, D.tid); if (!t) return;
+    if (ev.cancelable) ev.preventDefault();
+    boardFtDragEnd(false);
+  }, { passive:false });
+  wrap.addEventListener('touchcancel', function(ev){
+    var D = boardFtDrag; if (!D || D.tid == null) return;
+    var t = boardFtTouchById(ev.changedTouches, D.tid); if (!t) return;
+    boardFtDragEnd(true);
+  }, { passive:false });
   /* v23 — iOS Safari 더블터치 확대 방지 가드 (Safari 는 viewport user-scalable=no 를 무시한다)
      · gesturestart/gesturechange: 두 손가락 핀치로 페이지가 커지는 것만 취소(iOS Safari 전용 이벤트).
      · touchend: 300ms 안에 같은 자리를 두 번 탭했을 때 '버튼·카드·입력 같은 조작 요소가 아닌 곳'만 기본 동작(더블탭 확대)을 취소한다.
