@@ -1586,12 +1586,11 @@ body.board-on #boardWrap{display:flex}
 .bd-btn.on{background:rgba(125,245,201,.14);border-color:rgba(125,245,201,.55);color:#9dffdc}
 #bdFlipVBtn.on,#bdFlipHBtn.on{background:rgba(251,191,36,.16);border-color:#fbbf24;color:#fbbf24}
 #bdSoundBtn.on{background:rgba(125,245,201,.14);border-color:rgba(125,245,201,.55);color:#9dffdc}
-/* v25 — 📋 대기 · 🏆 결과 헤더 버튼 (기존 .bd-btn 과 같은 모양 · 대기 N경기 알약은 그대로) */
+/* v25 — 🏆 결과 헤더 버튼 (기존 .bd-btn 과 같은 모양 · v34 에서 📋 대기 버튼은 빼고 '대기 N경기' 알약만 남김) */
 .bd-hbtn{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:clamp(28px,2.15vw,34px);
   padding:0 clamp(8px,.8vw,13px);border-radius:9px;font-size:clamp(11px,.9vw,14px);font-weight:800;letter-spacing:-.01em;
   color:#dbeef0;background:rgba(255,255,255,.055);border:1px solid rgba(148,163,184,.28);white-space:nowrap;cursor:pointer;line-height:1}
 .bd-hbtn:active{filter:brightness(1.25)}
-#bdQueueBtn{color:#fde68a;border-color:rgba(251,191,36,.5);background:rgba(251,191,36,.1)}
 #bdResultBtn{color:#b9ffe6;border-color:rgba(125,245,201,.5);background:rgba(125,245,201,.1)}
 #bdPillWait[data-bd]{cursor:pointer}
 #bdLayoutBtn.on{background:rgba(125,245,201,.1);border-color:rgba(125,245,201,.42);color:#9dffdc}
@@ -1731,12 +1730,12 @@ body.board-on #boardWrap{display:flex}
 .ctb-card.vert .ctb-nextbar{gap:clamp(3px,.45vw,7px);padding:clamp(3px,.35vw,6px) clamp(5px,.55vw,9px)}
 
 /* 사무실 / 정보 패널 — 코트가 아닌 슬레이트 판 (초록빛 없음) */
-.ctb-info{position:relative;display:flex;align-items:center;justify-content:flex-end;gap:clamp(14px,2vw,30px);min-width:0;min-height:0;overflow:hidden;
+.ctb-info{position:relative;display:flex;align-items:center;justify-content:center;gap:clamp(14px,2vw,30px);min-width:0;min-height:0;overflow:hidden;
   border-radius:clamp(10px,.95vw,16px);padding:clamp(12px,1.5vw,24px) clamp(14px,1.85vw,30px);
   background:linear-gradient(160deg,#1d2530 0%,#19202a 100%);border:1.5px solid #2e3745;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
-/* v33 — 제목·범례를 시계 바로 왼쪽에 붙여 오른쪽으로 모은다(시계 왼쪽 빈 공간 제거 · 폰 가로·아이패드 공통) */
-.ctb-info-main{min-width:0;display:flex;flex-direction:column;align-items:flex-end;text-align:right;gap:clamp(3px,.55vw,10px)}
+/* v34 — 제목·범례 + 시계를 카드 정중앙에 모은다(가로: 한 줄 가운데 · 세로: 위아래로 쌓아 가운데) */
+.ctb-info-main{min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:clamp(3px,.55vw,10px)}
 .ctb-eyebrow{display:inline-flex;align-items:center;gap:7px;font-size:clamp(9px,.78vw,12.5px);font-weight:800;letter-spacing:.16em;color:#8ea0b4;white-space:nowrap}
 .ctb-eyebrow i{font-style:normal;width:7px;height:7px;border-radius:2px;background:#8ea0b4;display:inline-block;flex:none}
 .ctb-comp{font-size:clamp(17px,2.2vw,35px);font-weight:900;letter-spacing:-.03em;line-height:1.14;color:#f6fbfa;word-break:keep-all;overflow-wrap:anywhere}
@@ -1752,8 +1751,8 @@ body.board-on #boardWrap{display:flex}
   font-size:clamp(40px,6.6vw,106px);line-height:.9;letter-spacing:.005em;font-variant-numeric:tabular-nums;color:#f7fcfb;
   text-shadow:0 0 26px rgba(255,255,255,.06);white-space:nowrap}
 @media (max-width:900px){
-  .ctb-info{flex-direction:column;align-items:flex-start;justify-content:center;gap:6px}
-  .ctb-info-main{align-items:flex-start;text-align:left}
+  .ctb-info{flex-direction:column;align-items:center;justify-content:center;gap:6px}
+  .ctb-info-main{align-items:center;text-align:center}
   .ctb-clock{font-size:clamp(34px,7vw,64px)}
 }
 
@@ -2258,7 +2257,7 @@ body.board-on #boardWrap{display:flex}
   .ctb-card.half .ctb-holdpill{font-size:clamp(6.5px,min(.82vw,2.2cqh),12px);padding:0 clamp(3px,min(.35vw,.9cqh),6px)}
   .ctb-card.half .ctb-guide{font-size:clamp(6.5px,min(.72vw,1.9cqh),11px)}
 }
-/* v25 — 좁은 폰(≤560) 헤더 컴팩트: 새 📋 대기·🏆 결과 버튼이 들어가도 기존과 같은 줄 수 유지 */
+/* v25 — 좁은 폰(≤560) 헤더 컴팩트: 🏆 결과 버튼이 들어가도 기존과 같은 줄 수 유지 */
 @media (max-width:560px){
   .bd-head{gap:4px 8px}
   .bd-hdright{gap:4px}
@@ -16998,8 +16997,7 @@ function boardEnsureDom(){
       '<div class="bd-hdinfo" id="bdHdInfo"></div>' +
       '<div class="bd-hdright">' +
         '<span class="bd-pill" id="bdPillLive">진행 0코트</span>' +
-        '<span class="bd-pill wait" id="bdPillWait" data-bd="queue" role="button" tabindex="0" title="남은 경기 순서 보기">대기 0경기</span>' +
-        '<button type="button" class="bd-hbtn" id="bdQueueBtn" data-bd="queue" aria-haspopup="dialog">📋 대기</button>' +
+        '<span class="bd-pill wait" id="bdPillWait" data-bd="queue" role="button" tabindex="0" aria-haspopup="dialog" title="남은 경기 순서 보기">대기 0경기</span>' +
         '<button type="button" class="bd-hbtn" id="bdResultBtn" data-bd="results" aria-haspopup="dialog">🏆 결과</button>' +
         '<button type="button" class="bd-btn on" id="bdSoundBtn" data-bd="sound" aria-pressed="true">🔔 알림음 ON</button>' +
         '<button type="button" class="bd-btn" id="bdInputBtn" data-bd="input" aria-pressed="false">✏️ 입력 OFF</button>' +
@@ -17095,7 +17093,12 @@ function boardBind(){
     else if (el.getAttribute('data-bd-venue')) boardModalPickVenue(el.value);
   });
   wrap.addEventListener('keydown', function(ev){
-    if (ev.key === 'Enter' && ev.target && ev.target.id === 'bdNameIn'){ ev.preventDefault(); boardNameOk(); }
+    if (ev.key === 'Enter' && ev.target && ev.target.id === 'bdNameIn'){ ev.preventDefault(); boardNameOk(); return; }
+    /* v34 — 📋 대기 버튼을 빼고 '대기 N경기' 알약만 남겨, 알약(role=button)도 Enter·Space 로 열 수 있게 */
+    var kb = ev.target && ev.target.getAttribute ? ev.target : null;
+    if (kb && kb.getAttribute('data-bd') && kb.getAttribute('role') === 'button' && (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Spacebar')){
+      ev.preventDefault(); kb.click();
+    }
   });
   wrap.addEventListener('pointerdown', function(){ if (boardSound) boardAudioUnlock(); }, { passive:true });
   /* v29 — 전체화면 미세조정 드래그: iPad Safari/PWA 에서 끌리지 않던 버그 수정
