@@ -14915,7 +14915,8 @@ function boardPresetNormCell(c){
 }
 /* v28 — 자유 위치(freePositions): 칸 index → { x,y,w,h } 상대 좌표 % (보드 격자 영역 기준 · 반응형) */
 function boardPresetNormFree(raw, cells){
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  /* v30 — Firebase RTDB 는 0..n-1 숫자 키 객체(freePositions)를 배열로 돌려준다 · 배열도 그대로 읽는다 */
+  if (!raw || typeof raw !== 'object') return null;
   var n = (cells && cells.length) ? cells.length : 0;
   var out = {}, any = false;
   Object.keys(raw).forEach(function(k){
@@ -16544,7 +16545,7 @@ function boardFtStart(){
   pos = boardFtClonePos(pos);
   Object.keys(gp).forEach(function(k){ if (!pos[k]) pos[k] = gp[k]; });
   Object.keys(pos).forEach(function(k){ var c = draft.cells[k]; if (!c || (c.t !== 'court' && c.t !== 'info')) delete pos[k]; });
-  boardFinetune = { ed:draft, positions:pos };
+  boardFinetune = { ed:draft, positions:pos, touched:false };
   boardKpClose();
   var m = document.getElementById('bdModal'); if (m) m.hidden = true;
   boardNameEdit = null; boardDeleteArm = '';
@@ -16585,7 +16586,7 @@ function boardFtDragMoveTo(sx, sy){
   var D = boardFtDrag; if (!D || !boardFinetune) return;
   var dx = sx - D.sx, dy = sy - D.sy;
   if (!D.moved && (Math.abs(dx) + Math.abs(dy)) < 6) return;
-  if (!D.moved){ D.moved = true; D.el.classList.add('dragging'); }
+  if (!D.moved){ D.moved = true; D.el.classList.add('dragging'); boardFinetune.touched = true; }
   var p = boardFinetune.positions[D.ix]; if (!p) return;
   var nx = D.x0 + dx / D.gr.width * 100;
   var ny = D.y0 + dy / D.gr.height * 100;
@@ -16648,6 +16649,7 @@ function boardFtSetOrient(o){
   o = (o === 'h') ? 'h' : 'v';
   ed.cells[ix].o = o;
   p.o = o;
+  boardFinetune.touched = true;
   boardFtPopClose();
   renderCourtBoard();
   boardFtBarSync();
@@ -16656,6 +16658,7 @@ function boardFtReset(){
   if (!boardFinetune) return;
   var ed = boardFinetune.ed;
   boardFinetune.positions = boardFtGridPositions(ed);
+  boardFinetune.touched = false;
   ed.freePositions = null;
   boardFtPopClose();
   renderCourtBoard();
@@ -16681,30 +16684,35 @@ function boardFtDone(){
     if (p.o === 'h' || p.o === 'v') pos[ix].o = p.o;
   });
   var gp = boardFtGridPositions(ed);
-  var same = true, keys = Object.keys(gp);
+  var same = true, touched = !!ft.touched, keys = Object.keys(gp);
   if (Object.keys(pos).length !== keys.length) same = false;
   else keys.forEach(function(k){
     var a = gp[k], b = pos[k];
     if (!b || Math.abs(a.x - b.x) > 0.5 || Math.abs(a.y - b.y) > 0.5 || Math.abs(a.w - b.w) > 0.5 || Math.abs(a.h - b.h) > 0.5) same = false;
     if (b && (b.o === 'h' || b.o === 'v')) same = false;   /* 방향을 직접 고른 칸이 있으면 자유 위치로 저장 */
   });
-  if (same) delete ed.freePositions; else ed.freePositions = pos;
+  /* v30 — 사용자가 직접 옮기거나(gp 와 다름) 회전(touched · p.o)한 경우에는 freePositions 를 절대 지우지 않는다 */
+  if (same && !touched) delete ed.freePositions; else ed.freePositions = pos;
   var clean = boardDraftClean(ed);
   var nums = [];
   clean.cells.forEach(function(c){ if (c.t === 'court') nums.push(c.n); });
   boardFinetune = null; boardFtDrag = null; boardRenderPending = false;
   boardFtPopClose();
   boardFtBarSync();
-  renderCourtBoard();
-  boardEnsureCourts(nums, function(){
-    var found = false;
-    var list = boardPresetsAll().map(function(p){ if (p.id === clean.id){ found = true; return clean; } return p; });
-    if (!found) list.push(clean);
-    boardPresetsWrite(list);
-    boardModalVenue = clean.id;
-    boardSetVenue(clean.id);
-    boardLoadModalEdit();
-    boardToast('💾 ' + clean.name + ' 저장');
+  /* v30 — [완료] 즉시 저장·반영: 비동기 코트 생성(transaction)을 기다리지 않고
+     프리셋을 메모리(FBDATA)·기기(localStorage)·Firebase 에 먼저 쓰고, freePositions 가 들어간 그 프리셋으로 바로 그린다.
+     (v29 까지는 renderCourtBoard() 를 먼저 불러 옛 프리셋의 격자 자리로 되돌아갔고, 코트 생성이 지연·실패하면 영영 저장되지 않았다) */
+  var found = false;
+  var list = boardPresetsAll().map(function(p){ if (p.id === clean.id){ found = true; return clean; } return p; });
+  if (!found) list.push(clean);
+  boardPresetsWrite(list);
+  boardModalVenue = clean.id;
+  boardSetVenue(clean.id);   /* boardVenueId · localStorage · URL 갱신 + 저장된 clean 으로 renderCourtBoard() */
+  boardLoadModalEdit();
+  boardToast('💾 ' + clean.name + ' 저장');
+  /* 없는 번호 코트 생성은 따로 비동기로 — 지연·실패해도 freePositions 저장과 화면은 이미 반영됐다 */
+  boardEnsureCourts(nums, function(ok){
+    if (ok) boardRenderSoon();
   }, true);
 }
 
