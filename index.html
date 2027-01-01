@@ -2249,6 +2249,48 @@ body.board-on #boardWrap{display:flex}
   .bd-pill{padding:0 clamp(4px,min(.6vw,1.5cqh),9px)}
   .bd-btn,.bd-hbtn{padding:0 clamp(2px,min(.4vw,1cqh),9px);gap:2px;font-size:clamp(8px,min(.9vw,2.5cqh),13px)}
 }
+/* ===================== v28 — 3단계 초간결 배치 편집기 · 큰 숫자 키패드 · 전체화면 미세조정 ===================== */
+.bd-stepsec{margin-top:10px}
+.bd-steprow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bd-steprow .bd-mlbl{margin-bottom:0;min-width:96px}
+.bd-dimlbl{font-size:15px;font-weight:900;color:#b8d3cc}
+.bd-numbtn{display:inline-flex;align-items:center;justify-content:center;min-width:66px;height:48px;padding:0 14px;border-radius:12px;background:#111a23;border:1.5px solid rgba(46,230,166,.55);color:#eafff7;font-family:"Fredoka","JetBrains Mono",ui-monospace,monospace;font-size:24px;font-weight:900;line-height:1;cursor:pointer;font-variant-numeric:tabular-nums}
+.bd-numbtn.sm{min-width:58px;height:44px;font-size:21px}
+.bd-numbtn:active{filter:brightness(1.25)}
+.bd-x{flex:none;font-weight:900;color:#7b9a93;font-size:16px}
+.bd-numrow{display:flex;gap:5px;margin-bottom:8px}
+.bd-numact{flex:1 1 0;min-width:0;height:42px;padding:0 4px;border-radius:10px;font-size:14px;font-weight:900;color:#b8d3cc;background:rgba(255,255,255,.05);border:1px solid rgba(148,163,184,.24);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}
+.bd-numact.on{background:rgba(125,245,201,.16);border-color:#2ee6a6;color:#9dffdc}
+.bd-numact.ft{color:#fde68a;border-color:rgba(251,191,36,.5);background:rgba(251,191,36,.1)}
+.bd-numact:active{filter:brightness(1.2)}
+.bd-cgrid .bd-gridcell{min-height:58px}
+.bd-cgrid .bd-gridcell .gc-main{font-size:22px;line-height:1;font-family:"Fredoka","JetBrains Mono",ui-monospace,monospace}
+.bd-modal .bd-mcard{max-width:560px}
+@media (max-width:420px){ .bd-numact{font-size:12.5px} .bd-steprow .bd-mlbl{min-width:0} }
+/* 숫자 키패드 팝업 */
+.bd-kp{width:min(92vw,330px);border-radius:20px;padding:14px;background:#141b24;border:1px solid #2e3745;box-shadow:0 24px 80px rgba(0,0,0,.65);color:#eef6f4}
+.bd-kpdisp{height:64px;display:flex;align-items:flex-end;justify-content:flex-end;padding:0 14px 8px;border-radius:14px;background:#0f1318;border:1px solid #2e3745;font-family:"Fredoka","JetBrains Mono",ui-monospace,monospace;font-size:38px;font-weight:900;line-height:1;color:#f2fbf8;font-variant-numeric:tabular-nums;overflow:hidden}
+.bd-kpgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.bd-kpbtn{height:60px;border-radius:14px;border:1px solid rgba(148,163,184,.28);background:rgba(255,255,255,.06);color:#eef6f4;font-family:"Fredoka","JetBrains Mono",ui-monospace,monospace;font-size:26px;font-weight:900;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center;padding:0}
+.bd-kpbtn:active{filter:brightness(1.3)}
+.bd-kpbtn.back{font-size:22px}
+.bd-kpbtn.ok{background:#2ee6a6;border-color:#2ee6a6;color:#04211a;font-family:inherit;font-size:19px}
+/* 전체화면 미세조정 */
+.bd-ftbar{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:0 0 clamp(6px,.6vw,10px)}
+.bd-ftbar[hidden]{display:none}
+.bd-ftbtn{display:inline-flex;align-items:center;justify-content:center;height:clamp(38px,3vw,50px);padding:0 clamp(16px,1.6vw,26px);border-radius:12px;font-size:clamp(15px,1.35vw,21px);font-weight:900;color:#cfe6e0;background:rgba(255,255,255,.07);border:1px solid rgba(148,163,184,.3);cursor:pointer;white-space:nowrap}
+.bd-ftbtn.done{background:#2ee6a6;border-color:#2ee6a6;color:#04211a}
+.bd-ftbtn:active{filter:brightness(1.2)}
+#boardWrap.ftmode .bd-head, #boardWrap.ftmode .bd-extra{display:none !important}
+#boardWrap.ftmode .bd-body{padding-top:0}
+.bd-grid.free{display:block;position:relative}
+.bd-fpos{position:absolute;margin:0}
+#boardWrap.ftmode .bd-fpos{touch-action:none;cursor:grab;outline:2px dashed rgba(251,191,36,.7);outline-offset:-3px;border-radius:clamp(10px,.95vw,16px)}
+#boardWrap.ftmode .bd-fpos.dragging{cursor:grabbing;z-index:6;outline-color:#2ee6a6;filter:brightness(1.1)}
+.bd-ftpop{position:absolute;z-index:45;display:flex;gap:6px;padding:6px;border-radius:14px;background:#141b24;border:1px solid #2e3745;box-shadow:0 14px 40px rgba(0,0,0,.6)}
+.bd-ftpop[hidden]{display:none}
+.bd-ftpbtn{display:inline-flex;align-items:center;justify-content:center;height:42px;padding:0 16px;border-radius:10px;font-size:15px;font-weight:900;color:#b8d3cc;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.28);cursor:pointer;white-space:nowrap}
+.bd-ftpbtn.on{background:rgba(125,245,201,.16);border-color:#2ee6a6;color:#9dffdc}
 </style>
 </head>
 <body>
@@ -14824,7 +14866,7 @@ function boardViewFlipSection(){
     return '<button type="button" class="bd-vfchip' + (on ? ' on' : '') + '" data-bd="vf-court" data-court="' + esc(it.key) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(it.name) + '</button>';
   }).join('');
   return '<div class="bd-msec bd-vfsec">' +
-    '<div class="bd-mlbl">👁 내 화면 A/B 반전 (전광판만) <span>이 모니터만 · 다른 기기·점수 그대로</span></div>' +
+    '<div class="bd-mlbl">👁 내 화면 A/B 반전</div>' +
     (chips ? '<div class="bd-vfchips" aria-label="코트별 A/B 반전">' + chips + '</div>' : '') +
   '</div>';
 }
@@ -14845,8 +14887,11 @@ var BD_PRESETS_LS = 'techminton_league_board_presets_ls';
 var BD_VENUE_KEY = 'techminton_league_board_venue';
 var BD_DEFAULT_VENUE = 'gym';
 var BD_DEFAULT_VENUE_NAME = '태전테크민턴 (기본 5코트)';
-var BD_COLS_MAX = 5, BD_ROWS_MAX = 4;
-var BD_COURT_MAX = 12;   /* v27 — 배치 설정에서 직접 만들 수 있는 코트 최대 개수(6 → 7 → 8 → 9 → … → 12) */
+var BD_COLS_MAX = 20, BD_ROWS_MAX = 20;   /* v28 — 세로(열)·가로(행) 격자 크기 상한 (18코트 3×6 등 실용 범위 자유) */
+var BD_COURT_MAX = 999;   /* v28 — ① 코트 수 숫자 키패드 입력 상한 없음(실용 범위 1~999) */
+var BD_BRAND_TITLE = '태전테크민턴 코트 전광판';
+var boardFinetune = null, boardFtDrag = null, boardFtPopIx = -1, boardRenderPending = false;
+var boardKp = null;
 var boardUrlVenue = '';
 try{
   var _bvm = /(?:^|[?&])venue=([^&#]*)/.exec(String(location.search || ''));
@@ -14860,20 +14905,49 @@ function boardPresetNormCell(c){
   if (c.t === 'info') return { t:'info' };
   if (c.t === 'court'){
     var n = parseInt(c.n != null ? c.n : c.num, 10);
-    if (!(n >= 1 && n <= 99)) return { t:'empty' };
+    if (!(n >= 1 && n <= 999)) return { t:'empty' };
     return { t:'court', n:n, o:((c.o || c.orient) === 'h') ? 'h' : 'v' };
   }
   return { t:'empty' };
 }
+/* v28 — 자유 위치(freePositions): 칸 index → { x,y,w,h } 상대 좌표 % (보드 격자 영역 기준 · 반응형) */
+function boardPresetNormFree(raw, cells){
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  var n = (cells && cells.length) ? cells.length : 0;
+  var out = {}, any = false;
+  Object.keys(raw).forEach(function(k){
+    var ix = parseInt(k, 10);
+    if (!(ix >= 0 && (n ? ix < n : true))) return;
+    var p = raw[k]; if (!p || typeof p !== 'object') return;
+    var x = Number(p.x), y = Number(p.y), w = Number(p.w), h = Number(p.h);
+    if (!(isFinite(x) && isFinite(y) && isFinite(w) && isFinite(h))) return;
+    if (!(w > 0 && h > 0)) return;
+    out[ix] = { x:Math.max(0, Math.min(100, x)), y:Math.max(0, Math.min(100, y)),
+      w:Math.max(0.5, Math.min(100, w)), h:Math.max(0.5, Math.min(100, h)) };
+    if (p.o === 'h' || p.o === 'v') out[ix].o = p.o;   /* v28 — 미세조정에서 직접 고른 가로/세로(있으면 자동 비율보다 우선) */
+    any = true;
+  });
+  return any ? out : null;
+}
 function boardPresetNorm(p){
   if (!p || typeof p !== 'object' || !p.id || !p.name) return null;
   if (String(p.id) === BD_DEFAULT_VENUE) return null;
+  /* v28 — 저장 형식은 그대로(cols=좌우 열, rows=위아래 행)라 기존 프리셋도 안전하게 호환된다.
+     화면에서는 지렌님 기준(가로=행=rows, 세로=열=cols)으로 보여 준다. */
   var cols = Math.max(1, Math.min(BD_COLS_MAX, parseInt(p.cols, 10) || 3));
   var rows = Math.max(1, Math.min(BD_ROWS_MAX, parseInt(p.rows, 10) || 2));
   var src = Array.isArray(p.cells) ? p.cells : [];
   var cells = [];
   for (var i=0;i<cols*rows;i++) cells.push(boardPresetNormCell(src[i]));
-  return { id:String(p.id), name:String(p.name).slice(0, 24), cols:cols, rows:rows, cells:cells, at:Number(p.at) || 0 };
+  var maxN = 0, cnt = 0;
+  cells.forEach(function(c){ if (c.t === 'court'){ cnt++; if (c.n > maxN) maxN = c.n; } });
+  var cc = parseInt(p.courtCount, 10);
+  if (!(cc >= 1 && cc <= 999)) cc = maxN || cnt || 6;
+  if (cc < maxN) cc = maxN;
+  var out = { id:String(p.id), name:String(p.name).slice(0, 24), cols:cols, rows:rows, courtCount:cc, cells:cells, at:Number(p.at) || 0 };
+  var fp = boardPresetNormFree(p.freePositions, cells);
+  if (fp) out.freePositions = fp;
+  return out;
 }
 function boardPresetListFrom(raw){
   var out = [];
@@ -14897,9 +14971,14 @@ function boardVenueFind(id){
   return null;
 }
 function boardVenueCurrent(){
+  if (boardFinetune && boardFinetune.ed){
+    var fe = boardFinetune.ed;
+    return { isDefault:false, id:fe.id, name:fe.name, cols:fe.cols, rows:fe.rows, cells:fe.cells,
+      courtCount:fe.courtCount, freePositions:boardFinetune.positions, isFinetune:true };
+  }
   if (boardVenueId && boardVenueId !== BD_DEFAULT_VENUE){
     var p = boardVenueFind(boardVenueId);
-    if (p) return { isDefault:false, id:p.id, name:p.name, cols:p.cols, rows:p.rows, cells:p.cells };
+    if (p) return { isDefault:false, id:p.id, name:p.name, cols:p.cols, rows:p.rows, cells:p.cells, courtCount:p.courtCount, freePositions:p.freePositions || null };
   }
   return { isDefault:true, id:BD_DEFAULT_VENUE, name:BD_DEFAULT_VENUE_NAME, cols:3, rows:2, cells:[] };
 }
@@ -14923,47 +15002,10 @@ function boardPresetsWrite(list){
   return false;
 }
 function boardNewPreset(name){
-  return { id: boardPresetId(), name:String(name || '학교').slice(0, 24), cols:3, rows:2, at:Date.now(),
-    cells:[ { t:'info' }, { t:'court', n:1, o:'v' }, { t:'court', n:2, o:'v' }, { t:'court', n:3, o:'v' }, { t:'court', n:4, o:'v' }, { t:'empty' } ] };
-}
-/* ---------- v15 원터치 템플릿 7종 ----------
-   · 칸을 일일이 누르지 않고 한 번에 채운다(모달 편집기 초안만 바꿈 — [저장]을 눌러야 Firebase에 기록)
-   · 적용 뒤에도 격자 크기(가로 1~5 × 세로 1~4 = 최대 20칸)와 칸 편집으로 자유롭게 고칠 수 있다 */
-var BD_TEMPLATES = [
-  { key:'2x1',  label:'2코트 (2×1)',  cols:2, rows:1, cells:[1, 2] },
-  { key:'3x1',  label:'3코트 (3×1)',  cols:3, rows:1, cells:[1, 2, 3] },
-  { key:'4x1',  label:'4코트 (4×1)',  cols:4, rows:1, cells:[1, 2, 3, 4] },
-  { key:'5x1',  label:'5코트 (5×1)',  cols:5, rows:1, cells:[1, 2, 3, 4, 5] },
-  { key:'5x32', label:'5코트 (3+2)',  cols:3, rows:2, cells:[1, 2, 3, 4, 5, 'info'] },
-  { key:'6x2',  label:'6코트 (3×2)',  cols:3, rows:2, cells:[1, 2, 3, 4, 5, 6] },
-  { key:'9x3',  label:'9코트 (3×3)',  cols:3, rows:3, cells:[1, 2, 3, 4, 5, 6, 7, 8, 9] }
-];
-function boardTemplateCells(t){
-  return (t.cells || []).map(function(c){ return (c === 'info') ? { t:'info' } : { t:'court', n:c, o:'v' }; });
-}
-function boardTemplateFind(key){
-  for (var i=0;i<BD_TEMPLATES.length;i++) if (BD_TEMPLATES[i].key === key) return BD_TEMPLATES[i];
-  return null;
-}
-function boardTemplateIsActive(ed, t){
-  if (!ed || ed.cols !== t.cols || ed.rows !== t.rows) return false;
-  if ((ed.cells || []).length !== t.cols * t.rows) return false;
-  var want = boardTemplateCells(t);
-  for (var i=0;i<want.length;i++){
-    var a = boardPresetNormCell(ed.cells[i]), b = want[i];
-    if (a.t !== b.t) return false;
-    if (a.t === 'court' && (a.n !== b.n || a.o !== b.o)) return false;
-  }
-  return true;
-}
-function boardApplyTemplate(key){
-  var ed = boardEditPreset; if (!ed || ed.id === BD_DEFAULT_VENUE) return;
-  var t = boardTemplateFind(key); if (!t) return;
-  ed.cols = t.cols; ed.rows = t.rows;
-  ed.cells = boardTemplateCells(t);
-  boardSelCell = -1;
-  boardBuildModalContent();
-  boardToast('🧩 ' + t.label + ' 템플릿 적용 · 칸을 손보고 저장을 누르세요');
+  /* v28 — 새 프리셋: 가로 3 × 세로 2 = 6칸, 코트 수 6, 빈 격자(직접 톡·톡 번호 찍기) */
+  var cells = [];
+  for (var i=0;i<6;i++) cells.push({ t:'empty' });
+  return { id: boardPresetId(), name:String(name || '학교').slice(0, 24), cols:2, rows:3, courtCount:6, cells:cells, at:Date.now() };
 }
 function boardSetVenue(id){
   id = String(id || BD_DEFAULT_VENUE);
@@ -15502,8 +15544,8 @@ function boardCompTitle(compId){
 }
 
 /* ---------- HTML 조각 ---------- */
-function boardInfoHtml(title, style){
-  return '<div class="ctb-info" data-bd-slot="info" data-bd-info="1" data-bd-phase="info" style="' + style + '">' +
+function boardInfoHtml(title, style, extraCls, extraAttrs){
+  return '<div class="ctb-info' + (extraCls ? (' ' + extraCls) : '') + '" data-bd-slot="info" data-bd-info="1" data-bd-phase="info" style="' + style + '"' + (extraAttrs || '') + '>' +
     '<div class="ctb-info-main">' +
       '<div class="ctb-eyebrow"><i></i>사무실 · 본부석 안내</div>' +
       '<div class="ctb-comp">' + esc(title) + '</div>' +
@@ -15526,7 +15568,8 @@ function boardCardHtml(entry, opts){
   var effFlip = boardEffectiveFlip(st.courtId, !!(st.lv && st.lv.flip === true));
   if (opts.nowStates) opts.nowStates[stateKey].hold = !!hold;
   var cls = 'ctb-card ' + (orient === 'h' ? 'horiz' : 'vert') + (isHalf ? ' half' : '') + ' ' +
-    (st.phase === 'live' ? 'live' : (st.phase === 'next' ? ('next' + (hold ? ' hold' : '')) : (st.phase === 'empty' ? 'idle empty' : 'idle')));
+    (st.phase === 'live' ? 'live' : (st.phase === 'next' ? ('next' + (hold ? ' hold' : '')) : (st.phase === 'empty' ? 'idle empty' : 'idle'))) +
+    (opts.cls ? (' ' + opts.cls) : '');
   /* v25 — 현재 경기(경기 중·다음 입장)의 큰 한글 단계 라벨: 예선 1조 3경기 / 준결승(4강) / 결승 / 3·4위전 */
   var stageTxt = '';
   if (st.cur && !st.missingInfo && (st.phase === 'live' || st.phase === 'next')){
@@ -15541,6 +15584,7 @@ function boardCardHtml(entry, opts){
     (hold ? ' data-bd-hold="1" data-bd-hold-by="' + esc(hold.byTag) + '" data-bd-hold-live="' + (hold.byLive ? '1' : '0') + '"' : '') +
     (hold ? ' data-bd-blocked="1"' : '') +
     (opts.gridKey ? ' data-bd-key="' + esc(opts.gridKey) + '"' : '') +
+    (opts.ftIx != null ? ' data-bd-ftix="' + esc(opts.ftIx) + '"' : '') +
     (opts.style ? ' style="' + opts.style + '"' : '') + (opts.autoOrient && !isHalf ? ' data-bd-auto-orient="1"' : '');
   var pill;
   if (st.phase === 'live') pill = '<span class="ctb-pill"><span class="ctb-dot"></span>경기 중</span>';
@@ -15672,9 +15716,10 @@ function boardSplitCardHtml(entry, opts){
   var laneB = { courtId:entry.courtId, court:c, name:entry.name, lane:'b' };
   var innerA = boardCardHtml(laneA, { lane:'a', orient:orient, half:true, slotKey:'', num:opts.num, nowStates:opts.nowStates });
   var innerB = boardCardHtml(laneB, { lane:'b', orient:orient, half:true, slotKey:'', num:opts.num, nowStates:opts.nowStates });
-  var attrs = ' class="ctb-split ' + (orient === 'h' ? 'horiz' : 'vert') + '" data-bd-split="1" data-bd-court="' + esc(entry.courtId) + '" data-bd-slot="' + esc(slotKey) + '"' +
+  var attrs = ' class="ctb-split ' + (orient === 'h' ? 'horiz' : 'vert') + (opts.cls ? (' ' + opts.cls) : '') + '" data-bd-split="1" data-bd-court="' + esc(entry.courtId) + '" data-bd-slot="' + esc(slotKey) + '"' +
     (opts.num ? ' data-bd-num="' + esc(opts.num) + '"' : '') +
     (opts.gridKey ? ' data-bd-key="' + esc(opts.gridKey) + '"' : '') +
+    (opts.ftIx != null ? ' data-bd-ftix="' + esc(opts.ftIx) + '"' : '') +
     (opts.autoOrient ? ' data-bd-auto-orient="1" data-bd-orient="' + orient + '"' : '') +
     (opts.style ? ' style="' + opts.style + '"' : '');
   return '<div' + attrs + '>' + innerA + innerB + '</div>';
@@ -15786,7 +15831,9 @@ function boardUpdateHead(stats, title){
   if (hd){
     var showHdInfo = vn ? (vn.isDefault ? (boardLayout === 'grid') : !boardVenueHasInfo(vn)) : (boardLayout === 'grid');
     if (showHdInfo){
-      hd.innerHTML = '<span class="bd-hdcomp">' + esc(title) + '</span><span class="bd-hdclock" data-bd-clock>' + esc(boardClockText()) + '</span>';
+      /* v28 — 상단 제목 중복 제거: 대회명이 있으면 대회명만, 없으면 브랜드 제목 한 번만 보여 주고 시계만 붙인다 */
+      var compBit = (title && title !== BD_BRAND_TITLE) ? ('<span class="bd-hdcomp">' + esc(title) + '</span>') : '';
+      hd.innerHTML = compBit + '<span class="bd-hdclock" data-bd-clock>' + esc(boardClockText()) + '</span>';
     } else hd.innerHTML = '';
   }
 }
@@ -15851,6 +15898,7 @@ function boardApplyGridOrient(){
 }
 function renderCourtBoard(){
   if (!boardMode) return;
+  if (boardFtDrag){ boardRenderPending = true; return; }   /* v28 — 미세조정 드래그 중에는 다시 그리지 않는다 */
   boardEnsureDom();
   var wrap = document.getElementById('boardWrap');
   var gridEl = document.getElementById('bdGrid'), extraEl = document.getElementById('bdExtra');
@@ -15858,6 +15906,7 @@ function renderCourtBoard(){
   var idx = boardCourtIndex();
   var venue = boardVenueCurrent();
   var isDefVenue = venue.isDefault;
+  if (boardFinetune) boardFtPopClose();
   /* URL ?venue={id} 로 들어온 학교 배치는 이 기기의 장소로도 기억한다(홈 화면 아이콘은 ?board=1 로 열리므로) */
   if (boardUrlVenue && boardUrlVenue !== BD_DEFAULT_VENUE && boardVenueId === boardUrlVenue && !isDefVenue){
     try{ localStorage.setItem(BD_VENUE_KEY, boardVenueId); }catch(e){}
@@ -15915,44 +15964,76 @@ function renderCourtBoard(){
     extraEl.innerHTML = extrasG.map(function(id){ return boardExtraHtml(id, idx, nowStates); }).join('');
     extraEl.style.display = extrasG.length ? '' : 'none';
   } else {
-    /* 학교별 배치 프리셋 — rows/cols 순서만 뒤집어(상하·좌우 반전) 글자는 절대 뒤집지 않는다 */
+    /* 학교별 배치 프리셋 — v28: 일반 격자 모드 / 자유 위치(freePositions) 모드
+       · 가로=행(rows) × 세로=열(cols) · rows/cols 순서만 뒤집어(상하·좌우 반전) 글자는 절대 뒤집지 않는다 */
     var pCols = venue.cols, pRows = venue.rows, pCells = venue.cells;
-    var order = [];
-    for (var rr=0; rr<pRows; rr++){
-      var rowIx = [];
-      for (var cc=0; cc<pCols; cc++) rowIx.push(rr * pCols + cc);
-      if (boardFlipH) rowIx.reverse();
-      order.push(rowIx);
-    }
-    if (boardFlipV) order.reverse();
-    var flat = [];
-    order.forEach(function(rw){ rw.forEach(function(ix){ flat.push(ix); }); });
+    var pFree = venue.freePositions && typeof venue.freePositions === 'object' ? venue.freePositions : null;
     /* v15: 3줄 이상으로 꽉 채우는 격자(9코트 3×3 · 4줄 등)는 dense — 카드 하나의 높이(--bd-ch, 보드 높이 기준 cqh)에 맞춰 글자를 줄인다 */
     var pDense = (pRows >= 3) ? ' dense' : '';
-    gridEl.className = 'bd-grid preset' + pDense + (boardFlipV ? ' flipv' : '') + (boardFlipH ? ' fliph' : '');
+    var showFlipV = boardFinetune ? false : !!boardFlipV;
+    var showFlipH = boardFinetune ? false : !!boardFlipH;
     if (pDense) gridEl.style.setProperty('--bd-ch', (((88 - (pRows - 1) * 1.5) / pRows).toFixed(2)) + 'cqh');
     else gridEl.style.removeProperty('--bd-ch');
-    gridEl.style.gridTemplateColumns = 'repeat(' + pCols + ',minmax(0,1fr))';
-    gridEl.style.gridTemplateRows = 'repeat(' + pRows + ',minmax(0,1fr))';
-    gridEl.innerHTML = flat.map(function(ix){
-      var cell = pCells[ix] || { t:'empty' };
-      var slotKey = 'g' + ix;
-      if (cell.t === 'info') return boardInfoHtml(title, '');
-      if (cell.t === 'court'){
-        var orient = cell.o === 'h' ? 'h' : 'v';
+    if (pFree){
+      gridEl.className = 'bd-grid preset free' + pDense + (showFlipV ? ' flipv' : '') + (showFlipH ? ' fliph' : '');
+      gridEl.innerHTML = Object.keys(pFree).map(Number).sort(function(a, b){ return a - b; }).map(function(ix){
+        var cell = pCells[ix] || { t:'empty' };
+        if (cell.t !== 'info' && cell.t !== 'court') return '';
+        var fp = pFree[ix];
+        var fx = Number(fp.x) || 0, fy = Number(fp.y) || 0, fw = Number(fp.w) || 10, fh = Number(fp.h) || 10;
+        if (showFlipH) fx = 100 - fx - fw;
+        if (showFlipV) fy = 100 - fy - fh;
+        var stStyle = 'left:calc(' + fx.toFixed(3) + '% + 4px);top:calc(' + fy.toFixed(3) + '% + 4px);width:calc(' + fw.toFixed(3) + '% - 8px);height:calc(' + fh.toFixed(3) + '% - 8px);';
+        var slotKey = 'f' + ix;
+        var ftIx = boardFinetune ? ix : null;
+        if (cell.t === 'info') return boardInfoHtml(title, stStyle, 'bd-fpos', (ftIx != null ? (' data-bd-ftix="' + ix + '"') : ''));
+        var fpO = (fp.o === 'h' || fp.o === 'v') ? fp.o : '';
+        var orient = fpO || boardGridOrient[slotKey] || (cell.o === 'h' ? 'h' : 'v');
         var cid = idx.byNum[cell.n] || '';
+        var fopts = { slotKey:slotKey, orient:orient, num:cell.n, nowStates:nowStates, style:stStyle, cls:'bd-fpos', gridKey:slotKey, autoOrient:!fpO, ftIx:ftIx };
         if (cid){
-          var crt = idx.d.courts[cid];
-          return boardSplitCardHtml({ courtId:cid, court:crt, name:(crt.name || (cell.n + '코트')), slotKey:slotKey },
-            { slotKey:slotKey, orient:orient, num:cell.n, nowStates:nowStates });
+          var crtf = idx.d.courts[cid];
+          return boardSplitCardHtml({ courtId:cid, court:crtf, name:(crtf.name || (cell.n + '코트')), slotKey:slotKey }, fopts);
         }
-        return boardSplitCardHtml({ slotKey:slotKey, name:(cell.n + '코트'), empty:true, unregistered:true, courtId:'', court:null },
-          { slotKey:slotKey, orient:orient, num:cell.n, nowStates:nowStates });
+        return boardSplitCardHtml({ slotKey:slotKey, name:(cell.n + '코트'), empty:true, unregistered:true, courtId:'', court:null }, fopts);
+      }).join('');
+      extraEl.innerHTML = '';
+      extraEl.style.display = 'none';
+    } else {
+      var order = [];
+      for (var rr=0; rr<pRows; rr++){
+        var rowIx = [];
+        for (var cc=0; cc<pCols; cc++) rowIx.push(rr * pCols + cc);
+        if (showFlipH) rowIx.reverse();
+        order.push(rowIx);
       }
-      return '<div class="bd-cell-empty" data-bd-empty="1" data-bd-slot="' + slotKey + '" aria-hidden="true"></div>';
-    }).join('');
-    extraEl.innerHTML = '';
-    extraEl.style.display = 'none';
+      if (showFlipV) order.reverse();
+      var flat = [];
+      order.forEach(function(rw){ rw.forEach(function(ix){ flat.push(ix); }); });
+      gridEl.className = 'bd-grid preset' + pDense + (showFlipV ? ' flipv' : '') + (showFlipH ? ' fliph' : '');
+      gridEl.style.gridTemplateColumns = 'repeat(' + pCols + ',minmax(0,1fr))';
+      gridEl.style.gridTemplateRows = 'repeat(' + pRows + ',minmax(0,1fr))';
+      gridEl.innerHTML = flat.map(function(ix){
+        var cell = pCells[ix] || { t:'empty' };
+        var slotKey = 'g' + ix;
+        if (cell.t === 'info') return boardInfoHtml(title, '');
+        if (cell.t === 'court'){
+          var gkey = 'p' + ix;
+          /* v28 — 코트 카드 실제 크기 비율로 가로/세로 자동(가로로 넓으면 좌우 점수 배치) */
+          var orient = boardGridOrient[gkey] || (cell.o === 'h' ? 'h' : 'v');
+          var cid = idx.byNum[cell.n] || '';
+          var gopts = { slotKey:slotKey, orient:orient, num:cell.n, nowStates:nowStates, gridKey:gkey, autoOrient:true };
+          if (cid){
+            var crt = idx.d.courts[cid];
+            return boardSplitCardHtml({ courtId:cid, court:crt, name:(crt.name || (cell.n + '코트')), slotKey:slotKey }, gopts);
+          }
+          return boardSplitCardHtml({ slotKey:slotKey, name:(cell.n + '코트'), empty:true, unregistered:true, courtId:'', court:null }, gopts);
+        }
+        return '<div class="bd-cell-empty" data-bd-empty="1" data-bd-slot="' + slotKey + '" aria-hidden="true"></div>';
+      }).join('');
+      extraEl.innerHTML = '';
+      extraEl.style.display = 'none';
+    }
   }
   /* 상태 전이: 경기 중 → 다음 입장(승격)/비움 → 펄스 + 알림음 */
   var trans = [];
@@ -16052,7 +16133,7 @@ function boardBuildModalContent(){
     venueOpts += '<option value="' + esc(p.id) + '"' + (p.id === boardModalVenue ? ' selected' : '') + '>' + esc(p.name) + '</option>';
   });
   var venueSec = '<div class="bd-msec bd-vsec">' +
-      '<div class="bd-mlbl">장소 (배치 프리셋) <span>기기·아이패드에서 똑같이 동기화</span></div>' +
+      '<div class="bd-mlbl">장소</div>' +
       '<div class="bd-vrow">' +
         '<select id="bdVenueSel" data-bd-venue="1" aria-label="장소 선택">' + venueOpts + '</select>' +
         '<button type="button" class="bd-vbtn" data-bd="venue-add">+ 학교 추가</button>' +
@@ -16098,83 +16179,40 @@ function boardBuildModalContent(){
         '<button type="button" class="bd-mbtn pri" data-bd="modal-close">닫기</button></div>';
     return;
   }
-  /* 학교 프리셋 — 격자 편집기 */
+  /* v28 — 커스텀 프리셋 3단계 초간결 편집기 (원터치 템플릿·작은 설명 문구 0개) */
   var ed = boardEditPreset;
   if (!ed){ boardModalVenue = BD_DEFAULT_VENUE; boardEditPreset = null; boardBuildModalContent(); return; }
   var cols = ed.cols, rowsN = ed.rows;
-  /* v27 — 코트 번호 칩은 최소 1~9코트를 항상 보여 주고, 격자 칸 수·실제 코트 수가 더 많으면 그만큼 늘린다(최대 12코트) */
-  var maxCourt = Math.max(9, Math.min(BD_COURT_MAX, cols * rowsN));
-  idx.ids.forEach(function(id){ var n = courtNameNum(idx.d.courts[id] || {}); if (n < 100000 && n > maxCourt) maxCourt = n; });
-  ed.cells.forEach(function(c){ if (c && c.t === 'court' && c.n > maxCourt) maxCourt = c.n; });
-  var nextNm = courtNextDefaultName(idx.d);
-  var nextNum = parseInt(nextNm, 10) || 1;
-  var canAddMore = nextNum <= BD_COURT_MAX && idx.ids.length < BD_COURT_MAX;
-  var courtSec = '<div class="bd-msec bd-addsec"><div class="bd-mlbl">🏟️ 코트 추가 <span>지금 ' + idx.ids.length + '개 · 새 코트를 만들어 칸에 바로 배치</span></div>' +
-    '<div class="bd-vrow">' +
-      '<button type="button" class="bd-vbtn pri" data-bd="court-add"' + (canAddMore ? '' : ' disabled') + '>' + (canAddMore ? ('+ ' + esc(nextNm) + ' 추가') : ('최대 ' + BD_COURT_MAX + '코트')) + '</button>' +
-    '</div>' +
-    (canAddMore ? '' : '<div class="bd-mnote">코트는 최대 ' + BD_COURT_MAX + '개까지 만들 수 있어요</div>') +
-  '</div>';
-  var optNums = function(cur, max){
-    var o = '';
-    for (var i=1;i<=max;i++) o += '<option value="' + i + '"' + (i === cur ? ' selected' : '') + '>' + i + '</option>';
-    return o;
-  };
-  var tplBtns = BD_TEMPLATES.map(function(t){
-    var on = boardTemplateIsActive(ed, t);
-    return '<button type="button" class="bd-tplbtn' + (on ? ' on' : '') + '" data-bd="tpl" data-tpl="' + esc(t.key) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(t.label) + '</button>';
-  }).join('');
-  var tplSec = '<div class="bd-msec bd-tplsec"><div class="bd-mlbl">원터치 템플릿 <span>한 번에 채우고 아래에서 자유롭게 수정</span></div>' +
-    '<div class="bd-tplgrid">' + tplBtns + '</div></div>';
-  var sizeSec = '<div class="bd-msec"><div class="bd-mlbl">격자 크기 <span>가로(열) × 세로(행)</span></div>' +
-    '<div class="bd-vrow bd-sizerow">' +
-      '<label for="bdColsSel">가로 <select id="bdColsSel" data-bd-cols="1">' + optNums(cols, BD_COLS_MAX) + '</select></label>' +
-      '<span class="bd-x">×</span>' +
-      '<label for="bdRowsSel">세로 <select id="bdRowsSel" data-bd-rows="1">' + optNums(rowsN, BD_ROWS_MAX) + '</select></label>' +
-    '</div></div>';
+  var count = boardEnsureEdCount(ed);
+  var numBtns = '<button type="button" class="bd-numact on" data-bd="num-mode" data-kind="direct" aria-pressed="true">직접</button>' +
+    '<button type="button" class="bd-numact" data-bd="num-auto" data-kind="col">세로</button>' +
+    '<button type="button" class="bd-numact" data-bd="num-auto" data-kind="row">가로</button>' +
+    '<button type="button" class="bd-numact" data-bd="num-auto" data-kind="clear">초기화</button>' +
+    '<button type="button" class="bd-numact ft" data-bd="ft-start">미세조정</button>';
   var cellsHtml = '';
-  for (var r=0; r<rowsN; r++){
-    for (var c=0; c<cols; c++){
-      var ix = r*cols + c, cell = ed.cells[ix] || { t:'empty' };
-      var lab = '빈 공간', sub = '', cls2 = ' empty';
-      if (cell.t === 'info'){ lab = '사무실'; sub = '안내'; cls2 = ' info'; }
-      else if (cell.t === 'court'){
-        var regCell = !!idx.byNum[cell.n];
-        lab = cell.n + '코트'; sub = (cell.o === 'h' ? '가로형' : '세로형') + (regCell ? '' : ' · 미등록');
-        cls2 = ' court' + (regCell ? '' : ' unreg');
-      }
-      cellsHtml += '<button type="button" class="bd-gridcell' + cls2 + (ix === boardSelCell ? ' on' : '') + '" data-bd="cell-pick" data-cell="' + ix + '" aria-pressed="' + (ix === boardSelCell ? 'true' : 'false') + '">' +
-        '<span class="gc-main">' + esc(lab) + '</span>' + (sub ? '<span class="gc-sub">' + esc(sub) + '</span>' : '') + '</button>';
+  for (var ix=0; ix<ed.cells.length; ix++){
+    var cell = ed.cells[ix] || { t:'empty' };
+    var lab = '', cls2 = ' empty';
+    if (cell.t === 'info'){ lab = '사무실'; cls2 = ' info'; }
+    else if (cell.t === 'court'){
+      var reg = !!idx.byNum[cell.n];
+      lab = String(cell.n);
+      cls2 = ' court' + (reg ? '' : ' unreg');
     }
+    cellsHtml += '<button type="button" class="bd-gridcell' + cls2 + '" data-bd="cell-tap" data-cell="' + ix + '" data-kind="' + esc(cell.t || 'empty') + '"' + (cell.t === 'court' ? (' data-n="' + cell.n + '"') : '') + ' aria-label="' + (cell.t === 'court' ? (cell.n + '코트') : (cell.t === 'info' ? '사무실' : '빈 칸')) + '">' +
+      (lab ? ('<span class="gc-main">' + esc(lab) + '</span>') : '') + '</button>';
   }
-  var gridSec = '<div class="bd-msec"><div class="bd-mlbl">칸 편집 <span>칸을 누르고 아래에서 고르세요</span></div>' +
-    '<div class="bd-cgrid" id="bdCellGrid" style="grid-template-columns:repeat(' + cols + ',minmax(0,1fr))">' + cellsHtml + '</div></div>';
-  var selCell = (boardSelCell >= 0) ? ed.cells[boardSelCell] : null;
-  var pickHtml = '';
-  if (selCell){
-    var r0 = Math.floor(boardSelCell / cols), c0 = boardSelCell % cols;
-    var courtChips = '';
-    for (var n=1; n<=maxCourt; n++){
-      var regChip = !!idx.byNum[n];
-      courtChips += '<button type="button" class="bd-chip' + ((selCell.t === 'court' && selCell.n === n) ? ' on' : '') + (regChip ? '' : ' unreg') + '" data-bd="cell-court" data-n="' + n + '">' + n + '코트</button>';
-    }
-    if (canAddMore) courtChips += '<button type="button" class="bd-chip add" data-bd="court-add" title="새 코트를 만들어 이 칸에 배치">+ 코트 추가</button>';
-    pickHtml = '<div class="bd-msec"><div class="bd-mlbl">선택한 칸 <span>' + (r0+1) + '행 ' + (c0+1) + '열</span></div>' +
-      '<div class="bd-chips">' +
-        '<button type="button" class="bd-chip' + (selCell.t === 'empty' ? ' on' : '') + '" data-bd="cell-kind" data-kind="empty">빈 공간</button>' +
-        '<button type="button" class="bd-chip' + (selCell.t === 'info' ? ' on' : '') + '" data-bd="cell-kind" data-kind="info">사무실/안내</button>' +
-        courtChips +
-      '</div>' +
-      (selCell.t === 'court' ? '<div class="bd-orient" data-bd-orient-wrap="1">' +
-        '<span class="bd-orlbl">코트 방향</span>' +
-        '<button type="button" class="bd-chip or' + (selCell.o !== 'h' ? ' on' : '') + '" data-bd="cell-orient" data-o="v">세로형</button>' +
-        '<button type="button" class="bd-chip or' + (selCell.o === 'h' ? ' on' : '') + '" data-bd="cell-orient" data-o="h">가로형</button>' +
-      '</div>' : '') +
-    '</div>';
-  } else {
-    pickHtml = '<div class="bd-msec"><div class="bd-mnote">칸을 누르면 빈 공간 · 사무실/안내 · 코트로 바꿀 수 있어요. 없는 코트 번호를 고르면 코트도 바로 만들어집니다.</div></div>';
-  }
-  m.innerHTML = head + venueSec + boardViewFlipSection() + courtSec + tplSec + sizeSec + gridSec + pickHtml +
+  var gridSec = '<div class="bd-msec"><div class="bd-mlbl">③ 번호 매기기</div>' +
+    '<div class="bd-numrow">' + numBtns + '</div>' +
+    '<div class="bd-cgrid" id="bdCellGrid" data-cols="' + cols + '" data-rows="' + rowsN + '" style="grid-template-columns:repeat(' + cols + ',minmax(0,1fr))">' + cellsHtml + '</div></div>';
+  var step1 = '<div class="bd-msec bd-stepsec"><div class="bd-steprow"><span class="bd-mlbl">① 코트 수</span>' +
+    '<button type="button" class="bd-numbtn" id="bdCountBtn" data-bd="num-open" data-field="count" aria-label="코트 수">' + count + '</button></div></div>';
+  var step2 = '<div class="bd-msec bd-stepsec"><div class="bd-steprow"><span class="bd-mlbl">② 배치 형태</span>' +
+    '<span class="bd-dimlbl">가로</span><button type="button" class="bd-numbtn sm" id="bdRowsBtn" data-bd="num-open" data-field="rows" aria-label="가로 줄 수">' + rowsN + '</button>' +
+    '<span class="bd-x">×</span>' +
+    '<span class="bd-dimlbl">세로</span><button type="button" class="bd-numbtn sm" id="bdColsBtn" data-bd="num-open" data-field="cols" aria-label="세로 열 수">' + cols + '</button>' +
+    '</div></div>';
+  m.innerHTML = head + venueSec + step1 + step2 + gridSec + boardViewFlipSection() +
     '<div class="bd-mfoot">' +
       '<button type="button" class="bd-mbtn" data-bd="modal-close">닫기</button>' +
       '<button type="button" class="bd-mbtn pri" data-bd="preset-save">저장</button></div>';
@@ -16275,104 +16313,67 @@ function boardVenueDeleteClick(){
   boardBuildModalContent();
   boardToast('삭제했습니다 · 기본 5코트로 전환');
 }
-function boardSelectCell(ix){
-  var ed = boardEditPreset; if (!ed) return;
+/* ---------- v28 — 커스텀 프리셋 3단계 편집기 동작 (① 코트 수 · ② 가로×세로 · ③ 번호 매기기) ---------- */
+function boardEnsureEdCount(ed){
+  if (!ed) return 0;
+  var mx = 0, cnt = 0;
+  (ed.cells || []).forEach(function(c){ if (c && c.t === 'court'){ cnt++; if (c.n > mx) mx = c.n; } });
+  var cc = parseInt(ed.courtCount, 10);
+  if (!(cc >= 1 && cc <= 999)) cc = mx || cnt || 6;
+  if (cc < mx) cc = mx;
+  ed.courtCount = cc;
+  return cc;
+}
+function boardEditNextNum(ed){
+  var used = {};
+  (ed.cells || []).forEach(function(c){ if (c && c.t === 'court') used[c.n] = 1; });
+  for (var n = 1; n <= ed.courtCount; n++) if (!used[n]) return n;
+  return 0;
+}
+function boardEditCellTap(ix){
+  var ed = boardEditPreset; if (!ed || ed.id === BD_DEFAULT_VENUE) return;
   ix = parseInt(ix, 10);
   if (!(ix >= 0 && ix < ed.cells.length)) return;
-  boardSelCell = ix;
-  boardBuildModalContent();
-}
-function boardSetCellKind(kind){
-  var ed = boardEditPreset; if (!ed || boardSelCell < 0 || !ed.cells[boardSelCell]) return;
-  ed.cells[boardSelCell] = (kind === 'info') ? { t:'info' } : { t:'empty' };
-  boardBuildModalContent();
-}
-function boardSetCellCourt(n){
-  var ed = boardEditPreset; if (!ed || boardSelCell < 0 || !ed.cells[boardSelCell]) return;
-  n = parseInt(n, 10) || 1;
-  var prev = ed.cells[boardSelCell];
-  var o = (prev && prev.t === 'court' && prev.o === 'h') ? 'h' : 'v';
-  ed.cells[boardSelCell] = { t:'court', n:n, o:o };
-  var idx = boardCourtIndex();
-  if (idx.byNum[n] || n > BD_COURT_MAX){ boardBuildModalContent(); return; }
-  /* v27 — 아직 없는 코트 번호(6~12코트)를 골랐으면 실제 코트도 바로 만든다(미등록 카드로 남지 않게) */
-  boardBuildModalContent();
-  boardEnsureCourtNum(n, function(ok){
-    boardBuildModalContent();
-    try{ renderCourtBoard(); }catch(e){}
-  });
-}
-function boardSetCellOrient(o){
-  var ed = boardEditPreset; if (!ed || boardSelCell < 0) return;
-  var c = ed.cells[boardSelCell];
-  if (!c || c.t !== 'court') return;
-  c.o = (o === 'h') ? 'h' : 'v';
-  boardBuildModalContent();
-}
-/* ---------- v27 — 전광판 배치 설정에서 코트를 직접 추가(6 → 7 → 8 → 9 → … → 12) ----------
-   · 전광판은 보통 보기 전용이지만, 배치 설정에서 사용자가 직접 누른 [🏟️ + N코트 추가]·[N코트] 칩만
-     league_state/techminton_league_courts 에 실제 코트를 만든다(입력 OFF여도 동작 · 프리셋은 [저장]을 눌러야 기록) */
-function boardEnsureCourtNum(n, done, quiet){
-  n = parseInt(n, 10);
-  if (!(n >= 1 && n <= 99)){ if (done) done(false, n); return; }
-  var idx = boardCourtIndex();
-  if (idx.byNum[n]){ if (done) done(true, n); return; }
-  if (n > BD_COURT_MAX){ boardToast('코트는 최대 ' + BD_COURT_MAX + '개까지 만들 수 있어요'); if (done) done(false, n); return; }
-  var newId = 'c' + Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36);
-  courtsMutate(function(d){
-    if (!d.courts) d.courts = {};
-    if (d.courts[newId]) return;
-    d.courts[newId] = { id:newId, name:(n + '코트'), createdAt:Date.now(), split:false, halfB:{ current:null, queue:[] }, current:null, queue:[] };
-  }, function(ok){
-    if (!ok) boardToast('코트를 추가하지 못했습니다 · 잠시 뒤 다시 시도해 주세요');
-    else if (!quiet) boardToast('🏟️ ' + n + '코트를 만들었습니다');
-    if (done) done(ok, n);
-  }, { force:true });
-}
-function boardPlaceAddedCourt(n){
-  var ed = boardEditPreset; if (!ed) return -1;
-  /* 같은 번호 칸이 이미 있으면 그 칸이 바로 실제 코트로 연결된다 */
-  for (var i=0;i<ed.cells.length;i++){
-    var c0 = ed.cells[i];
-    if (c0 && c0.t === 'court' && c0.n === n){ boardSelCell = i; return i; }
+  var c = ed.cells[ix] || { t:'empty' };
+  ed.freePositions = null;
+  if (c.t === 'court' || c.t === 'info'){
+    ed.cells[ix] = { t:'empty' };
+  } else {
+    var next = boardEditNextNum(ed);
+    if (!next){ boardToast('번호를 모두 찍었습니다'); return; }
+    ed.cells[ix] = { t:'court', n:next, o:'v' };
   }
-  /* 선택한 칸이 코트가 아니면 그 칸 → 아니면 첫 빈 칸/사무실 칸 */
-  var pick = -1;
-  if (boardSelCell >= 0 && boardSelCell < ed.cells.length && ed.cells[boardSelCell] && ed.cells[boardSelCell].t !== 'court') pick = boardSelCell;
-  if (pick < 0){
-    for (var j=0;j<ed.cells.length;j++){ var c1 = ed.cells[j]; if (!c1 || c1.t !== 'court'){ pick = j; break; } }
-  }
-  /* 칸이 꽉 찼다 — 세로 한 줄(최대 4줄) → 가로 한 칸(최대 5열) 늘려서 그 자리에 넣는다 */
-  if (pick < 0){
-    var nc = ed.cols, nr = ed.rows;
-    if (nr < BD_ROWS_MAX) nr++;
-    else if (nc < BD_COLS_MAX) nc++;
-    else return -1;
-    boardResizeCells(ed, nc, nr);
-    for (var k=0;k<ed.cells.length;k++){ if (ed.cells[k].t !== 'court'){ pick = k; break; } }
-  }
-  if (pick < 0) return -1;
-  ed.cells[pick] = { t:'court', n:n, o:'v' };
-  boardSelCell = pick;
-  return pick;
+  boardBuildModalContent();
 }
-function boardAddNextCourt(){
+function boardEditNumbering(kind){
   var ed = boardEditPreset; if (!ed || ed.id === BD_DEFAULT_VENUE) return;
-  var d0 = courtsData();
-  var nm = courtNextDefaultName(d0);
-  var n = parseInt(nm, 10);
-  if (!(n >= 1) || n > BD_COURT_MAX){ boardToast('코트는 최대 ' + BD_COURT_MAX + '개까지 만들 수 있어요'); return; }
-  boardEnsureCourtNum(n, function(ok){
-    if (!ok) return;
-    var at = boardPlaceAddedCourt(n);
+  var cols = ed.cols, rowsN = ed.rows, cc = boardEnsureEdCount(ed);
+  ed.freePositions = null;
+  if (kind === 'clear'){
+    ed.cells = ed.cells.map(function(){ return { t:'empty' }; });
     boardBuildModalContent();
-    try{ renderCourtBoard(); }catch(e){}
-    var loc = '';
-    if (at >= 0 && ed && ed.cols) loc = ' · ' + (Math.floor(at / ed.cols) + 1) + '행 ' + ((at % ed.cols) + 1) + '열에 배치';
-    boardToast('🏟️ ' + nm + ' 추가' + loc);
-  }, true);
+    return;
+  }
+  var order = [];
+  if (kind === 'col'){
+    /* 세로 우선: 위→아래로 먼저 1·2·3… (가로 3 × 세로 2 → 1·4 / 2·5 / 3·6) */
+    for (var c = 0; c < cols; c++) for (var r = 0; r < rowsN; r++) order.push(r * cols + c);
+  } else {
+    /* 가로 우선: 왼→오로 먼저 1·2·3… (1·2·3 / 4·5·6) */
+    for (var i = 0; i < cols * rowsN; i++) order.push(i);
+  }
+  var next = 1;
+  order.forEach(function(ix){
+    var c0 = ed.cells[ix];
+    if (c0 && c0.t === 'info') return;
+    if (next <= cc) ed.cells[ix] = { t:'court', n: next++, o:'v' };
+    else ed.cells[ix] = { t:'empty' };
+  });
+  boardBuildModalContent();
 }
 function boardResizeCells(ed, nc, nr){
+  nc = Math.max(1, Math.min(BD_COLS_MAX, parseInt(nc, 10) || ed.cols));
+  nr = Math.max(1, Math.min(BD_ROWS_MAX, parseInt(nr, 10) || ed.rows));
   var next = [];
   for (var r=0; r<nr; r++){
     for (var c=0; c<nc; c++){
@@ -16381,30 +16382,299 @@ function boardResizeCells(ed, nc, nr){
     }
   }
   ed.cols = nc; ed.rows = nr; ed.cells = next;
+  ed.freePositions = null;
 }
-function boardResizeEdit(cols, rows){
+
+/* ---------- v28 — 큰 숫자 키패드 (1 2 3 / 4 5 6 / 7 8 9 / ⌫ 0 확인) · ① 코트 수 상한 없음 ---------- */
+function boardKpRender(){
+  var el = document.getElementById('bdKp'); if (!el || !boardKp) return;
+  var keys = ['1','2','3','4','5','6','7','8','9','⌫','0','확인'];
+  el.innerHTML = '<div class="bd-kpdisp" id="bdKpDisp">' + esc(boardKp.val || '') + '</div>' +
+    '<div class="bd-kpgrid">' + keys.map(function(k){
+      if (k === '확인') return '<button type="button" class="bd-kpbtn ok" data-bd="kp-ok">확인</button>';
+      if (k === '⌫') return '<button type="button" class="bd-kpbtn back" data-bd="kp-back" aria-label="지움">⌫</button>';
+      return '<button type="button" class="bd-kpbtn" data-bd="kp-digit" data-d="' + k + '">' + k + '</button>';
+    }).join('') + '</div>';
+}
+function boardKpOpen(field){
   var ed = boardEditPreset; if (!ed) return;
-  var nc = cols ? Math.max(1, Math.min(BD_COLS_MAX, parseInt(cols, 10) || ed.cols)) : ed.cols;
-  var nr = rows ? Math.max(1, Math.min(BD_ROWS_MAX, parseInt(rows, 10) || ed.rows)) : ed.rows;
-  if (nc === ed.cols && nr === ed.rows) return;
-  boardResizeCells(ed, nc, nr);
-  boardSelCell = -1;
+  var cur = field === 'count' ? boardEnsureEdCount(ed) : (field === 'rows' ? ed.rows : ed.cols);
+  boardKp = { field:field, val:String(cur), fresh:true };
+  boardKpRender();
+  var m = document.getElementById('bdKeypadModal'); if (m) m.hidden = false;
+}
+function boardKpSync(){
+  var d = document.getElementById('bdKpDisp');
+  if (d) d.textContent = boardKp ? (boardKp.val || '') : '';
+}
+function boardKpDigit(d){
+  if (!boardKp) return;
+  if (boardKp.fresh){ boardKp.val = ''; boardKp.fresh = false; }
+  if ((boardKp.val || '').length >= 3) return;
+  if (boardKp.val === '0') boardKp.val = '';
+  boardKp.val = (boardKp.val || '') + String(d);
+  boardKpSync();
+}
+function boardKpBack(){
+  if (!boardKp) return;
+  boardKp.val = String(boardKp.val || '').slice(0, -1);
+  boardKp.fresh = false;
+  boardKpSync();
+}
+function boardKpClose(){
+  boardKp = null;
+  var m = document.getElementById('bdKeypadModal'); if (m) m.hidden = true;
+}
+function boardKpOk(){
+  if (!boardKp) return;
+  var ed = boardEditPreset; if (!ed){ boardKpClose(); return; }
+  var v = parseInt(boardKp.val, 10);
+  var field = boardKp.field;
+  if (!(v >= 1)){ boardToast('1 이상'); return; }
+  if (field === 'count'){
+    if (v > 999) v = 999;
+    ed.courtCount = v; ed.freePositions = null;
+    ed.cells = ed.cells.map(function(c){ return (c && c.t === 'court' && c.n > v) ? { t:'empty' } : c; });
+  } else if (field === 'rows'){
+    v = Math.max(1, Math.min(BD_ROWS_MAX, v));
+    if (v !== ed.rows) boardResizeCells(ed, ed.cols, v);
+  } else if (field === 'cols'){
+    v = Math.max(1, Math.min(BD_COLS_MAX, v));
+    if (v !== ed.cols) boardResizeCells(ed, v, ed.rows);
+  }
+  boardKpClose();
   boardBuildModalContent();
+}
+
+/* ---------- v28 — 저장 시 없는 번호 코트 자동 생성(transaction) ---------- */
+function boardEnsureCourts(nums, done, quiet){
+  var idx = boardCourtIndex();
+  var missing = [], seen = {};
+  (nums || []).forEach(function(n){
+    n = parseInt(n, 10);
+    if (!(n >= 1 && n <= 999)) return;
+    if (seen[n]) return; seen[n] = 1;
+    if (!idx.byNum[n]) missing.push(n);
+  });
+  missing.sort(function(a, b){ return a - b; });
+  if (!missing.length){ if (done) done(true, []); return; }
+  courtsMutate(function(d){
+    if (!d.courts) d.courts = {};
+    var have = {};
+    Object.keys(d.courts).forEach(function(id){ var nn = courtNameNum(d.courts[id]); if (nn >= 1 && nn < 100000) have[nn] = 1; });
+    missing.forEach(function(n){
+      if (have[n]) return;
+      var newId = 'c' + Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36) + 'n' + n;
+      d.courts[newId] = { id:newId, name:(n + '코트'), createdAt:Date.now(), split:false, halfB:{ current:null, queue:[] }, current:null, queue:[] };
+      have[n] = 1;
+    });
+  }, function(ok){
+    if (!ok && !quiet) boardToast('⚠️ 코트 생성 실패');
+    if (done) done(ok, missing);
+  }, { force:true });
+}
+function boardDraftClean(ed){
+  var cells = (ed.cells || []).map(function(c){ return boardPresetNormCell(c); });
+  var maxN = 0;
+  cells.forEach(function(c){ if (c.t === 'court' && c.n > maxN) maxN = c.n; });
+  var cc = parseInt(ed.courtCount, 10);
+  if (!(cc >= 1 && cc <= 999)) cc = maxN || 6;
+  if (cc < maxN) cc = maxN;
+  var clean = { id:ed.id, name:String(ed.name || '학교').slice(0, 24), cols:ed.cols, rows:ed.rows, courtCount:cc, cells:cells, at:Date.now() };
+  var fp = boardPresetNormFree(ed.freePositions, cells);
+  if (fp) clean.freePositions = fp;
+  return clean;
 }
 function boardPresetSave(){
   var ed = boardEditPreset;
   if (!ed || ed.id === BD_DEFAULT_VENUE) return;
-  var clean = { id:ed.id, name:String(ed.name || '학교').slice(0, 24), cols:ed.cols, rows:ed.rows,
-    cells:ed.cells.map(function(c){ return boardPresetNormCell(c); }), at:Date.now() };
-  var found = false;
-  var list = boardPresetsAll().map(function(p){ if (p.id === clean.id){ found = true; return clean; } return p; });
-  if (!found) list.push(clean);
-  boardPresetsWrite(list);
-  boardModalVenue = clean.id;
-  boardSetVenue(clean.id);
-  boardLoadModalEdit();
-  boardBuildModalContent();
-  boardToast('💾 ' + clean.name + ' 배치를 저장했습니다');
+  var clean = boardDraftClean(ed);
+  var nums = [];
+  clean.cells.forEach(function(c){ if (c.t === 'court') nums.push(c.n); });
+  boardEnsureCourts(nums, function(){
+    var found = false;
+    var list = boardPresetsAll().map(function(p){ if (p.id === clean.id){ found = true; return clean; } return p; });
+    if (!found) list.push(clean);
+    boardPresetsWrite(list);
+    boardModalVenue = clean.id;
+    boardSetVenue(clean.id);
+    boardLoadModalEdit();
+    boardBuildModalContent();
+    boardToast('💾 ' + clean.name + ' 저장');
+  }, true);
+}
+
+/* ---------- v28 — 전체화면 [미세조정]: 팝업 닫고 실제 전광판에서 스냅 드래그 ---------- */
+function boardFtGridPositions(ed){
+  var out = {}, cols = ed.cols, rowsN = ed.rows, cw = 100 / cols, rh = 100 / rowsN;
+  for (var ix = 0; ix < ed.cells.length; ix++){
+    var c = ed.cells[ix];
+    if (!c || (c.t !== 'court' && c.t !== 'info')) continue;
+    out[ix] = { x:(ix % cols) * cw, y:Math.floor(ix / cols) * rh, w:cw, h:rh };
+  }
+  return out;
+}
+function boardFtClonePos(p){
+  var o = {};
+  Object.keys(p || {}).forEach(function(k){
+    var q = p[k];
+    o[k] = { x:Number(q.x) || 0, y:Number(q.y) || 0, w:Number(q.w) || 10, h:Number(q.h) || 10 };
+    if (q.o === 'h' || q.o === 'v') o[k].o = q.o;
+  });
+  return o;
+}
+function boardFtBarSync(){
+  var wrap = document.getElementById('boardWrap'); if (!wrap) return;
+  var on = !!boardFinetune;
+  wrap.classList.toggle('ftmode', on);
+  var bar = document.getElementById('bdFtBar'); if (bar) bar.hidden = !on;
+  if (!on) boardFtPopClose();
+}
+function boardFtStart(){
+  var ed = boardEditPreset; if (!ed || ed.id === BD_DEFAULT_VENUE) return;
+  var hasCourt = (ed.cells || []).some(function(c){ return c && c.t === 'court'; });
+  if (!hasCourt){ boardToast('번호를 먼저 찍어 주세요'); return; }
+  var draft = JSON.parse(JSON.stringify(ed));
+  draft.courtCount = boardEnsureEdCount(draft);
+  var gp = boardFtGridPositions(draft);
+  var pos = boardPresetNormFree(draft.freePositions, draft.cells) || {};
+  pos = boardFtClonePos(pos);
+  Object.keys(gp).forEach(function(k){ if (!pos[k]) pos[k] = gp[k]; });
+  Object.keys(pos).forEach(function(k){ var c = draft.cells[k]; if (!c || (c.t !== 'court' && c.t !== 'info')) delete pos[k]; });
+  boardFinetune = { ed:draft, positions:pos };
+  boardKpClose();
+  var m = document.getElementById('bdModal'); if (m) m.hidden = true;
+  boardNameEdit = null; boardDeleteArm = '';
+  renderCourtBoard();
+  boardFtBarSync();
+}
+function boardFtApplyStyle(el, ix){
+  var p = boardFinetune && boardFinetune.positions[ix]; if (!p || !el) return;
+  el.style.left = 'calc(' + p.x.toFixed(3) + '% + 4px)';
+  el.style.top = 'calc(' + p.y.toFixed(3) + '% + 4px)';
+  el.style.width = 'calc(' + p.w.toFixed(3) + '% - 8px)';
+  el.style.height = 'calc(' + p.h.toFixed(3) + '% - 8px)';
+}
+function boardFtSnap(v, halfStep, max){
+  var c1 = Math.round(v / 5) * 5;
+  var c2 = halfStep > 0 ? Math.round(v / halfStep) * halfStep : c1;
+  var s = (Math.abs(v - c2) < Math.abs(v - c1)) ? c2 : c1;
+  if (s < 0) s = 0;
+  if (s > max) s = max;
+  return Math.round(s * 1000) / 1000;
+}
+function boardFtEndDrag(ev){
+  var D = boardFtDrag; if (!D) return;
+  if (ev && ev.pointerId != null && ev.pointerId !== D.pid) return;
+  boardFtDrag = null;
+  try{ D.el.releasePointerCapture(D.pid); }catch(e){}
+  D.el.classList.remove('dragging');
+  if (!boardFinetune){ boardRenderPending = false; return; }
+  var p = boardFinetune.positions[D.ix]; if (!p) return;
+  if (D.moved){
+    var ed = boardFinetune.ed;
+    var halfX = (100 / ed.cols) / 2, halfY = (100 / ed.rows) / 2;
+    p.x = boardFtSnap(p.x, halfX, Math.max(0, 100 - p.w));
+    p.y = boardFtSnap(p.y, halfY, Math.max(0, 100 - p.h));
+    boardFtApplyStyle(D.el, D.ix);
+  } else {
+    var c = boardFinetune.ed.cells[D.ix];
+    if (c && c.t === 'court') boardFtPopOpen(D.ix, D.el);
+  }
+  if (boardRenderPending){ boardRenderPending = false; renderCourtBoard(); }
+}
+function boardFtPopClose(){
+  var p = document.getElementById('bdFtPop');
+  if (p) p.hidden = true;
+  boardFtPopIx = -1;
+}
+function boardFtPopOpen(ix, el){
+  if (!boardFinetune) return;
+  var pop = document.getElementById('bdFtPop'); if (!pop || !el) return;
+  var p = boardFinetune.positions[ix]; if (!p) return;
+  var elO = el.getAttribute('data-bd-orient') || '';
+  if (!elO && el.querySelector){ elO = el.querySelector('.ctb-card.horiz') ? 'h' : (el.querySelector('.ctb-card.vert') ? 'v' : ''); }
+  var curO = p.o || elO || ((p.w > p.h) ? 'h' : 'v');
+  boardFtPopIx = ix;
+  pop.innerHTML = '<button type="button" class="bd-ftpbtn' + (curO === 'h' ? ' on' : '') + '" data-bd="ft-orient" data-o="h">가로</button>' +
+    '<button type="button" class="bd-ftpbtn' + (curO === 'v' ? ' on' : '') + '" data-bd="ft-orient" data-o="v">세로</button>';
+  pop.hidden = false;
+  var rr = el.getBoundingClientRect();
+  var wrap = document.getElementById('boardWrap');
+  var wr = wrap.getBoundingClientRect();
+  var pw = 132, ph = 54;
+  var left = rr.left - wr.left + rr.width / 2 - pw / 2;
+  left = Math.max(8, Math.min(wr.width - pw - 8, left));
+  var top = rr.top - wr.top - ph - 8;
+  if (top < 56) top = (rr.bottom - wr.top) + 8;
+  pop.style.left = Math.round(left) + 'px';
+  pop.style.top = Math.round(top) + 'px';
+}
+function boardFtSetOrient(o){
+  if (!boardFinetune || boardFtPopIx < 0) return;
+  var ix = boardFtPopIx, ed = boardFinetune.ed, p = boardFinetune.positions[ix];
+  if (!p || !ed.cells[ix]){ boardFtPopClose(); return; }
+  o = (o === 'h') ? 'h' : 'v';
+  ed.cells[ix].o = o;
+  p.o = o;
+  boardFtPopClose();
+  renderCourtBoard();
+  boardFtBarSync();
+}
+function boardFtReset(){
+  if (!boardFinetune) return;
+  var ed = boardFinetune.ed;
+  boardFinetune.positions = boardFtGridPositions(ed);
+  ed.freePositions = null;
+  boardFtPopClose();
+  renderCourtBoard();
+  boardFtBarSync();
+}
+function boardFtCancel(){
+  if (!boardFinetune) return;
+  boardFinetune = null; boardFtDrag = null; boardRenderPending = false;
+  boardFtPopClose();
+  boardFtBarSync();
+  renderCourtBoard();
+}
+function boardFtDone(){
+  if (!boardFinetune) return;
+  var ft = boardFinetune, ed = ft.ed;
+  var pos = {};
+  Object.keys(ft.positions).forEach(function(k){
+    var ix = parseInt(k, 10);
+    var c = ed.cells[ix];
+    if (!c || (c.t !== 'court' && c.t !== 'info')) return;
+    var p = ft.positions[k];
+    pos[ix] = { x:Math.round(p.x * 1000) / 1000, y:Math.round(p.y * 1000) / 1000, w:Math.round(p.w * 1000) / 1000, h:Math.round(p.h * 1000) / 1000 };
+    if (p.o === 'h' || p.o === 'v') pos[ix].o = p.o;
+  });
+  var gp = boardFtGridPositions(ed);
+  var same = true, keys = Object.keys(gp);
+  if (Object.keys(pos).length !== keys.length) same = false;
+  else keys.forEach(function(k){
+    var a = gp[k], b = pos[k];
+    if (!b || Math.abs(a.x - b.x) > 0.5 || Math.abs(a.y - b.y) > 0.5 || Math.abs(a.w - b.w) > 0.5 || Math.abs(a.h - b.h) > 0.5) same = false;
+    if (b && (b.o === 'h' || b.o === 'v')) same = false;   /* 방향을 직접 고른 칸이 있으면 자유 위치로 저장 */
+  });
+  if (same) delete ed.freePositions; else ed.freePositions = pos;
+  var clean = boardDraftClean(ed);
+  var nums = [];
+  clean.cells.forEach(function(c){ if (c.t === 'court') nums.push(c.n); });
+  boardFinetune = null; boardFtDrag = null; boardRenderPending = false;
+  boardFtPopClose();
+  boardFtBarSync();
+  renderCourtBoard();
+  boardEnsureCourts(nums, function(){
+    var found = false;
+    var list = boardPresetsAll().map(function(p){ if (p.id === clean.id){ found = true; return clean; } return p; });
+    if (!found) list.push(clean);
+    boardPresetsWrite(list);
+    boardModalVenue = clean.id;
+    boardSetVenue(clean.id);
+    boardLoadModalEdit();
+    boardToast('💾 ' + clean.name + ' 저장');
+  }, true);
 }
 
 /* ---------- DOM · 이벤트 ---------- */
@@ -16430,6 +16700,11 @@ function boardEnsureDom(){
         '<button type="button" class="bd-btn" id="bdFsBtn" data-bd="fs">⛶ 전체화면</button>' +
       '</div>' +
     '</header>' +
+    '<div class="bd-ftbar" id="bdFtBar" hidden>' +
+      '<button type="button" class="bd-ftbtn done" data-bd="ft-done">완료</button>' +
+      '<button type="button" class="bd-ftbtn" data-bd="ft-cancel">취소</button>' +
+      '<button type="button" class="bd-ftbtn" data-bd="ft-reset">초기화</button>' +
+    '</div>' +
     '<div class="bd-body" id="bdBody">' +
       '<div class="bd-grid plan" id="bdGrid"><div class="bd-loading">불러오는 중…</div></div>' +
       '<div class="bd-extra" id="bdExtra" style="display:none"></div>' +
@@ -16438,6 +16713,8 @@ function boardEnsureDom(){
     '<div class="bd-modal" id="bdScoreModal" hidden><div class="bd-smcard" id="bdScard" role="dialog" aria-modal="true" aria-label="전광판 점수 입력"></div></div>' +
     '<div class="bd-modal" id="bdQueueModal" hidden><div class="bd-qcard" id="bdQcard" role="dialog" aria-modal="true" aria-label="남은 경기 순서"></div></div>' +
     '<div class="bd-modal" id="bdResultModal" hidden><div class="bd-rcard" id="bdRcard" role="dialog" aria-modal="true" aria-label="오늘의 결과"></div></div>' +
+    '<div class="bd-ftpop" id="bdFtPop" hidden></div>' +
+    '<div class="bd-modal" id="bdKeypadModal" hidden><div class="bd-kp" id="bdKp" role="dialog" aria-modal="true" aria-label="숫자 입력"></div></div>' +
     '<div class="bd-btoast" id="bdToast" role="status" aria-live="polite"></div>' +
     '<div class="bdundo" id="bdUndo" role="status" aria-live="polite" hidden></div>';
   boardBind();
@@ -16449,10 +16726,12 @@ function boardBind(){
   wrap.addEventListener('click', function(ev){
     var el = ev.target && ev.target.closest ? ev.target.closest('[data-bd]') : null;
     if (!el){
+      if (ev.target && ev.target.id === 'bdKeypadModal'){ boardKpClose(); return; }
       if (ev.target && ev.target.id === 'bdScoreModal'){ boardScoreClose(); return; }
       if (ev.target && ev.target.id === 'bdModal'){ boardCloseLayout(); return; }
       if (ev.target && ev.target.id === 'bdQueueModal'){ boardCloseQueue(); return; }
       if (ev.target && ev.target.id === 'bdResultModal'){ boardCloseResults(); return; }
+      if (boardFinetune) return;   /* v28 — 미세조정 중에는 카드 탭으로 점수 모달을 열지 않는다 */
       if (boardInputOn && ev.target && ev.target.closest){
         var card = ev.target.closest('[data-bd-tap]');
         if (card) boardOpenScoreFromCard(card);
@@ -16474,13 +16753,19 @@ function boardBind(){
     else if (act === 'venue-delete') boardVenueDeleteClick();
     else if (act === 'name-ok') boardNameOk();
     else if (act === 'name-cancel'){ boardNameEdit = null; boardBuildModalContent(); }
-    else if (act === 'cell-pick') boardSelectCell(el.getAttribute('data-cell'));
-    else if (act === 'cell-kind') boardSetCellKind(el.getAttribute('data-kind'));
-    else if (act === 'cell-court') boardSetCellCourt(el.getAttribute('data-n'));
-    else if (act === 'court-add') boardAddNextCourt();
-    else if (act === 'cell-orient') boardSetCellOrient(el.getAttribute('data-o'));
+    else if (act === 'cell-tap') boardEditCellTap(el.getAttribute('data-cell'));
+    else if (act === 'num-open') boardKpOpen(el.getAttribute('data-field'));
+    else if (act === 'num-auto') boardEditNumbering(el.getAttribute('data-kind'));
+    else if (act === 'num-mode') boardBuildModalContent();
+    else if (act === 'kp-digit') boardKpDigit(el.getAttribute('data-d'));
+    else if (act === 'kp-back') boardKpBack();
+    else if (act === 'kp-ok') boardKpOk();
+    else if (act === 'ft-start') boardFtStart();
+    else if (act === 'ft-done') boardFtDone();
+    else if (act === 'ft-cancel') boardFtCancel();
+    else if (act === 'ft-reset') boardFtReset();
+    else if (act === 'ft-orient') boardFtSetOrient(el.getAttribute('data-o'));
     else if (act === 'preset-save') boardPresetSave();
-    else if (act === 'tpl') boardApplyTemplate(el.getAttribute('data-tpl'));
     else if (act === 'sc-inc') boardScoreStep(el.getAttribute('data-team'), 1);
     else if (act === 'sc-dec') boardScoreStep(el.getAttribute('data-team'), -1);
     else if (act === 'sc-flip') boardScoreFlip();
@@ -16499,13 +16784,46 @@ function boardBind(){
     if (!el || !el.getAttribute) return;
     if (el.getAttribute('data-bd-slot')) boardSetSlot(el.getAttribute('data-bd-slot'), el.value);
     else if (el.getAttribute('data-bd-venue')) boardModalPickVenue(el.value);
-    else if (el.getAttribute('data-bd-cols')) boardResizeEdit(el.value, null);
-    else if (el.getAttribute('data-bd-rows')) boardResizeEdit(null, el.value);
   });
   wrap.addEventListener('keydown', function(ev){
     if (ev.key === 'Enter' && ev.target && ev.target.id === 'bdNameIn'){ ev.preventDefault(); boardNameOk(); }
   });
   wrap.addEventListener('pointerdown', function(){ if (boardSound) boardAudioUnlock(); }, { passive:true });
+  /* v28 — 전체화면 미세조정: 코트 카드를 손가락/마우스로 끌어 자유 위치로 (Pointer Events · touch-action:none) */
+  wrap.addEventListener('pointerdown', function(ev){
+    if (!boardFinetune) return;
+    if (ev.target && ev.target.closest && ev.target.closest('[data-bd]')) return;
+    var el = ev.target && ev.target.closest ? ev.target.closest('[data-bd-ftix]') : null;
+    if (!el) return;
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    var ix = parseInt(el.getAttribute('data-bd-ftix'), 10);
+    if (!(ix >= 0) || !boardFinetune.positions[ix]) return;
+    var grid = document.getElementById('bdGrid'); if (!grid) return;
+    var gr = grid.getBoundingClientRect(); if (!(gr.width > 0 && gr.height > 0)) return;
+    var p = boardFinetune.positions[ix];
+    boardFtPopClose();
+    boardFtDrag = { ix:ix, el:el, pid:ev.pointerId, sx:ev.clientX, sy:ev.clientY, x0:p.x, y0:p.y, w:p.w, h:p.h, gr:gr, moved:false };
+    try{ el.setPointerCapture(ev.pointerId); }catch(e){}
+    if (ev.cancelable) ev.preventDefault();
+  });
+  wrap.addEventListener('pointermove', function(ev){
+    var D = boardFtDrag; if (!D || !boardFinetune) return;
+    if (ev.pointerId !== D.pid) return;
+    var dx = ev.clientX - D.sx, dy = ev.clientY - D.sy;
+    if (!D.moved && (Math.abs(dx) + Math.abs(dy)) < 6) return;
+    D.moved = true;
+    D.el.classList.add('dragging');
+    var p = boardFinetune.positions[D.ix]; if (!p) return;
+    var nx = D.x0 + dx / D.gr.width * 100;
+    var ny = D.y0 + dy / D.gr.height * 100;
+    nx = Math.max(0, Math.min(100 - p.w, nx));
+    ny = Math.max(0, Math.min(100 - p.h, ny));
+    p.x = nx; p.y = ny;
+    D.el.style.left = 'calc(' + nx.toFixed(3) + '% + 4px)';
+    D.el.style.top = 'calc(' + ny.toFixed(3) + '% + 4px)';
+  });
+  wrap.addEventListener('pointerup', function(ev){ boardFtEndDrag(ev); });
+  wrap.addEventListener('pointercancel', function(ev){ boardFtEndDrag(ev); });
   /* v23 — iOS Safari 더블터치 확대 방지 가드 (Safari 는 viewport user-scalable=no 를 무시한다)
      · gesturestart/gesturechange: 두 손가락 핀치로 페이지가 커지는 것만 취소(iOS Safari 전용 이벤트).
      · touchend: 300ms 안에 같은 자리를 두 번 탭했을 때 '버튼·카드·입력 같은 조작 요소가 아닌 곳'만 기본 동작(더블탭 확대)을 취소한다.
@@ -16527,6 +16845,8 @@ function boardBind(){
   }, { passive:false });
   document.addEventListener('keydown', function(ev){
     if (ev.key !== 'Escape' || !boardMode) return;
+    var km = document.getElementById('bdKeypadModal');
+    if (km && !km.hidden){ boardKpClose(); return; }
     var sm = document.getElementById('bdScoreModal');
     if (sm && !sm.hidden){ boardScoreClose(); return; }
     var qm = document.getElementById('bdQueueModal');
