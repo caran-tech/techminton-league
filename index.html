@@ -1651,18 +1651,20 @@ body.board-on #boardWrap{display:flex}
 /* v25 — 코트 카드 큰 단계 라벨 (예선 1조 3경기 · 8강 · 준결승(4강) · 결승 · 3·4위전) */
 /* v37 — 본선 라운드 배지(16강·8강·준결승(4강)·결승) 확대: 멀리서도 한눈에 읽히게 글자·패딩·테두리·배경 대비를 키운다.
    · 1코트(★ 다음 입장 · 금색)와 2·4코트(● 경기 중) 모두 같은 .ctb-stage · --ctb-rb-fs 를 써서 크기(폰트·패딩·라운드)가 100% 같다(색만 상태별).
-   · 긴 라벨(준결승(4강) 등 5자 이상 = len-m, 예선 1조 3경기 등 8자 이상 = len-l)은 카드 폭에 맞춰 자동 축소. */
-#boardWrap{--ctb-rb-fs:clamp(20px,2.9vw,44px)}
+   · 긴 라벨(준결승(4강) 등 5자 이상 = len-m, 예선 1조 3경기 등 8자 이상 = len-l)은 카드 폭에 맞춰 자동 축소.
+   v39 — 배지가 너무 크다는 요청(IMG_1182 "8강 너무 크다")으로 폰트·패딩·테두리를 v37 의 약 0.67배로 균일 축소
+   (iPad 가로 1180 기준 폰트 34.2→23.0px, 패딩·테두리도 같은 비율). 배치 규칙(v37 정중앙·VS·이름 간격)은 그대로. */
+#boardWrap{--ctb-rb-fs:clamp(14px,1.95vw,30px)}
 .ctb-stage{position:relative;z-index:2;flex:0 0 auto;align-self:center;max-width:100%;
-  margin-top:clamp(2px,.3vw,5px);padding:clamp(2px,.35vw,5px) clamp(10px,1.05vw,18px);
-  border-radius:999px;background:rgba(3,12,14,.88);border:2px solid rgba(255,255,255,.32);
+  margin-top:clamp(2px,.3vw,5px);padding:clamp(1px,.235vw,4px) clamp(7px,.7vw,12px);
+  border-radius:999px;background:rgba(3,12,14,.88);border:1.5px solid rgba(255,255,255,.32);
   font-size:var(--ctb-rb-fs);font-weight:900;line-height:1.12;letter-spacing:-.01em;
   color:#f6fffc;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-align:center;text-shadow:0 2px 8px rgba(0,0,0,.7)}
 .ctb-stage.len-m{font-size:calc(var(--ctb-rb-fs) * .78)}
 .ctb-stage.len-l{font-size:calc(var(--ctb-rb-fs) * .58)}
 .ctb-card.live .ctb-stage{color:#eafff8;border-color:rgba(125,245,201,.92);background:rgba(3,24,18,.9)}
 .ctb-card.next .ctb-stage{color:#ffe9a3;border-color:rgba(251,191,36,.95);background:rgba(30,20,2,.9)}
-.ctb-card.half .ctb-stage{font-size:calc(var(--ctb-rb-fs) * .48);padding:1px clamp(4px,.45vw,8px);margin-top:clamp(1px,.2vw,3px);line-height:1.12;border-width:1px}
+.ctb-card.half .ctb-stage{font-size:calc(var(--ctb-rb-fs) * .48);padding:1px clamp(3px,.3vw,5px);margin-top:clamp(1px,.2vw,3px);line-height:1.12;border-width:1px}
 /* 낮은 가로 반코트(5코트 A·B)는 한 칸 높이가 낮아 단계 라벨을 숨긴다 */
 .ctb-card.half.horiz .ctb-stage{display:none}
 /* 경기 중 세로 코트는 선수 이름이 카드 위쪽까지 차 있어 → 점수판 가운데(넷 선)에 큰 단계 라벨 (이름·점수와 겹침 0)
@@ -1908,9 +1910,9 @@ body.board-on #boardWrap{display:flex}
   .ctb-pill{padding:1px 5px;font-size:9px;gap:3px;max-width:100%}
   .ctb-card.next .ctb-pill{font-size:8.5px;padding:1px 4px}
   .ctb-elapsed{margin-left:0;padding:1px 5px;font-size:10px}
-  .ctb-stage{font-size:var(--ctb-rb-fs);padding:2px 7px;margin-top:1px;line-height:1.12}
+  .ctb-stage{font-size:var(--ctb-rb-fs);padding:1px 5px;margin-top:1px;line-height:1.12}
   .ctb-card.half .ctb-stage{font-size:calc(var(--ctb-rb-fs) * .6);padding:0 3px}
-  #boardWrap{--ctb-rb-fs:clamp(13px,3.4vw,19px)}
+  #boardWrap{--ctb-rb-fs:clamp(10px,2.28vw,13px)}
   .ctb-center.vnext{--ctb-vs-gap:clamp(10px,3vw,20px);--ctb-vs-half:clamp(15px,4.2vw,22px)}
   .ctb-center.vnext .ctb-vhalf.up{padding-top:clamp(64px,16.5vw,72px);padding-bottom:calc(var(--ctb-vs-half) + var(--ctb-vs-gap))}
   .ctb-center.vnext .ctb-vhalf.dn{padding-top:calc(var(--ctb-vs-half) + var(--ctb-vs-gap));padding-bottom:clamp(8px,2vw,20px)}
@@ -1949,8 +1951,8 @@ body.board-on #boardWrap{display:flex}
   .bd-hdright{gap:clamp(3px,min(.45vw,1.1cqh),7px)}
   .bd-pill{height:clamp(18px,min(2.1vw,5.5cqh),34px);padding:0 clamp(5px,min(.85vw,1.9cqh),13px);font-size:clamp(8.5px,min(.9vw,2.5cqh),14.5px)}
   .bd-btn,.bd-hbtn{height:clamp(19px,min(2.15vw,5.9cqh),34px);padding:0 clamp(5px,min(.8vw,1.9cqh),13px);font-size:clamp(8.5px,min(.9vw,2.5cqh),14px);gap:3px}
-  .ctb-stage{font-size:var(--ctb-rb-fs);padding:clamp(1px,min(.35vw,.9cqh),5px) clamp(7px,min(1.05vw,2.4cqh),18px);margin-top:1px}
-  #boardWrap{--ctb-rb-fs:clamp(13px,min(2.9vw,4.4cqh),44px)}
+  .ctb-stage{font-size:var(--ctb-rb-fs);padding:clamp(1px,min(.235vw,.6cqh),4px) clamp(5px,min(.7vw,1.6cqh),12px);margin-top:1px}
+  #boardWrap{--ctb-rb-fs:clamp(10px,min(1.95vw,2.96cqh),30px)}
   /* 낮은 가로 화면의 경기 중 세로 코트는 점수 사이 간격이 좁아 단계 라벨을 숨긴다 (다음 입장·가로 코트는 유지) */
   .ctb-card.vert.live:not(.half) .ctb-stage{display:none}
 
