@@ -1653,18 +1653,27 @@ body.board-on #boardWrap{display:flex}
    · 1코트(★ 다음 입장 · 금색)와 2·4코트(● 경기 중) 모두 같은 .ctb-stage · --ctb-rb-fs 를 써서 크기(폰트·패딩·라운드)가 100% 같다(색만 상태별).
    · 긴 라벨(준결승(4강) 등 5자 이상 = len-m, 예선 1조 3경기 등 8자 이상 = len-l)은 카드 폭에 맞춰 자동 축소.
    v39 — 배지가 너무 크다는 요청(IMG_1182 "8강 너무 크다")으로 폰트·패딩·테두리를 v37 의 약 0.67배로 균일 축소
-   (iPad 가로 1180 기준 폰트 34.2→23.0px, 패딩·테두리도 같은 비율). 배치 규칙(v37 정중앙·VS·이름 간격)은 그대로. */
+   (iPad 가로 1180 기준 폰트 34.2→23.0px, 패딩·테두리도 같은 비율). 배치 규칙(v37 정중앙·VS·이름 간격)은 그대로.
+   v40 — "8강도 글자만 · 배경 동그라미 빼자": 어두운 알약(background·border·border-radius·padding)을 모두 빼고 글자만.
+   · 폰트 크기(--ctb-rb-fs, iPad 가로 23px)와 1코트 ↔ 2·4코트 동일 크기는 v39 그대로.
+   · 글자 뒤 점선 넷이 비쳐 글자가 지저분해지지 않도록, 글자 둘레에만 코트 바탕색과 같은 얇은 text-shadow 헤일로를 둔다(동그라미·알약 아님). */
 #boardWrap{--ctb-rb-fs:clamp(14px,1.95vw,30px)}
 .ctb-stage{position:relative;z-index:2;flex:0 0 auto;align-self:center;max-width:100%;
-  margin-top:clamp(2px,.3vw,5px);padding:clamp(1px,.235vw,4px) clamp(7px,.7vw,12px);
-  border-radius:999px;background:rgba(3,12,14,.88);border:1.5px solid rgba(255,255,255,.32);
+  margin-top:clamp(2px,.3vw,5px);padding:0;border:0;border-radius:0;background:none;box-shadow:none;
   font-size:var(--ctb-rb-fs);font-weight:900;line-height:1.12;letter-spacing:-.01em;
-  color:#f6fffc;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-align:center;text-shadow:0 2px 8px rgba(0,0,0,.7)}
+  color:#f6fffc;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-align:center;
+  text-shadow:0 0 3px #12684e,0 0 6px #12684e,0 2px 8px rgba(0,0,0,.6)}
 .ctb-stage.len-m{font-size:calc(var(--ctb-rb-fs) * .78)}
 .ctb-stage.len-l{font-size:calc(var(--ctb-rb-fs) * .58)}
-.ctb-card.live .ctb-stage{color:#eafff8;border-color:rgba(125,245,201,.92);background:rgba(3,24,18,.9)}
-.ctb-card.next .ctb-stage{color:#ffe9a3;border-color:rgba(251,191,36,.95);background:rgba(30,20,2,.9)}
-.ctb-card.half .ctb-stage{font-size:calc(var(--ctb-rb-fs) * .48);padding:1px clamp(3px,.3vw,5px);margin-top:clamp(1px,.2vw,3px);line-height:1.12;border-width:1px}
+.ctb-card.live .ctb-stage{color:#eafff8;text-shadow:
+  2.1px 0 0 #12684e,-2.1px 0 0 #12684e,0 2.1px 0 #12684e,0 -2.1px 0 #12684e,
+  1.7px 1.7px 0 #12684e,-1.7px 1.7px 0 #12684e,1.7px -1.7px 0 #12684e,-1.7px -1.7px 0 #12684e,
+  0 0 4px #12684e,0 0 8px #12684e,0 2px 8px rgba(0,0,0,.55)}
+.ctb-card.next .ctb-stage{color:#ffe9a3;text-shadow:
+  2.1px 0 0 #4f3e17,-2.1px 0 0 #4f3e17,0 2.1px 0 #4f3e17,0 -2.1px 0 #4f3e17,
+  1.7px 1.7px 0 #4f3e17,-1.7px 1.7px 0 #4f3e17,1.7px -1.7px 0 #4f3e17,-1.7px -1.7px 0 #4f3e17,
+  0 0 4px #4f3e17,0 0 8px #4f3e17,0 2px 8px rgba(0,0,0,.5)}
+.ctb-card.half .ctb-stage{font-size:calc(var(--ctb-rb-fs) * .48);margin-top:clamp(1px,.2vw,3px);line-height:1.12}
 /* 낮은 가로 반코트(5코트 A·B)는 한 칸 높이가 낮아 단계 라벨을 숨긴다 */
 .ctb-card.half.horiz .ctb-stage{display:none}
 /* 경기 중 세로 코트는 선수 이름이 카드 위쪽까지 차 있어 → 점수판 가운데(넷 선)에 큰 단계 라벨 (이름·점수와 겹침 0)
@@ -1711,18 +1720,26 @@ body.board-on #boardWrap{display:flex}
 .ctb-vhalf.dn{justify-content:flex-start;padding-top:clamp(5px,.6vw,11px);padding-bottom:clamp(40px,3.7vw,64px)}
 /* v37 — 금색 '★ 다음 입장!' 카드: 라운드 배지(상단에서 약간 내림) + 위 선수 이름 / VS(네트 정중앙) / 아래 선수 이름을
    코트 정중앙에 대칭 배치. .ctb-center.vnext 는 카드를 위·아래 반으로 정확히 나누는 2행 격자(경계 = 점선 네트 50%).
-   · VS 는 .ctb-vswrap 으로 카드 정중앙에 고정(네트 점선 위를 깔끔한 어두운 알약으로 덮는다).
+   · VS 는 .ctb-vswrap 으로 카드 정중앙에 고정(v40: 알약 없이 금색 글자만 — 점선 넷은 글자 둘레 바탕색 헤일로로 가린다).
    · 위·아래 이름은 각 반코트 안쪽에서 --ctb-vs-half + --ctb-vs-gap 만큼 띄워 네트·VS 와 겹치지 않는다. */
 .ctb-center.vnext{position:absolute;inset:0;display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);grid-template-columns:minmax(0,1fr);gap:0;align-items:stretch;justify-items:stretch;text-align:center;pointer-events:none;
   --ctb-vs-gap:clamp(18px,2vw,34px);--ctb-vs-half:clamp(17px,2.3vw,36px)}
 .ctb-center.vnext .ctb-vhalf.up{justify-content:flex-end;padding-top:clamp(30px,2.8vw,52px);padding-bottom:calc(var(--ctb-vs-half) + var(--ctb-vs-gap))}
 .ctb-center.vnext .ctb-vhalf.dn{justify-content:flex-start;padding-top:calc(var(--ctb-vs-half) + var(--ctb-vs-gap));padding-bottom:clamp(12px,1.4vw,26px)}
-.ctb-center.vnext .ctb-stage{margin-top:clamp(8px,.95vw,16px);margin-bottom:auto}
+/* v40 — "간격 맞혀줘": 1코트 8강 글자를 헤더와 위 선수 이름 사이의 정중앙에 둔다(margin-top/bottom auto = 남는 여백 반반). */
+.ctb-center.vnext .ctb-stage{margin-top:auto;margin-bottom:auto}
 .ctb-center.vnext .ctb-team{max-width:100%}
 .ctb-center.vnext .ctb-guide{margin-top:clamp(4px,.5vw,10px)}
 .ctb-vswrap{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;pointer-events:none}
-.ctb-card.next .ctb-vswrap .ctb-vs{display:inline-flex;align-items:center;justify-content:center;padding:.06em .4em .12em;border-radius:999px;
-  background:rgba(30,20,2,.9);border:1px solid rgba(251,191,36,.4);text-shadow:none}
+/* v40 — "Vs에는 배경 넣지마": 어두운 알약을 빼고 투명 바탕에 선명한 금색 VS 글자만.
+   · padding(.06em/.4em/.12em)은 바탕이 없어 보이지 않지만, v37 에 맞춘 VS 글자의 시각적 정중앙을 그대로 지키려고 남긴다.
+   · 글자 뒤를 지나는 점선 넷은 글자 둘레 금색 바탕색 헤일로로만 가려 가독성을 지킨다(알약·테두리 아님). */
+.ctb-card.next .ctb-vswrap .ctb-vs{display:inline-flex;align-items:center;justify-content:center;padding:.06em .4em .12em;
+  border:0;border-radius:0;background:none;box-shadow:none;color:#ffd24a;
+  text-shadow:
+    3px 0 0 #4b3b15,-3px 0 0 #4b3b15,0 3px 0 #4b3b15,0 -3px 0 #4b3b15,
+    2.4px 2.4px 0 #4b3b15,-2.4px 2.4px 0 #4b3b15,2.4px -2.4px 0 #4b3b15,-2.4px -2.4px 0 #4b3b15,
+    0 0 5px #4b3b15,0 0 10px #4b3b15,0 0 18px rgba(251,191,36,.3)}
 
 /* 가로 코트(5코트) — 왼쪽 = A 이름·A 점수 | 넷 | 오른쪽 = B 점수·B 이름 */
 .ctb-center.hscore{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;text-align:center;pointer-events:none}
@@ -1910,13 +1927,13 @@ body.board-on #boardWrap{display:flex}
   .ctb-pill{padding:1px 5px;font-size:9px;gap:3px;max-width:100%}
   .ctb-card.next .ctb-pill{font-size:8.5px;padding:1px 4px}
   .ctb-elapsed{margin-left:0;padding:1px 5px;font-size:10px}
-  .ctb-stage{font-size:var(--ctb-rb-fs);padding:1px 5px;margin-top:1px;line-height:1.12}
-  .ctb-card.half .ctb-stage{font-size:calc(var(--ctb-rb-fs) * .6);padding:0 3px}
+  .ctb-stage{font-size:var(--ctb-rb-fs);margin-top:1px;line-height:1.12}
+  .ctb-card.half .ctb-stage{font-size:calc(var(--ctb-rb-fs) * .6)}
   #boardWrap{--ctb-rb-fs:clamp(10px,2.28vw,13px)}
   .ctb-center.vnext{--ctb-vs-gap:clamp(10px,3vw,20px);--ctb-vs-half:clamp(15px,4.2vw,22px)}
   .ctb-center.vnext .ctb-vhalf.up{padding-top:clamp(64px,16.5vw,72px);padding-bottom:calc(var(--ctb-vs-half) + var(--ctb-vs-gap))}
   .ctb-center.vnext .ctb-vhalf.dn{padding-top:calc(var(--ctb-vs-half) + var(--ctb-vs-gap));padding-bottom:clamp(8px,2vw,20px)}
-  .ctb-center.vnext .ctb-stage{margin-top:clamp(3px,1vw,8px)}
+  .ctb-center.vnext .ctb-stage{margin-top:auto}
   .ctb-card.half .ctb-elapsed{font-size:8px;padding:1px 3px;line-height:1.2}
   .ctb-card .ctb-cname{font-size:15px;line-height:1.05}
   .ctb-card.vert .ctb-cname{font-size:15px}
@@ -1951,7 +1968,7 @@ body.board-on #boardWrap{display:flex}
   .bd-hdright{gap:clamp(3px,min(.45vw,1.1cqh),7px)}
   .bd-pill{height:clamp(18px,min(2.1vw,5.5cqh),34px);padding:0 clamp(5px,min(.85vw,1.9cqh),13px);font-size:clamp(8.5px,min(.9vw,2.5cqh),14.5px)}
   .bd-btn,.bd-hbtn{height:clamp(19px,min(2.15vw,5.9cqh),34px);padding:0 clamp(5px,min(.8vw,1.9cqh),13px);font-size:clamp(8.5px,min(.9vw,2.5cqh),14px);gap:3px}
-  .ctb-stage{font-size:var(--ctb-rb-fs);padding:clamp(1px,min(.235vw,.6cqh),4px) clamp(5px,min(.7vw,1.6cqh),12px);margin-top:1px}
+  .ctb-stage{font-size:var(--ctb-rb-fs);margin-top:1px}
   #boardWrap{--ctb-rb-fs:clamp(10px,min(1.95vw,2.96cqh),30px)}
   /* 낮은 가로 화면의 경기 중 세로 코트는 점수 사이 간격이 좁아 단계 라벨을 숨긴다 (다음 입장·가로 코트는 유지) */
   .ctb-card.vert.live:not(.half) .ctb-stage{display:none}
@@ -1974,7 +1991,7 @@ body.board-on #boardWrap{display:flex}
   .ctb-center.vnext{--ctb-vs-gap:clamp(6px,min(2vw,1.9cqh),34px);--ctb-vs-half:clamp(11px,min(1.9vw,3.8cqh),36px)}
   .ctb-center.vnext .ctb-vhalf.up{justify-content:flex-end;padding-top:clamp(20px,min(2.85vw,6.8cqh),52px);padding-bottom:calc(var(--ctb-vs-half) + var(--ctb-vs-gap))}
   .ctb-center.vnext .ctb-vhalf.dn{justify-content:flex-start;padding-top:calc(var(--ctb-vs-half) + var(--ctb-vs-gap));padding-bottom:clamp(8px,min(1.8vw,3.8cqh),26px)}
-  .ctb-center.vnext .ctb-stage{margin-top:clamp(2px,min(.8vw,1cqh),14px)}
+  .ctb-center.vnext .ctb-stage{margin-top:auto}
   .ctb-center.vnext .ctb-vswrap .ctb-vs{font-size:clamp(20px,min(3.2vw,6cqh),58px)}
   /* 낮은 가로 화면 + 중복 대기 알약이 붙은 다음 입장 코트: 한 칸에 배지·알약·이름을 다 넣으면 헤더를 침범하므로 배지만 숨긴다(경기 중 세로 코트 배지 숨김과 같은 이유) */
   .ctb-card.vert.next[data-bd-hold="1"] .ctb-center.vnext .ctb-stage{display:none}
@@ -2189,6 +2206,9 @@ body.board-on #boardWrap{display:flex}
 .ctb-card.next.hold .ctb-pill{color:#d3dcff;border-color:rgba(143,154,224,.78);background:rgba(18,20,44,.72)}
 .ctb-card.next.hold .ctb-side{color:#f0f2ff}
 .ctb-card.next.hold .ctb-vs{color:#b4c0ff;text-shadow:0 0 18px rgba(180,192,255,.32)}
+/* v40 — 중복 대기(보라 카드)에서도 글자만 · 바탕색(보라) 헤일로 */
+.ctb-card.next.hold .ctb-vswrap .ctb-vs{text-shadow:0 0 3px #2d3350,0 0 6px #2d3350,0 0 1px #2d3350,0 0 18px rgba(180,192,255,.32)}
+.ctb-card.next.hold .ctb-stage{color:#e6eaff;text-shadow:0 0 3px #2d3350,0 0 6px #2d3350,0 0 1px #2d3350,0 2px 8px rgba(0,0,0,.5)}
 .ctb-card.next.hold .ctb-top{gap:4px}
 .ctb-card.next.hold .ctb-cname{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .ctb-card.next.hold .ctb-pill{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
