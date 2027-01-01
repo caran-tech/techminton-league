@@ -2174,6 +2174,25 @@ body.board-on #boardWrap{display:flex}
 .ap-auto.on i{background:var(--court)}
 .ap-apply{width:100%;height:54px;border-radius:14px;background:var(--court);color:#fff;font-size:19px;font-weight:900;box-shadow:0 3px 12px -5px rgba(15,112,80,.8);margin:2px 0 2px}
 .ap-apply:active{background:var(--court-2)}
+/* v32 — 자동 배정 시트: 원터치 빠른 선택 버튼 · 본선 라운드별 사용 코트 */
+.ap-quick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 9px}
+.ap-qbtn{height:36px;padding:0 11px;border-radius:999px;background:var(--court-soft);color:var(--court-ink);font-size:13.5px;font-weight:900;box-shadow:inset 0 0 0 1.5px var(--court);white-space:nowrap}
+.ap-qbtn:active{background:var(--court);color:#fff}
+.ap-qsep{flex:none;width:1px;height:22px;background:var(--line2);margin:0 1px}
+.ap-rhead{display:flex;align-items:baseline;gap:7px;margin:12px 0 4px;padding-top:10px;border-top:1px dashed var(--line2)}
+.ap-rhead .tt2{font-size:14.5px;font-weight:900;letter-spacing:-.01em;white-space:nowrap}
+.ap-rhead .sub{font-size:12px;font-weight:800;color:var(--ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.ap-rlist{display:block}
+.ap-rr{display:flex;align-items:center;gap:8px;padding:6px 0}
+.ap-rr + .ap-rr{border-top:1px solid var(--line)}
+.ap-rr.custom .ap-rn{color:var(--court-ink)}
+.ap-rn{flex:0 0 74px;font-size:14.5px;font-weight:900;white-space:nowrap}
+.ap-rr .ap-chips{flex:1;min-width:0;gap:5px}
+.ap-chip.sm{height:34px;padding:0 10px;font-size:13.5px;border-radius:9px}
+.ap-chip[disabled]{opacity:.32}
+.ap-rset{flex:none;font-size:11px;font-weight:900;color:var(--court-ink);background:var(--court-soft);border-radius:999px;padding:3px 7px;line-height:1.1}
+.ap-rset[hidden]{display:none}
+.ap-rnote{font-size:12.5px;font-weight:700;color:var(--ink3);margin:5px 0 0;line-height:1.35}
 
 /* v15 — 학교 프리셋 원터치 템플릿 7종 · 6코트 이상 밀집 격자(3×3 등) · 본선 시작 시 자동 올코트 토글 */
 #boardWrap.presetmode:not(.hasinfo) .bd-hdinfo{display:flex}
@@ -12840,6 +12859,10 @@ var COURT_ACTS = {
   'ct-pick-assign': function(el){ courtPickAssign(el.getAttribute('data-court'), el.getAttribute('data-comp'), el.getAttribute('data-mid'), el.getAttribute('data-lane')); },
   'ct-autoplan': function(){ openCourtAutoPlan(); },
   'ap-gslot': function(el){ courtAPToggleGroup(el.getAttribute('data-g'), el.getAttribute('data-slot')); },
+  'ap-qall': function(){ courtAPQuickGroups('all'); },
+  'ap-qnone': function(){ courtAPQuickGroups('none'); },
+  'ap-qbunch': function(el){ courtAPQuickGroups('bunch', el.getAttribute('data-n')); },
+  'ap-rslot': function(el){ courtAPToggleRound(el.getAttribute('data-rd'), el.getAttribute('data-slot')); },
   'ap-fslot': function(el){ courtAPToggleFinal(el.getAttribute('data-slot')); },
   'ap-auto': function(){ courtAPToggleAuto(); },
   'ap-fullcourt': function(){ courtAPToggleFullCourt(); },
@@ -12854,13 +12877,34 @@ var COURT_ACTS = {
      여러 코트면 같은 깊이(현재→대기 순번)에서 같은 선수가 다른 코트에 겹치지 않는 자리 중 가장 짧은 곳에 넣는다.
      이미 어느 코트든 current·queue에 있는 경기는 다시 넣지 않는다(중복 금지 · 다른 대회 경기는 건드리지 않음).
    · 본선 자동 진입 ON → 경기가 저장될 때마다 새로 확정된 본선 경기를 '본선 코트' 안에서만 가장 한가한 자리에 자동 배정.
+   · v32 (2027-01-01) — ① 예선 배정을 '라운드 우선'으로: 전체 조 1경기 → 전체 조 2경기 → 전체 조 3경기
+     (같은 라운드 안에선 조 순서, 한 조 안에선 경기 번호 순 · 조별 코트가 제한돼도 낮은 라운드가 먼저).
+     ② 자동 배정 시트 상단에 원터치 [전체 코트] [전체 해제] [2·3·4코트씩] 묶음 균등 배분 버튼.
+     ③ 본선 라운드별 사용 코트 — state.courtPlan.finalRounds = { '8강':[slotKey,...], ... }
+     ('본선 사용 코트' finals 안에서 라운드마다 쓸 코트만 좁힌 목록 · 저장본에 없으면 모든 라운드가 finals 전체라
+      구버전 대회·기본값은 종전과 똑같이 동작한다 — 예: 8강에서 5코트를 끄면 5코트에는 8강이 절대 배정되지 않는다).
    ============================================================ */
 var courtAP = null;   /* 편집 중인 초안 { compId, name, groups:{g:[slotKey]}, finals:[slotKey], autoFinals, autoExplicit } */
 var courtAPBusy = false, courtAPAga = false, courtAPAgaComp = '';
 
+/* v32 — 두 코트 목록이 같은지(순서 무관) — 라운드별 사용 코트가 '본선 사용 코트 그대로'인지 비교 */
+function courtAPSameKeys(a, b){
+  var x = (a || []).slice().sort(), y = (b || []).slice().sort();
+  if (x.length !== y.length) return false;
+  for (var i = 0; i < x.length; i++){ if (x[i] !== y[i]) return false; }
+  return true;
+}
+/* v32 — 한 라운드에 쓸 수 있는 코트 키 — 그 라운드 지정(finalRounds[rd])이 있으면 그것을 '본선 사용 코트' 안에서만, 없으면 '본선 사용 코트' 전체 */
+function courtAPRoundKeys(plan, rd){
+  var all = (plan && Array.isArray(plan.finals)) ? plan.finals : [];
+  var fr = (plan && plan.finalRounds && typeof plan.finalRounds === 'object') ? plan.finalRounds : null;
+  if (fr && rd && Array.isArray(fr[rd])) return fr[rd].filter(function(k){ return all.indexOf(k) >= 0; });
+  return all;
+}
+
 function courtPlanOf(st){
   var p = (st && st.courtPlan && typeof st.courtPlan === 'object') ? st.courtPlan : null;
-  var out = { groups:{}, finals:[], autoFinals:false, finalsFullCourt:true };
+  var out = { groups:{}, finals:[], finalRounds:{}, autoFinals:false, finalsFullCourt:true };
   if (!p) return out;
   if (p.groups && typeof p.groups === 'object'){
     Object.keys(p.groups).forEach(function(k){
@@ -12869,6 +12913,15 @@ function courtPlanOf(st){
     });
   }
   out.finals = Array.isArray(p.finals) ? p.finals.filter(function(x){ return typeof x === 'string' && x; }) : [];
+  /* v32 — 라운드별 사용 코트: '본선 사용 코트' 안에서 라운드마다 쓸 코트만 좁힌 목록.
+     저장본에 없으면(구버전 대회 포함) 모든 라운드가 '본선 사용 코트' 전체 —— 기존 대회·신규 대회 모두 별도 조작 없이 그대로 동작한다. */
+  if (p.finalRounds && typeof p.finalRounds === 'object'){
+    Object.keys(p.finalRounds).forEach(function(rd){
+      if (!Array.isArray(p.finalRounds[rd])) return;
+      var arr = p.finalRounds[rd].filter(function(x){ return typeof x === 'string' && x; });
+      if (!courtAPSameKeys(arr, out.finals)) out.finalRounds[rd] = arr;
+    });
+  }
   out.autoFinals = (p.autoFinals === undefined || p.autoFinals === null) ? (out.finals.length > 0) : !!p.autoFinals;
   /* v15: 본선 시작 시 본선 코트를 자동으로 올코트로 전환 — 저장본에 없으면 기본 ON */
   out.finalsFullCourt = (p.finalsFullCourt === undefined || p.finalsFullCourt === null) ? true : !!p.finalsFullCourt;
@@ -12988,6 +13041,11 @@ function courtAPDistributeGroups(d, st, plan, counts){
   var avail = courtAPSlotMap(d);
   var gkeys = ((st && st.groups) || []).map(function(g){ return g.key; });
   Object.keys(plan.groups || {}).forEach(function(k){ if (gkeys.indexOf(k) < 0) gkeys.push(k); });
+  /* v32 — 조별로 몰아치지 않고 '라운드 우선': 전체 조 1경기 → 전체 조 2경기 → 전체 조 3경기.
+     같은 라운드 안에서는 조 순서(1조→9조) 오름차순, 한 조 안에서는 경기 번호 순.
+     조마다 쓸 수 있는 코트가 제한돼 있어도 라운드 번호가 낮은 경기가 먼저(해당 조 코트의 더 얕은 순번에) 들어간다.
+     (예전에는 조 순서대로 그 조의 1·2·3경기를 한꺼번에 깔아서 1~4조가 끝낸 뒤에 5~9조가 시작됐다.) */
+  var byRound = {}, rounds = [];
   gkeys.forEach(function(gk){
     var slots = (plan.groups[gk] || []).filter(function(k){ return !!avail[k]; });
     if (!slots.length) return;
@@ -12995,21 +13053,29 @@ function courtAPDistributeGroups(d, st, plan, counts){
     ms.sort(function(x, y){ return (x.r || 0) - (y.r || 0) || String(x.id).localeCompare(String(y.id)); });
     ms.forEach(function(m){
       if (courtAPWhereIn(d, st.id, m.id)) return;
-      var key = courtAPPickSlot(d, st, slots, m.id); if (!key) return;
+      var r = m.r || 1;
+      if (!byRound[r]){ byRound[r] = []; rounds.push(r); }
+      byRound[r].push({ slots:slots, m:m });
+    });
+  });
+  rounds.sort(function(a, b){ return a - b; });
+  rounds.forEach(function(r){
+    byRound[r].forEach(function(it){
+      var key = courtAPPickSlot(d, st, it.slots, it.m.id); if (!key) return;
       var part = courtAPPart(d, key); if (!part) return;
-      courtAPPlace(part, st.id, m.id);
+      courtAPPlace(part, st.id, it.m.id);
       counts.queued = (counts.queued || 0) + 1;
     });
   });
 }
-/* 본선 대진에서 지금 바로 칠 수 있는(양쪽 선수 확정·미완료) 경기 id — 라운드 순서대로 */
+/* 본선 대진에서 지금 바로 칠 수 있는(양쪽 선수 확정·미완료) 경기 — 라운드 순서대로 { id, rd } */
 function courtAPReadyBracket(st){
   var out = [];
   var br = st && st.bracket; if (!br) return out;
   (br.rounds || []).forEach(function(rd){
-    (rd.matches || []).forEach(function(m){ if (m && !m.done && m.a && m.b) out.push(m.id); });
+    (rd.matches || []).forEach(function(m){ if (m && !m.done && m.a && m.b) out.push({ id:m.id, rd:rd.name || '' }); });
   });
-  if (br.third && !br.third.done && br.third.a && br.third.b) out.push(br.third.id);
+  if (br.third && !br.third.done && br.third.a && br.third.b) out.push({ id:br.third.id, rd:'3·4위전' });
   return out;
 }
 /* v15: ½ 반코트 코트의 B 자리에 아직 진행 중인 경기가 있는지 — 있으면 그 경기가 끝난 뒤에만 올코트로 바꾼다 */
@@ -13036,10 +13102,10 @@ function courtAPConvertFullCourt(d, cid){
 }
 /* v15: 본선 배정에 쓸 유효 슬롯 — finalsFullCourt 면 ½ 반코트 본선 코트를 올코트(cid:a)로 바꿔 쓴다.
    그 코트 B 자리에 아직 진행 중인 경기가 있으면 그 경기가 끝나는 순간까지 이 코트는 잠시 보류한다(날리지 않는다). */
-function courtAPFinalsSlots(d, plan){
+function courtAPFinalsSlots(d, plan, rd){
   var avail = courtAPSlotMap(d);
   var slots = [], convert = [];
-  var keys = Array.isArray(plan.finals) ? plan.finals : [];
+  var keys = courtAPRoundKeys(plan, rd);   /* v32 — 이 라운드에 켜 둔 코트만 (지정 없으면 본선 사용 코트 전체) */
   keys.forEach(function(key){
     var ps = String(key || '').split(':'); var cid = ps[0], lane = ps[1] === 'b' ? 'b' : 'a';
     var c = d && d.courts && d.courts[cid]; if (!c) return;
@@ -13059,23 +13125,26 @@ function courtAPFinalsSlots(d, plan){
 function courtAPDistributeFinals(d, st, plan, counts, opts){
   if (!plan.autoFinals) return;
   opts = opts || {};
+  if (!(plan.finals || []).length) return;
   var ready = [];
-  courtAPReadyBracket(st).forEach(function(mid){ if (!courtAPWhereIn(d, st.id, mid)) ready.push(mid); });
+  courtAPReadyBracket(st).forEach(function(it){ if (!courtAPWhereIn(d, st.id, it.id)) ready.push(it); });
   if (!ready.length) return;
-  var slots = [];
-  if (opts.convert && plan.finalsFullCourt){
-    /* ⚡ 본선 자동 진입 — 이 순간 본선 코트로 쓰는 ½ 반코트 코트만 올코트로 전환한다(처음부터 올코트인 코트는 그대로) */
-    var use = courtAPFinalsSlots(d, plan);
-    use.convert.forEach(function(cid){
-      if (courtAPConvertFullCourt(d, cid)) counts.fullCourt = (counts.fullCourt || 0) + 1;
-    });
-    slots = use.slots;
-  } else {
-    var avail = courtAPSlotMap(d);
-    slots = (plan.finals || []).filter(function(k){ return !!avail[k]; });
-  }
-  if (!slots.length) return;
-  ready.forEach(function(mid){
+  /* v32 — 라운드별 사용 코트: 대진의 라운드 이름(16강·8강·4강·결승·3·4위전)마다
+     그 라운드에 켜 둔 코트 안에서만 가장 한가한 자리를 고른다. 따로 정하지 않은 라운드는 본선 사용 코트 전체. */
+  ready.forEach(function(it){
+    var slots = [];
+    if (opts.convert && plan.finalsFullCourt){
+      /* ⚡ 본선 자동 진입 — 이 순간 그 라운드에 쓰는 ½ 반코트 코트만 올코트로 전환한다(처음부터 올코트인 코트는 그대로) */
+      var use = courtAPFinalsSlots(d, plan, it.rd);
+      (use.convert || []).forEach(function(cid){
+        if (courtAPConvertFullCourt(d, cid)) counts.fullCourt = (counts.fullCourt || 0) + 1;
+      });
+      slots = use.slots;
+    } else {
+      var avail = courtAPSlotMap(d);
+      slots = courtAPRoundKeys(plan, it.rd).filter(function(k){ return !!avail[k]; });
+    }
+    if (!slots.length) return;
     var best = '', bestLoad = Infinity;
     slots.forEach(function(key){
       var part = courtAPPart(d, key); if (!part) return;
@@ -13084,7 +13153,7 @@ function courtAPDistributeFinals(d, st, plan, counts, opts){
     });
     if (!best) return;
     var part = courtAPPart(d, best); if (!part) return;
-    courtAPPlace(part, st.id, mid);
+    courtAPPlace(part, st.id, it.id);
     counts.finals = (counts.finals || 0) + 1;
   });
 }
@@ -13099,8 +13168,13 @@ function courtAPFinalsPending(){
       if (!p || !Array.isArray(p.finals) || !p.finals.length) return;
       if (p.autoFinals === false) return;
       if (p.finalsFullCourt === false) return;
-      for (var i = 0; i < p.finals.length; i++){
-        var cid = String(p.finals[i] || '').split(':')[0];
+      /* v32 — 라운드별 사용 코트(finalRounds)에 들어 있는 코트도 함께 본다 */
+      var keys = p.finals.slice();
+      if (p.finalRounds && typeof p.finalRounds === 'object'){
+        Object.keys(p.finalRounds).forEach(function(rd){ if (Array.isArray(p.finalRounds[rd])) p.finalRounds[rd].forEach(function(k){ if (keys.indexOf(k) < 0) keys.push(k); }); });
+      }
+      for (var i = 0; i < keys.length; i++){
+        var cid = String(keys[i] || '').split(':')[0];
         var c = d.courts && d.courts[cid];
         if (c && c.split && !courtAPHalfBusy(d, cid)){ out.push(o.id); break; }
       }
@@ -13166,6 +13240,49 @@ function courtAPNormFinalsKeys(keys){
   });
   return out;
 }
+function courtAPLoadRounds(plan){
+  var out = {}, fr = (plan && plan.finalRounds) || {};
+  Object.keys(fr).forEach(function(rd){
+    var arr = courtAPNormFinalsKeys(fr[rd]).filter(function(k){ return (plan.finals || []).indexOf(k) >= 0; });
+    if (!courtAPSameKeys(arr, plan.finals)) out[rd] = arr;
+  });
+  return out;
+}
+/* v32 — 본선 라운드 이름과 표기 — 대진이 있으면 실제 라운드, 없으면 조 수로 예상 */
+var COURT_AP_ROUND_LABEL = { '4강':'준결(4강)', '6강':'6강', '8강':'8강', '16강':'16강', '32강':'32강', '결승':'결승', '3·4위전':'3·4위전' };
+function courtAPRoundLabel(rd){ return COURT_AP_ROUND_LABEL[rd] || rd; }
+function courtAPRoundNames(st){
+  if (st && st.bracket && st.bracket.rounds && st.bracket.rounds.length){
+    var names = st.bracket.rounds.map(function(r){ return r.name; });
+    if (st.bracket.third) names.push('3·4위전');
+    return names;
+  }
+  var n = ((st && st.groups) || []).length, out = [];
+  if (n <= 1) out = (st && st.oneGroupMode === 'semi') ? ['4강', '결승'] : ['결승'];
+  else if (n === 2) out = ['4강', '결승'];
+  else if (n === 3) out = ['6강', '4강', '결승'];
+  else if (n === 4) out = ['8강', '4강', '결승'];
+  else out = ['16강', '8강', '4강', '결승'];
+  if (st && st.thirdPlace === 'match' && out.length >= 2) out.push('3·4위전');
+  return out;
+}
+/* 편집 중 초안에서 이 라운드에 켜진 코트 — 따로 정한 적이 없으면 '본선 사용 코트' 전체 */
+function courtAPRoundList(rd){
+  if (!courtAP) return [];
+  if (courtAP.rounds && courtAP.rounds[rd]) return courtAP.rounds[rd].filter(function(k){ return courtAP.finals.indexOf(k) >= 0; });
+  return courtAP.finals;
+}
+/* 라운드 하나의 코트를 켜고 끈다 — '본선 사용 코트'와 같은 상태가 되면 따로 지정을 부살한다 */
+function courtAPToggleRound(rd, slotKey){
+  if (!courtAP || !rd || !slotKey) return;
+  var arr = courtAPRoundList(rd).slice();
+  var i = arr.indexOf(slotKey);
+  if (i >= 0) arr.splice(i, 1); else arr.push(slotKey);
+  courtAP.rounds = courtAP.rounds || {};
+  if (courtAPSameKeys(arr, courtAP.finals)) delete courtAP.rounds[rd];
+  else courtAP.rounds[rd] = arr;
+  courtAPRefresh();
+}
 function courtAPLoad(compId){
   var st = courtCompOf(compId); if (!st) return null;
   var raw = (st.courtPlan && typeof st.courtPlan === 'object') ? st.courtPlan : null;
@@ -13173,6 +13290,7 @@ function courtAPLoad(compId){
   var groups = {};
   (st.groups || []).forEach(function(g){ if (plan.groups[g.key]) groups[g.key] = plan.groups[g.key].slice(); });
   return { compId:compId, name:st.name || '대회', groups:groups, finals:courtAPNormFinalsKeys(plan.finals),
+    rounds:courtAPLoadRounds(plan),
     autoFinals:plan.autoFinals, autoExplicit:!!(raw && raw.autoFinals !== undefined && raw.autoFinals !== null),
     finalsFullCourt:plan.finalsFullCourt };
 }
@@ -13212,6 +13330,37 @@ function courtAPToggleFinal(slotKey){
   var i = courtAP.finals.indexOf(slotKey);
   if (i >= 0) courtAP.finals.splice(i, 1); else courtAP.finals.push(slotKey);
   if (!courtAP.autoExplicit) courtAP.autoFinals = courtAP.finals.length > 0;   /* 본선 코트를 처음 고르면 자동 진입 기본 ON */
+  /* v32 — '본선 사용 코트'가 바뀌면 라운드별 지정도 그 안으로 맞춘다 (같아지면 지정 해제) */
+  Object.keys(courtAP.rounds || {}).forEach(function(rd){
+    var arr = courtAP.rounds[rd].filter(function(k){ return courtAP.finals.indexOf(k) >= 0; });
+    if (courtAPSameKeys(arr, courtAP.finals)) delete courtAP.rounds[rd]; else courtAP.rounds[rd] = arr;
+  });
+  courtAPRefresh();
+}
+/* v32 — 예선 조별 코트 원터치 빠른 선택
+   · 'all' 전체 코트: 모든 조가 1~N코트 전체
+   · 'none' 전체 해제: 모든 조 코트 비우기
+   · 'bunch' N코트씩: 코트를 앞에서부터 N개씩 묶어(예: 5코트·2코트씩 → [1,2] [3,4] [5]) 조를 묶음에 균등 배분 */
+function courtAPQuickGroups(mode, n){
+  if (!courtAP) return;
+  var st = courtCompOf(courtAP.compId); if (!st) return;
+  var gkeys = (st.groups || []).map(function(g){ return g.key; });
+  var slots = courtAPSlots().map(function(s){ return s.key; });
+  if (!gkeys.length || !slots.length) return;
+  courtAP.groups = courtAP.groups || {};
+  gkeys.forEach(function(gk){ delete courtAP.groups[gk]; });
+  if (mode === 'all'){
+    gkeys.forEach(function(gk){ courtAP.groups[gk] = slots.slice(); });
+  } else if (mode === 'bunch'){
+    var size = Math.max(1, parseInt(n, 10) || 1);
+    var bundles = [];
+    for (var i = 0; i < slots.length; i += size) bundles.push(slots.slice(i, i + size));
+    var g = gkeys.length, b = bundles.length, idx = 0;
+    for (var bi = 0; bi < b && idx < g; bi++){
+      var cnt = Math.floor(g / b) + ((bi < (g % b)) ? 1 : 0);
+      for (var k = 0; k < cnt && idx < g; k++){ courtAP.groups[gkeys[idx]] = bundles[bi].slice(); idx++; }
+    }
+  }
   courtAPRefresh();
 }
 function courtAPToggleAuto(){
@@ -13239,6 +13388,13 @@ function courtAPBodyHtml(){
   }
   if (!slots.length) return html + '<div class="ct-empty">아직 코트가 없습니다<br>코트 현황에서 코트를 먼저 추가해 주세요</div>';
   html += '<div class="ap-sec"><div class="ap-h"><span class="tt">예선 조별 코트</span><span class="sub">' + esc(st.name || '') + '</span></div>';
+  /* v32 — 원터치 빠른 선택: 전체 코트 · 전체 해제 · 2/3/4코트씩 묶음 균등 배분 (누른 뒤에도 조별 토글로 미세 조정) */
+  html += '<div class="ap-quick" role="group" aria-label="예선 조별 코트 빠른 선택">' +
+    '<button class="ap-qbtn" data-act="ap-qall">전체 코트</button>' +
+    '<button class="ap-qbtn" data-act="ap-qnone">전체 해제</button>' +
+    '<span class="ap-qsep"></span>' +
+    [2, 3, 4].map(function(n){ return '<button class="ap-qbtn" data-act="ap-qbunch" data-n="' + n + '">' + n + '코트씩</button>'; }).join('') +
+    '</div>';
   (st.groups || []).forEach(function(g){
     var ms = (st.matches || []).filter(function(m){ return m && m.g === g.key; });
     var rem = ms.filter(function(m){ return !m.done; }).length;
@@ -13257,7 +13413,31 @@ function courtAPBodyHtml(){
     '<div class="ap-chips">' + slots.map(function(s){
       var on = courtAP.finals.indexOf(s.key) >= 0;
       return '<button class="ap-chip' + (on ? ' on' : '') + '" data-act="ap-fslot" data-slot="' + esc(s.key) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(s.label) + '</button>';
-    }).join('') + '</div></div>';
+    }).join('') + '</div>';
+  /* v32 — 본선 라운드별 사용 코트: 라운드마다 코트를 켜고 끈다 (기본은 본선 사용 코트 전체 ON)
+     예: 8강에서 5코트를 OFF → 5코트에는 8강 경기가 절대 배정되지 않는다. */
+  var rds = courtAPRoundNames(st);
+  if (rds.length){
+    html += '<div class="ap-rhead"><span class="tt2">라운드별 사용 코트</span><span class="sub">본선 사용 코트 중 그 라운드에 쓸 코트만</span></div>';
+    if (!courtAP.finals.length){
+      html += '<div class="ap-rnote">본선 사용 코트를 먼저 고르면 라운드별로 켜고 끌 수 있어요</div>';
+    } else {
+      html += '<div class="ap-rlist">' + rds.map(function(rd){
+        var rl = courtAPRoundList(rd);
+        var custom = !!(courtAP.rounds && courtAP.rounds[rd]);
+        return '<div class="ap-rr' + (custom ? ' custom' : '') + '" data-rd="' + esc(rd) + '">' +
+          '<span class="ap-rn">' + esc(courtAPRoundLabel(rd)) + '</span>' +
+          '<div class="ap-chips">' + slots.map(function(s){
+            var base = courtAP.finals.indexOf(s.key) >= 0;
+            var on = base && rl.indexOf(s.key) >= 0;
+            return '<button class="ap-chip sm' + (on ? ' on' : '') + '" data-act="ap-rslot" data-rd="' + esc(rd) + '" data-slot="' + esc(s.key) + '" aria-pressed="' + (on ? 'true' : 'false') + '"' + (base ? '' : ' disabled') + '>' + esc(s.label) + '</button>';
+          }).join('') + '</div>' +
+          '<span class="ap-rset"' + (custom ? '' : ' hidden') + '>지정</span></div>';
+      }).join('') + '</div>';
+      html += '<div class="ap-rnote">따로 정하지 않은 라운드는 본선 사용 코트 전체에서 배정돼요</div>';
+    }
+  }
+  html += '</div>';
   html += '<div class="ap-sec"><div class="ap-h"><span class="tt">본선 올코트 전환</span><span class="sub">예선 ½ 반코트 → 본선 올코트</span></div>' +
     '<button class="ap-auto ap-fullcourt' + (courtAP.finalsFullCourt ? ' on' : '') + '" data-act="ap-fullcourt" aria-pressed="' + (courtAP.finalsFullCourt ? 'true' : 'false') + '"><i></i>본선 시작 시 본선 코트를 자동으로 올코트로 전환</button>' +
     '<div class="bd-mnote" style="color:var(--ink3)">예선 때 ½ 반코트를 쓰던 본선 코트만 본선 배정 순간 올코트로 바뀌어요 · 올코트 코트는 그대로</div></div>';
@@ -13322,6 +13502,14 @@ function courtAPApply(){
   });
   plan.finals = (courtAP.finals || []).filter(function(k){ return !!avail[k]; });
   plan.autoFinals = (plan.finals.length > 0) && !!courtAP.autoFinals;
+  /* v32 — 라운드별 사용 코트: '본선 사용 코트'와 다르게 정한 라운드만 저장한다.
+     저장본에 없으면 모든 라운드가 '본선 사용 코트' 전체 — 구버전 대회·기본값은 종전과 똑같이 동작한다. */
+  plan.finalRounds = {};
+  Object.keys(courtAP.rounds || {}).forEach(function(rd){
+    var arr = (courtAP.rounds[rd] || []).filter(function(k){ return !!avail[k] && plan.finals.indexOf(k) >= 0; });
+    if (!courtAPSameKeys(arr, plan.finals)) plan.finalRounds[rd] = arr;
+  });
+  if (!Object.keys(plan.finalRounds).length) delete plan.finalRounds;
   courtAPSavePlan(compId, plan, function(ok){
     if (!ok) return;
     var counts = { queued:0, finals:0 };
@@ -17128,6 +17316,10 @@ function boardCompCourtIds(compId, s, d){
       Object.keys(plan.groups).forEach(function(k){ (Array.isArray(plan.groups[k]) ? plan.groups[k] : []).forEach(addSlot); });
     }
     (Array.isArray(plan.finals) ? plan.finals : []).forEach(addSlot);
+    /* v32 — 라운드별 사용 코트에만 있는 코트도 포함 */
+    if (plan.finalRounds && typeof plan.finalRounds === 'object'){
+      Object.keys(plan.finalRounds).forEach(function(rd){ (Array.isArray(plan.finalRounds[rd]) ? plan.finalRounds[rd] : []).forEach(addSlot); });
+    }
   }
   /* 지금·대기 중인 이 대회 경기가 놓인 코트도 함께 (courtPlan 이 없거나 수동 배정이면 이쪽이 정확) */
   Object.keys((d && d.courts) || {}).forEach(function(cid){
